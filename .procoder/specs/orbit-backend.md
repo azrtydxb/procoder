@@ -37,14 +37,20 @@ the gate, the suite) while the backlog lives in Orbit.
   any file procoder writes. A token that appears in `config.toml` is a
   blocking finding. The token's destination comes from the same place:
   `PROCODER_ORBIT_URL` must be set and equal `orbit_url`, otherwise every
-  Orbit-mode command refuses before its first request. A repository file an
-  agent can edit therefore cannot redirect the token to another host.
+  Orbit-mode command refuses before its first request. Both are parsed and
+  compared as origin plus path: scheme and host case-insensitive, an
+  absent port equal to the scheme's default, a trailing slash ignored. A
+  URL with userinfo, a query or a fragment is refused outright. The client
+  follows no redirect to a different origin. This defends against an edit
+  to a repository file. It does not defend against an environment the
+  agent itself controls, and the docs say so.
 - [S-3] `internal/orbit` wraps Orbit's published Go client
   (`github.com/azrtydxb/kuvryn-orbit-go`, pinned to a tag) for the
   operations this spec uses. It sends `Idempotency-Key` on every create,
   transition, claim and submission and `If-Match` on every update, and
   checks `GET /api/v1/instance`'s `apiVersion` against the client's
-  `SpecVersion` once per command.
+  `SpecVersion` once per command: a different major version refuses, and a
+  newer minor version on the server prints a warning and continues.
 - [S-4] `procoder backlog push <draft>`: validates a filled-in milestone,
   epic, story, bug or todo draft with the same checks the file mode applies
   and creates it in Orbit, printing the new key. In Orbit mode,
@@ -76,8 +82,12 @@ the gate, the suite) while the backlog lives in Orbit.
   `carry` moves a story out of the sprint's scope, close sends
   `destination` = the backlog with `expectedUnfinished` = the set it just
   read (empty in the normal case). A 409 `sprint_scope_changed` refuses
-  with "the sprint changed in Orbit since read; rerun". The retro gate
-  reads the previous sprint's `retrospective`.
+  with "the sprint changed in Orbit since read; rerun". A story submitted
+  but not yet approved is unfinished in Orbit, so close refuses until its
+  review is decided. The retrospective is written in Orbit, on the closed
+  sprint, by a person; procoder never writes it. The retro gate on `open`
+  reads the previous sprint's `retrospective` and refuses while it is
+  empty.
 - [S-10] Orbit-mode `procoder backlog stalled`, which reads the git history
   of backlog files, prints NOT checked with the reason instead of reporting
   nothing stalled.
@@ -153,8 +163,10 @@ the gate, the suite) while the backlog lives in Orbit.
   orbit_board = "<board id>"
   ```
 
-- Environment: `PROCODER_ORBIT_TOKEN=orb_agt_…`. The credential needs the
-  `read`, `edit`, `claim` and `submit` grants on the project.
+- Environment: `PROCODER_ORBIT_TOKEN=orb_agt_…` and
+  `PROCODER_ORBIT_URL=https://orbit.azrty.com`, which must equal
+  `orbit_url`. The credential needs the `read`, `edit`, `claim` and
+  `submit` grants on the project.
 - New command: `procoder backlog push <draft.md>`. It exits 0 and prints
   `created PROC-123 <url>`, or exits 1 and lists every gap.
 - Existing commands keep their names, flags and exit codes. IDs in Orbit
@@ -192,18 +204,32 @@ was migrated: it keeps the committed `.procoder/orbit-map.json` from
 
 ## Edge cases
 
-- A draft pushed twice: the `Idempotency-Key` is the SHA-256 of the kind,
-  title and parent, not the path or body. A retry after a timeout returns
-  the original key. A retry after the body was edited gets 409
-  `idempotency_conflict` and reports that an issue was already created from
-  this title in the last 24 h. Neither case creates a duplicate.
+- A draft pushed twice: before creating, `push` searches the project for
+  an issue of the same kind, title and parent. If one exists, it refuses
+  and names that key: rename the draft, or use the existing issue. So two
+  same-titled siblings need distinct titles in Orbit mode. The
+  `Idempotency-Key` is the SHA-256 of the project, kind, title and parent,
+  not the path or body. A retry after a timeout, which the search may not
+  see yet, returns the original key. The same retry with an edited body
+  gets 409 `idempotency_conflict`, reported as "this draft was already
+  pushed; find it with `procoder backlog list`". Neither case creates a
+  duplicate, and two projects never share a key.
 - An issue edited in Orbit between read and write: `If-Match` returns 412.
   procoder reports "changed in Orbit since read; rerun" and writes nothing.
 - An issue already claimed by another agent: close refuses and names the
   claim holder and expiry.
 - A submission that Orbit rejects: 409 `evidence_stale` (criteria or
   description edited since the read) or 422 `evidence_incomplete`. Close
-  reports the problem detail, releases the claim, and does not retry.
+  reports the problem detail, releases the claim, and does not retry. A
+  409 `claim_not_current` or `claim_paused` means no claim is left to
+  release: close says so and does not report one as released.
+- A submission that times out may have succeeded. Close re-sends it with
+  the same `Idempotency-Key`. A replay returns the existing submission and
+  counts as success. Only a refusal leads to a release.
+- `unknown` on a required criterion passes Orbit's completeness check.
+  Whether a reviewer approves a review containing one is Orbit's review
+  rule, not procoder's. procoder only guarantees it never sends `pass`
+  for a criterion that was not met.
 - A closed issue reopened in Orbit: list and board show it open; no cache.
 - Criteria marked `not_applicable` in Orbit count as satisfied for close
   and are sent as `unknown` with a note; `open` blocks the close.
@@ -212,8 +238,9 @@ was migrated: it keeps the committed `.procoder/orbit-map.json` from
 
 ## Failure modes
 
-- `PROCODER_ORBIT_TOKEN` unset: every Orbit-mode command exits 1 with
-  "PROCODER_ORBIT_TOKEN is not set". Status prints "Orbit: not checked".
+- `PROCODER_ORBIT_TOKEN` or `PROCODER_ORBIT_URL` unset: every Orbit-mode
+  command exits 1 naming the variable, and sends no request. Status prints
+  "Orbit: not checked".
 - Orbit down or slow: the 10 s timeout, then a NOT checked or refusal line.
   No partial write is reported as success.
 - 401/403: "Orbit refused the credential: <problem code>". Never retried.
@@ -221,7 +248,8 @@ was migrated: it keeps the committed `.procoder/orbit-map.json` from
   Claims are limited to 10 per minute per agent, so a batch
   `procoder backlog close story <id>...` paces its claims under that
   limit instead of failing on the eleventh.
-- Incompatible `apiVersion`: refuse, naming both versions.
+- A different major `apiVersion`: refuse, naming both versions. A newer
+  minor version: warn and continue.
 - A close that claimed but whose submission was refused: the claim is
   released before exiting, and the output says so. If the release fails, the claim's lease
   expires on its own (300 s), and the output says that too.
@@ -229,18 +257,18 @@ was migrated: it keeps the committed `.procoder/orbit-map.json` from
 ## Acceptance criteria
 
 - [ ] [S-1] `TestOrbitConfigProblems`: with `backend = "orbit"` and no `orbit_project`, `procoder check` reports a config Problem naming the line; with `backend = "jira"` it reports an unknown value — fails if either key is accepted silently.
-- [ ] [S-2] `TestOrbitURLMustMatchEnv`: with `orbit_url` in `config.toml` differing from `PROCODER_ORBIT_URL`, or set to a non-loopback `http` URL, every Orbit-mode command exits 1 and the `httptest` server records zero requests — fails if any request carries the token.
+- [ ] [S-2] `TestOrbitURLMustMatchEnv`: with `PROCODER_ORBIT_URL` unset, differing from `orbit_url` in `config.toml`, carrying userinfo (`https://orbit.azrty.com@evil.example`), or a non-loopback `http` URL, every Orbit-mode command exits 1; a 302 from the test server to another origin is not followed; `https://Orbit.azrty.com/` and `https://orbit.azrty.com:443` match `https://orbit.azrty.com` and the `httptest` server records zero requests — fails if any request carries the token.
 - [ ] [S-2] `TestOrbitTokenNeverPrinted`: a `config.toml` holding an `orb_agt_` token fails `procoder check`, and a planted token value appears in no captured stdout, stderr or `.procoder/state/handoff.md` across every Orbit-mode command — fails if any output path echoes it.
-- [ ] [S-3] `TestOrbitClientHeaders`, against an `httptest` server: every create, transition, claim and submission carries `Idempotency-Key`, every update carries `If-Match`, an incompatible `apiVersion` from `/instance` exits 1 naming both versions, and `go.mod` requires `github.com/azrtydxb/kuvryn-orbit-go` at a tagged version — fails if one request lacks its header or the module is pinned to a pseudo-version.
-- [ ] [S-4] `TestBacklogPushValidates`: `procoder backlog push` on a story draft with an empty description exits 1, lists the gap and sends no request; a complete draft creates the issue and prints its key; pushed twice it creates one issue — fails if the empty draft reaches the server or the retry duplicates.
+- [ ] [S-3] `TestOrbitClientHeaders`, against an `httptest` server: every create, transition, claim and submission carries `Idempotency-Key`, every update carries `If-Match`, a different major `apiVersion` from `/instance` exits 1 naming both versions while a newer minor only warns, and `go.mod` requires `github.com/azrtydxb/kuvryn-orbit-go` at a tagged version — fails if one request lacks its header or the module is pinned to a pseudo-version.
+- [ ] [S-4] `TestBacklogPushValidates`: `procoder backlog push` on a story draft with an empty description exits 1, lists the gap and sends no request; a complete draft creates the issue and prints its key; pushed twice it creates one issue; a second draft with the same kind, title and parent is refused naming the existing key; the same draft pushed to a second project creates a second issue there — fails if the empty draft reaches the server, a retry duplicates, or the second project is answered from the first.
 - [ ] [S-5] `TestSeedPushCreatesEpicAndStories`: `procoder backlog seed <spec>` then `push` creates one epic and one child story per criterion, each story's criterion sent as its Orbit checklist item — fails if a story is created without its parent or criterion.
 - [ ] [S-6] `TestOrbitBoardUnreachable`: `procoder backlog board` and `procoder status` show the open stories the test server returns; with the server down they print "Orbit: not checked" — fails if an unreachable Orbit prints an empty board.
-- [ ] [S-7] `TestOrbitCloseSubmits`: `procoder backlog close story` on an issue with every criterion met, evidence, a clean gate and a green suite sends one Submission carrying the claim's `claimId` and `fence`, the issue's `acceptanceRevision`, `pass` for each `met` criterion and `unknown` with a note for a `not_applicable` one, the repository and `HEAD`; prints "submitted, awaiting review"; and sends no transition and no claim release — fails if a transition is seen or a `not_applicable` criterion is sent as `pass`.
+- [ ] [S-7] `TestOrbitCloseSubmits`: `procoder backlog close story` on an issue with every criterion met, evidence, a clean gate and a green suite sends one Submission carrying the claim's `claimId` and `fence`, the issue's `acceptanceRevision`, `pass` for each `met` criterion and `unknown` with a note for a `not_applicable` one, the repository and `HEAD`; prints "submitted, awaiting review"; and sends no transition and no claim release; a submission that times out is re-sent with the same `Idempotency-Key` and the replay counts as success — fails if a transition is seen, a `not_applicable` criterion is sent as `pass`, or a timed-out submission leads to a release.
 - [ ] [S-7] `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open` exits 1, lists it, and sends no claim — fails if a claim request is seen.
 - [ ] [S-8] `TestOrbitEpicCloseRefuses`: `procoder backlog close epic` with one child not in status category `done` exits 1 naming the child — fails if the epic closes.
-- [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty; a close answered with 409 `sprint_scope_changed` exits 1 asking for a rerun — fails if either refusal is skipped or the close is retried.
+- [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty; a close answered with 409 `sprint_scope_changed` exits 1 asking for a rerun; a close with a committed story whose submission is still pending review exits 1 naming it — fails if either refusal is skipped or the close is retried.
 - [ ] [S-10] `TestOrbitStalledNotChecked`: `procoder backlog stalled` in Orbit mode prints a NOT checked line with the reason and exits 1 — fails if it prints an empty stalled list.
-- [ ] [S-11] `docs/orbit-backend.md` exists and names the four grants, `PROCODER_ORBIT_TOKEN` and every `[backlog]` key; `procoder docs` reports no broken reference in it — fails if a config key in `internal/config` is missing from the page.
+- [ ] [S-11] `docs/orbit-backend.md` exists and names the four grants, `PROCODER_ORBIT_TOKEN`, `PROCODER_ORBIT_URL` and what the URL binding does and does not defend against, and every `[backlog]` key; `procoder docs` reports no broken reference in it — fails if a config key in `internal/config` is missing from the page.
 - [ ] [S-12] `TestOrbitADRSupersede`: `procoder backlog push` on an ADR draft that supersedes record 2 creates the new record with a supersedes link and sends no edit to record 2's body, and `procoder adr check` exits 1 on a record whose supersede target does not exist on the test server — fails if record 2's body is written or the dangling link passes.
 - [ ] [S-13] `TestOrbitSpecSeed`: `procoder spec check <name>` on a spec document served by the test server reports the same findings as on the identical file, and `procoder backlog seed <name>` prints one story draft per criterion with the fingerprint computed from the document — fails if the two checks differ.
 

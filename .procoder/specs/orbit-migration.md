@@ -6,8 +6,8 @@ Status: complete
 
 `orbit-backend` lets a repository keep its backlog in Orbit, but only a
 repository that starts there. procoder itself has 6 milestones, 29 epics,
-251 stories, 25 sprints, 25 todos, 5 ADRs, 36 specs (this one included;
-it migrates like any other) and 7 plans in `.procoder/`, most of it finished months ago. Switching it to Orbit by hand
+251 stories, 25 sprints, 25 todos, 5 ADRs, about 35 specs and 7 plans in
+`.procoder/` (counted 2026-12-02), most of it finished months ago. Switching it to Orbit by hand
 is not realistic. Switching it by re-creating items today would make every
 story look created and finished on migration day, which destroys the
 history the sprints and retros recorded. A repository needs one command
@@ -97,7 +97,10 @@ removes the files so there is only one source of truth.
   user commits.
 - The credential needs `read`, `edit`, `transition` and Orbit's
   historical-write permission (#490) on the project. It is read from
-  `PROCODER_ORBIT_TOKEN` like the backend's.
+  `PROCODER_ORBIT_TOKEN` like the backend's. Its destination is
+  `PROCODER_ORBIT_URL` alone. On a repository with no `orbit_url` yet, the
+  env var defines it. Where `orbit_url` is set, the backend's binding
+  applies: they must be equal.
 - Orbit's agent write limit is 300 per minute. The run paces itself under
   it and prints progress per kind, instead of failing on 429.
 - The gate stays offline. Nothing here runs from a hook.
@@ -130,8 +133,8 @@ removes the files so there is only one source of truth.
   decision records are keyed.
 
 - Config, written by `--cleanup`: `[backlog] backend = "orbit"` plus
-  `orbit_url`, `orbit_org`, `orbit_project` and `orbit_board`, taken from
-  the `--apply` run's flags or existing config.
+  `orbit_url` (from `PROCODER_ORBIT_URL`), `orbit_org`, `orbit_project` and
+  `orbit_board` (from the `--apply` run's flags or existing config).
 
 ## Data
 
