@@ -665,3 +665,8 @@ yet; tags `v<SpecVersion>` come on the next spec-version bump.
   client. (recommended)
 - hand-write a small stdlib client for the ~25 operations, no new
   dependency.
+
+## PR #349: run /procoder:merge now?
+
+- run it now: watch CI and reviews, address findings, merge when green. (recommended)
+- not now: leave #349 open for you to review first.

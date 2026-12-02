@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-02 17:42 UTC. procoder reads this
+Written 2026-12-02 17:54 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -334,6 +334,16 @@ Key: 6a10163993b1
 Question: The principles hook delivers 2KB of a 10KB document — what do we do about it?
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
+
+## [decision] decisions.md
+
+Key: 7c2eb008ba5e
+Question: PR #349: run /procoder:merge now?
+
+- run it now: watch CI and reviews, address findings, merge when green. (recommended)
+- not now: leave #349 open for you to review first.
+
+Answer: run /procoder:merge now. (Pascal, 2026-12-02)
 
 ## (no longer asked)
 
