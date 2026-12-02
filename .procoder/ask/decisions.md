@@ -654,3 +654,14 @@ Orbit has no document store (filed Orbit #489).
   after reconciliation is clean, and you or the agent run it. (recommended)
 - `procoder backlog migrate --cleanup` removes the files itself once
   reconciliation is clean.
+
+## Orbit backend: use the published Go client now that #478 is closed?
+
+Orbit now publishes `github.com/azrtydxb/kuvryn-orbit-go` (public,
+Apache-2.0, stdlib only, generated from the contract), but it has no tag
+yet; tags `v<SpecVersion>` come on the next spec-version bump.
+
+- depend on `kuvryn-orbit-go`, pinned to its first tag; no hand-written
+  client. (recommended)
+- hand-write a small stdlib client for the ~25 operations, no new
+  dependency.

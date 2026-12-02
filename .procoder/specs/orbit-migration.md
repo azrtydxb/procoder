@@ -6,8 +6,8 @@ Status: complete
 
 `orbit-backend` lets a repository keep its backlog in Orbit, but only a
 repository that starts there. procoder itself has 6 milestones, 29 epics,
-251 stories, 25 sprints, 25 todos, 5 ADRs, 35 specs and 7 plans in
-`.procoder/`, most of it finished months ago. Switching it to Orbit by hand
+251 stories, 25 sprints, 25 todos, 5 ADRs, 36 specs (this one included;
+it migrates like any other) and 7 plans in `.procoder/`, most of it finished months ago. Switching it to Orbit by hand
 is not realistic. Switching it by re-creating items today would make every
 story look created and finished on migration day, which destroys the
 history the sprints and retros recorded. A repository needs one command
@@ -78,14 +78,15 @@ removes the files so there is only one source of truth.
   briefs: they stay in the repository.
 - Rewriting old commit messages or docs to name Orbit keys: the map
   resolves them instead.
-- Comments: procoder writes none (Orbit #477).
+- Comments: procoder writes none; carried reasons go to the description
+  ([S-8]).
 
 ## Constraints
 
-- **Precondition: `orbit-backend` is built**, and Orbit has fixed #476
-  (bearer auth on sprints, milestones, boards), #479 (sprint retro), #489
+- **Precondition: `orbit-backend` is built.** Orbit #476 (bearer auth) and
+  #479 (sprint retrospective) were fixed on 2026-12-02. Still open: #489
   (documents, for specs and plans), #490 (historical writes) and #491
-  (decision records, for ADRs). Building waits on all of them.
+  (decision records, for ADRs). Building waits on those three.
 - **Route, decided 2026-12-02:** the regular API with historical writes,
   not Orbit's import pipeline.
 - **No silent loss.** `--apply` refuses while the dry run reports any field
@@ -124,6 +125,9 @@ removes the files so there is only one source of truth.
     }
   }
   ```
+
+  The `PROC-ADR-2` key shape is a placeholder until Orbit #491 settles how
+  decision records are keyed.
 
 - Config, written by `--cleanup`: `[backlog] backend = "orbit"` plus
   `orbit_url`, `orbit_org`, `orbit_project` and `orbit_board`, taken from

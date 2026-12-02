@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-02 15:52 UTC. procoder reads this
+Written 2026-12-02 17:42 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -419,6 +419,22 @@ Key: aa8ea1f17c0c
 Question: Do the four large features stay open as a roadmap?
 
 Answer: keep open, but label them roadmap/large so they stop reading as queued work
+
+## [decision] decisions.md
+
+Key: b19b96a1457f
+Question: Orbit backend: use the published Go client now that #478 is closed?
+
+Orbit now publishes `github.com/azrtydxb/kuvryn-orbit-go` (public,
+Apache-2.0, stdlib only, generated from the contract), but it has no tag
+yet; tags `v<SpecVersion>` come on the next spec-version bump.
+
+- depend on `kuvryn-orbit-go`, pinned to its first tag; no hand-written
+  client. (recommended)
+- hand-write a small stdlib client for the ~25 operations, no new
+  dependency.
+
+Answer: depend on github.com/azrtydxb/kuvryn-orbit-go, pinned to its first tag; no hand-written client. (Pascal, 2026-12-02)
 
 ## (no longer asked)
 

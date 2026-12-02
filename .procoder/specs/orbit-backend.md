@@ -30,15 +30,21 @@ the gate, the suite) while the backlog lives in Orbit.
 - [S-1] A setting `[backlog] backend = "files" | "orbit"` (default `files`)
   with `[backlog] orbit_url`, `orbit_org`, `orbit_project` and
   `orbit_board`. An unknown value or a missing companion key under `orbit`
-  is a config Problem naming the line, like every other key.
+  is a config Problem naming the line, like every other key. `orbit_url`
+  must be `https` (plain `http` only to a loopback address, for tests).
 - [S-2] The credential is an Orbit agent credential read from the
   environment variable `PROCODER_ORBIT_TOKEN`, never from `config.toml` or
   any file procoder writes. A token that appears in `config.toml` is a
-  blocking finding.
-- [S-3] A minimal stdlib HTTP client in `internal/orbit` for the operations
-  this spec uses, sending `Idempotency-Key` on every create, transition,
-  claim and submission, and `If-Match` on every update. It checks
-  `GET /api/v1/instance` for a compatible `apiVersion` once per command.
+  blocking finding. The token's destination comes from the same place:
+  `PROCODER_ORBIT_URL` must be set and equal `orbit_url`, otherwise every
+  Orbit-mode command refuses before its first request. A repository file an
+  agent can edit therefore cannot redirect the token to another host.
+- [S-3] `internal/orbit` wraps Orbit's published Go client
+  (`github.com/azrtydxb/kuvryn-orbit-go`, pinned to a tag) for the
+  operations this spec uses. It sends `Idempotency-Key` on every create,
+  transition, claim and submission and `If-Match` on every update, and
+  checks `GET /api/v1/instance`'s `apiVersion` against the client's
+  `SpecVersion` once per command.
 - [S-4] `procoder backlog push <draft>`: validates a filled-in milestone,
   epic, story, bug or todo draft with the same checks the file mode applies
   and creates it in Orbit, printing the new key. In Orbit mode,
@@ -53,15 +59,25 @@ the gate, the suite) while the backlog lives in Orbit.
 - [S-7] Story and todo close in Orbit mode: procoder runs its existing
   rigor (description, every required criterion met, evidence, clean gate,
   suite green under `[test] policy = "block"`). When all pass, it claims the
-  issue, submits a Submission (per-criterion `pass`, evidence, repository,
-  `HEAD` revision), releases the claim, and reports "submitted, awaiting
-  review in Orbit" with the review link. It never transitions to done.
+  issue and submits a Submission under that claim (`claimId`, `fence`, and
+  evidence carrying `acceptanceRevision`, a result per criterion, the
+  repository and the `HEAD` revision). Orbit marks the claim `submitted`;
+  procoder does not release it. It reports "submitted, awaiting review in
+  Orbit" with the review link and never transitions to done. A criterion
+  marked `met` is sent as `pass`. One marked `not_applicable` in Orbit is
+  sent as `unknown` with the note "not applicable", never as `pass`, so the
+  reviewer sees exactly what was claimed.
 - [S-8] Epic and milestone close in Orbit mode refuse while a child issue's
   status category is not `done`, same as file mode.
 - [S-9] Sprints in Orbit mode: `sprint open` creates and starts an Orbit
   sprint on `orbit_board`; `pull` and `carry` change sprint scope; `status`
-  reads it; `close` closes it with the same refusals as file mode. The
-  retro gate reads the previous sprint's retrospective.
+  reads it; `close` closes it with the same refusals as file mode. Because
+  close refuses while a committed story is neither done nor carried, and
+  `carry` moves a story out of the sprint's scope, close sends
+  `destination` = the backlog with `expectedUnfinished` = the set it just
+  read (empty in the normal case). A 409 `sprint_scope_changed` refuses
+  with "the sprint changed in Orbit since read; rerun". The retro gate
+  reads the previous sprint's `retrospective`.
 - [S-10] Orbit-mode `procoder backlog stalled`, which reads the git history
   of backlog files, prints NOT checked with the reason instead of reporting
   nothing stalled.
@@ -91,24 +107,23 @@ the gate, the suite) while the backlog lives in Orbit.
   files in the repository.
 - Approving reviews, answering decisions or transitioning to done from
   procoder: a person does that in Orbit.
-- Comments: procoder writes none (Orbit #477), so a carry reason goes into
-  the carried story's description under `## Carried`.
+- Comments: procoder writes none. A carry reason goes into the carried
+  story's description under `## Carried`, where it stays with the story.
 - Person API tokens, OAuth or a login flow.
 - Webhooks and the event stream.
 
 ## Constraints
 
-- **Precondition, decided 2026-12-02: build nothing until Orbit #476 is
-  fixed.** Sprints, milestones and boards refuse bearer tokens today, and
-  this ships whole rather than phased. #479 (sprint retrospective) is needed
-  for [S-9]'s retro gate, #491 (decision records) for [S-12], and #489
-  (documents) for [S-13].
-- **No dependency on `pkg/orbitclient`.** procoder is public and its
-  release builds run in public CI. `orbitclient` lives inside Orbit's
-  private, untagged server module (Orbit #478). The client is hand-written
-  against the subset of `/api/v1` this spec uses, with a contract test
-  against the OpenAPI operations it calls. Revisit when #478 ships a public,
-  tagged module.
+- **Preconditions. Decided 2026-12-02: this ships whole, not phased.**
+  Met on 2026-12-02: Orbit #476 (bearer auth on sprints, milestones and
+  boards), #477 (agent comments), #478 (public Go client) and #479 (sprint
+  retrospective). Still open: #491 (decision records, for [S-12]) and #489
+  (documents, for [S-13]). Building waits on both, and on the first tag of
+  `kuvryn-orbit-go`.
+- **Client, decided 2026-12-02:** depend on
+  `github.com/azrtydxb/kuvryn-orbit-go` (public, Apache-2.0, standard library
+  only, generated from Orbit's contract), pinned to a tag. procoder writes
+  no HTTP client of its own.
 - **P-CONTROL.** procoder writes to Orbit only from `backlog push`, the
   close commands and the sprint commands: the explicit, named steps that
   already write in file mode. Reads never write. Nothing writes from a hook.
@@ -154,13 +169,14 @@ the gate, the suite) while the backlog lives in Orbit.
 
 | procoder            | Orbit                                                                                 |
 | ------------------- | ------------------------------------------------------------------------------------- |
-| milestone           | Milestone (`name`, `outcome` ← Goal, `targetDate`)                                    |
+| milestone           | Milestone (`name`, `outcome` ← Goal); no `targetDate`, which procoder does not record |
 | epic                | issue, type `epic`; `Spec: <name> @ <fp>` kept as the last line of the description    |
 | story               | issue, type `story`, parent = epic                                                    |
 | bug                 | issue, type `bug`, label `severity-s1`…`severity-s4`                                  |
 | todo                | issue, type `task`, no parent, label `procoder-todo`                                  |
 | Description         | `descriptionMarkdown`                                                                 |
 | Acceptance criteria | acceptance-criteria checklist, one criterion per line, all `required`                 |
+| Criterion result    | `met` → `pass`; `not_applicable` → `unknown` with note "not applicable"               |
 | Evidence            | the Submission's `evidence`; a `Fingerprint: sha256:` line becomes an artifact digest |
 | Status `done`       | status category `done` (set by Orbit on review approval)                              |
 | sprint, Goal        | Sprint `name`, `goal`, on `orbit_board`                                               |
@@ -170,22 +186,27 @@ the gate, the suite) while the backlog lives in Orbit.
 
 Orbit owns all of it in this mode. procoder stores nothing locally; a
 draft is a file the agent writes wherever it likes and `push` reads it
-without changing or deleting it.
+without changing or deleting it. The one exception is a repository that
+was migrated: it keeps the committed `.procoder/orbit-map.json` from
+`.procoder/specs/orbit-migration.md`.
 
 ## Edge cases
 
-- A draft pushed twice: the `Idempotency-Key` is the SHA-256 of the draft
-  path and content, so a retry after a timeout returns the original key
-  instead of creating a duplicate.
+- A draft pushed twice: the `Idempotency-Key` is the SHA-256 of the kind,
+  title and parent, not the path or body. A retry after a timeout returns
+  the original key. A retry after the body was edited gets 409
+  `idempotency_conflict` and reports that an issue was already created from
+  this title in the last 24 h. Neither case creates a duplicate.
 - An issue edited in Orbit between read and write: `If-Match` returns 412.
   procoder reports "changed in Orbit since read; rerun" and writes nothing.
 - An issue already claimed by another agent: close refuses and names the
   claim holder and expiry.
-- A submission that Orbit rejects (criteria changed since the read):
-  close reports the problem detail and does not retry.
+- A submission that Orbit rejects: 409 `evidence_stale` (criteria or
+  description edited since the read) or 422 `evidence_incomplete`. Close
+  reports the problem detail, releases the claim, and does not retry.
 - A closed issue reopened in Orbit: list and board show it open; no cache.
-- Criteria marked `not_applicable` in Orbit count as satisfied for close;
-  `open` blocks it.
+- Criteria marked `not_applicable` in Orbit count as satisfied for close
+  and are sent as `unknown` with a note; `open` blocks the close.
 - More than 200 results: list pages through `nextCursor` until done.
 - A project key renamed in Orbit: old keys resolve through aliases.
 
@@ -197,23 +218,27 @@ without changing or deleting it.
   No partial write is reported as success.
 - 401/403: "Orbit refused the credential: <problem code>". Never retried.
 - 429: one retry after `Retry-After` if it is ≤ 10 s; otherwise refuse.
+  Claims are limited to 10 per minute per agent, so a batch
+  `procoder backlog close story <id>...` paces its claims under that
+  limit instead of failing on the eleventh.
 - Incompatible `apiVersion`: refuse, naming both versions.
-- A close that claimed but failed to submit: the claim is released before
-  exiting, and the output says so. If the release fails, the claim's lease
+- A close that claimed but whose submission was refused: the claim is
+  released before exiting, and the output says so. If the release fails, the claim's lease
   expires on its own (300 s), and the output says that too.
 
 ## Acceptance criteria
 
 - [ ] [S-1] `TestOrbitConfigProblems`: with `backend = "orbit"` and no `orbit_project`, `procoder check` reports a config Problem naming the line; with `backend = "jira"` it reports an unknown value — fails if either key is accepted silently.
+- [ ] [S-2] `TestOrbitURLMustMatchEnv`: with `orbit_url` in `config.toml` differing from `PROCODER_ORBIT_URL`, or set to a non-loopback `http` URL, every Orbit-mode command exits 1 and the `httptest` server records zero requests — fails if any request carries the token.
 - [ ] [S-2] `TestOrbitTokenNeverPrinted`: a `config.toml` holding an `orb_agt_` token fails `procoder check`, and a planted token value appears in no captured stdout, stderr or `.procoder/state/handoff.md` across every Orbit-mode command — fails if any output path echoes it.
-- [ ] [S-3] `TestOrbitClientHeaders`, against an `httptest` server: every create, transition, claim and submission carries `Idempotency-Key`, every update carries `If-Match`, and an incompatible `apiVersion` from `/instance` exits 1 naming both versions — fails if one request lacks its header.
+- [ ] [S-3] `TestOrbitClientHeaders`, against an `httptest` server: every create, transition, claim and submission carries `Idempotency-Key`, every update carries `If-Match`, an incompatible `apiVersion` from `/instance` exits 1 naming both versions, and `go.mod` requires `github.com/azrtydxb/kuvryn-orbit-go` at a tagged version — fails if one request lacks its header or the module is pinned to a pseudo-version.
 - [ ] [S-4] `TestBacklogPushValidates`: `procoder backlog push` on a story draft with an empty description exits 1, lists the gap and sends no request; a complete draft creates the issue and prints its key; pushed twice it creates one issue — fails if the empty draft reaches the server or the retry duplicates.
 - [ ] [S-5] `TestSeedPushCreatesEpicAndStories`: `procoder backlog seed <spec>` then `push` creates one epic and one child story per criterion, each story's criterion sent as its Orbit checklist item — fails if a story is created without its parent or criterion.
 - [ ] [S-6] `TestOrbitBoardUnreachable`: `procoder backlog board` and `procoder status` show the open stories the test server returns; with the server down they print "Orbit: not checked" — fails if an unreachable Orbit prints an empty board.
-- [ ] [S-7] `TestOrbitCloseSubmits`: `procoder backlog close story` on an issue with every criterion met, evidence, a clean gate and a green suite sends one Submission with each criterion `pass`, the repository and `HEAD`, releases the claim, prints "submitted, awaiting review", and sends no transition — fails if a transition request is seen.
+- [ ] [S-7] `TestOrbitCloseSubmits`: `procoder backlog close story` on an issue with every criterion met, evidence, a clean gate and a green suite sends one Submission carrying the claim's `claimId` and `fence`, the issue's `acceptanceRevision`, `pass` for each `met` criterion and `unknown` with a note for a `not_applicable` one, the repository and `HEAD`; prints "submitted, awaiting review"; and sends no transition and no claim release — fails if a transition is seen or a `not_applicable` criterion is sent as `pass`.
 - [ ] [S-7] `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open` exits 1, lists it, and sends no claim — fails if a claim request is seen.
 - [ ] [S-8] `TestOrbitEpicCloseRefuses`: `procoder backlog close epic` with one child not in status category `done` exits 1 naming the child — fails if the epic closes.
-- [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty — fails if either refusal is skipped.
+- [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty; a close answered with 409 `sprint_scope_changed` exits 1 asking for a rerun — fails if either refusal is skipped or the close is retried.
 - [ ] [S-10] `TestOrbitStalledNotChecked`: `procoder backlog stalled` in Orbit mode prints a NOT checked line with the reason and exits 1 — fails if it prints an empty stalled list.
 - [ ] [S-11] `docs/orbit-backend.md` exists and names the four grants, `PROCODER_ORBIT_TOKEN` and every `[backlog]` key; `procoder docs` reports no broken reference in it — fails if a config key in `internal/config` is missing from the page.
 - [ ] [S-12] `TestOrbitADRSupersede`: `procoder backlog push` on an ADR draft that supersedes record 2 creates the new record with a supersedes link and sends no edit to record 2's body, and `procoder adr check` exits 1 on a record whose supersede target does not exist on the test server — fails if record 2's body is written or the dangling link passes.
