@@ -5,6 +5,18 @@ production) — the escape is the bug; the finding is its symptom. Every
 entry names which layer should have caught it and the adaptation that now
 does. `procoder lessons` flags entries with no adaptation.
 
+## 2026-12-02 PR#349 (Copilot) — migration resume trusted identity as completion
+
+- Class: judgment
+- Missed by: rubric
+- Adaptation: REVIEW.md rubric line "RESUMABLE MULTI-STEP WORK". The checkpoint records each step and records intent before the side effect, so a lost create response is reconciled, not refused as foreign. The orbit-migration spec now records per-item replay state and pins it with TestMigrateResumesUnfinishedReplay and TestMigrateLostCreateResponse.
+
+## 2026-12-02 PR#349 (Copilot) — migration verify compared only the processed set, and presence instead of content
+
+- Class: judgment
+- Missed by: rubric
+- Adaptation: REVIEW.md rubric line "A VERIFY OVER THE PROCESSED SET". Reconciliation compares the current source inventory and each item's content, not just processed items and presence. The orbit-migration spec's verify gains inventory, per-file SHA-256 and full-content checks, pinned by TestMigrateVerifyContentAndInventory.
+
 ## 2026-09-18 PR#271 (Copilot) — analysis confused source and repository paths
 
 - Class: taste

@@ -575,3 +575,98 @@ An agent must never be able to consent for itself.
   the tool call (varies per host; Claude Code's permission prompt).
 - Ask-file: write the pending upgrade to `.procoder/ask/`, install on the
   recorded answer.
+
+## Orbit backend: what shape does the integration take?
+
+procoder's backlog/sprint/todo is regex-parsed Markdown with no storage
+interface; `[planning] method = "bmad"` is the only seam and it is read-only.
+
+- backend mode: `[backlog] backend = "orbit"` — the backlog, sprint and todo
+  commands read and write Orbit; close controllers keep their rigor and
+  submit evidence there. Files are not written in this mode. (recommended)
+- one-way sync: files stay the source of truth, `procoder backlog push`
+  mirrors them into Orbit.
+- read-only view, like bmad: status and board read Orbit, nothing writes.
+
+## Orbit backend: what does a procoder close do in Orbit?
+
+- submit evidence (a Submission with per-criterion results, repo and
+  revision) and let a human approve the review in Orbit; procoder reports
+  "submitted, awaiting review". (recommended — Orbit's model)
+- transition the issue straight to done after procoder's own checks pass.
+
+## Orbit backend: sprints and milestones, given Orbit #476?
+
+Orbit refuses bearer tokens on sprints and milestones today (#476).
+
+- phase it: issues, epics, stories, bugs, todos and close in v1; sprint and
+  milestone commands refuse with a pointer to #476 until it lands.
+  (recommended)
+- wait: build nothing until #476 is fixed, then ship it all at once.
+- v1 keeps sprints and milestones in files while issues live in Orbit.
+
+## Orbit backend: which credential does procoder use?
+
+- an Orbit agent credential (`orb_agt_…`) from an env var, never from
+  config.toml: it can claim and submit evidence; it cannot comment (#477).
+  (recommended)
+- a person API token (`orb_pat_…`): acts as you, but Orbit refuses it on
+  claims and submissions, so close could only transition.
+
+## Orbit backend: how does a create reach Orbit without breaking "procoder never writes behind your back"?
+
+Today `backlog story|epic|bug`, `todo add` and `backlog seed` only print the
+file and the agent writes it. In Orbit mode something has to call the API.
+
+- draft-then-push: the command prints the same Markdown template; the agent
+  fills it in a draft file and `procoder backlog push <draft>` validates it
+  and creates the issue, printing the key. One explicit write step, same
+  templates, same validation as today. (recommended)
+- direct: `procoder backlog story <title>` creates the issue in Orbit
+  immediately and prints the key; the agent then edits it in Orbit.
+
+## Orbit migration: how does the existing backlog reach Orbit in the same state?
+
+Orbit's import pipeline (dry-run, reconciliation, cutover) only takes Jira or
+CSV, and CSV cannot set status (filed Orbit #488). The plain API cannot
+backdate, and cannot recreate a sprint that closed months ago.
+
+- export package: procoder writes an Orbit export package and drives Orbit's
+  import pipeline; status, dates, closed sprints and history survive, and
+  Orbit's reconciliation proves it. Waits on #488 and #476. (recommended)
+- API replay: create every item through the normal API and transition done
+  ones to done; works once #476 lands, loses created/closed dates and
+  history, and needs the `transition` grant.
+
+## Orbit migration: which artifacts move beyond the backlog?
+
+The backlog (milestones, epics, stories, bugs, sprints, todos) moves.
+Orbit has no document store (filed Orbit #489).
+
+- ADRs
+- specs
+- plans
+- none: everything else stays in the repository
+
+## Orbit migration: who removes the local files after migration?
+
+- migrate prints the cleanup (the `git rm` list and the config change) only
+  after reconciliation is clean, and you or the agent run it. (recommended)
+- `procoder backlog migrate --cleanup` removes the files itself once
+  reconciliation is clean.
+
+## Orbit backend: use the published Go client now that #478 is closed?
+
+Orbit now publishes `github.com/azrtydxb/kuvryn-orbit-go` (public,
+Apache-2.0, stdlib only, generated from the contract), but it has no tag
+yet; tags `v<SpecVersion>` come on the next spec-version bump.
+
+- depend on `kuvryn-orbit-go`, pinned to its first tag; no hand-written
+  client. (recommended)
+- hand-write a small stdlib client for the ~25 operations, no new
+  dependency.
+
+## PR #349: run /procoder:merge now?
+
+- run it now: watch CI and reviews, address findings, merge when green. (recommended)
+- not now: leave #349 open for you to review first.
