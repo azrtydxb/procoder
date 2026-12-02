@@ -41,18 +41,42 @@ removes the files so there is only one source of truth.
   `Status: closed <date>`; otherwise the commit that introduced the file or
   changed its `Status:` line. Each status change in the file's git history
   becomes a dated history entry.
-- [S-4] The run is resumable and idempotent. After each created item it
-  appends the procoder ID, Orbit key and Orbit id to `.procoder/orbit-map.json` (an
-  atomic write through `internal/store`). A rerun skips mapped items. Each
-  create's `Idempotency-Key` derives from the repository identity and the
-  procoder ID, so a timed-out request is never duplicated.
-- [S-5] `procoder backlog migrate --verify` re-reads every mapped item from
-  Orbit and compares it field by field to its file: title, type, parent,
-  status category, criteria text and state, evidence present, sprint scope
-  and state, dates, ADR status and supersedes, and the body hash of each
-  spec and plan. It prints every mismatch and exits 1 on any.
-- [S-6] `procoder backlog migrate --cleanup` runs `--verify` first and
-  continues only when it is clean, the working tree is clean, and no
+- [S-4] The run is resumable and idempotent. `.procoder/orbit-map.json`
+  records, per item, its replay state, not just its identity. Each write
+  goes through `internal/store`'s atomic write.
+  - Before a create is sent, the item is recorded as `pending` with its
+    `Idempotency-Key`. The key derives from the repository identity and
+    the procoder ID.
+  - After the response, it records the Orbit key and id.
+  - After each later operation (criterion states, history entries,
+    transitions, sprint scope and close, links, evidence), it records that
+    operation as done, and the item becomes `complete` when the last one is.
+
+  A rerun re-sends every `pending` create with its recorded key, and Orbit
+  replays it to the original issue within 24 h. Past 24 h it finds the
+  issue by the `procoder-id` marker every migrated item carries (see
+  Data). It then continues every item that is not `complete` from its
+  first unfinished operation. `--apply` succeeds only when every item in
+  the local inventory is `complete`.
+
+- [S-5] `procoder backlog migrate --verify` has three checks and prints
+  every mismatch, exiting 1 on any.
+  - **Inventory.** The current local inventory, every artifact file under
+    the migrated directories, must equal the set of `complete` items in
+    the map. A file with no entry, or an entry with no file, is a
+    mismatch.
+  - **Local freshness.** Each file's SHA-256 must equal the one recorded
+    when it was applied, so a content-only edit after `--apply` is caught
+    before Orbit is even read.
+  - **Orbit content.** Each item is re-read from Orbit and every carried
+    field is compared to its file, after the same Markdown normalisation
+    Orbit's `documents/markdown:export` applies. That covers title, type,
+    parent, status category, description, criteria text and state,
+    evidence text, the `## Carried` and `## Blocked by` sections, sprint
+    goal, scope, state, result and retrospective, ADR status, body and
+    supersedes, spec and plan bodies, dates, and history entries.
+- [S-6] `procoder backlog migrate --cleanup` runs `--verify` first,
+  including its inventory check, and continues only when it is clean, the working tree is clean, and no
   artifact file under the migrated directories is untracked. It then
   `git rm`s every migrated file, sets `[backlog] backend = "orbit"` and its
   companion keys in `.procoder/config.toml`, leaves all of it staged and
@@ -109,8 +133,8 @@ removes the files so there is only one source of truth.
 
 - `procoder backlog migrate [--apply | --verify | --cleanup]`. The dry run
   and `--verify` exit 0 when clean and 1 on any problem. `--apply` exits 0
-  when every item is mapped and 1 otherwise, naming the first failure and
-  the count left. `--cleanup` exits 1 without touching anything when its
+  when every item in the local inventory is `complete` and 1 otherwise,
+  naming the first failure and the count of items not complete. `--cleanup` exits 1 without touching anything when its
   preconditions fail.
 - `.procoder/orbit-map.json`, committed:
 
@@ -122,15 +146,27 @@ removes the files so there is only one source of truth.
     "items": {
       "story/20260826-with-an-unanswered-decision": {
         "key": "PROC-212",
-        "id": "<uuid>"
+        "id": "<uuid>",
+        "idempotencyKey": "<sha256>",
+        "sourceSha256": "<sha256 of the file when applied>",
+        "state": "complete",
+        "done": ["create", "criteria", "history", "transition", "evidence"]
       },
-      "adr/0002": { "key": "PROC-ADR-2", "id": "<uuid>" }
+      "adr/0002": {
+        "key": null,
+        "id": null,
+        "idempotencyKey": "<sha256>",
+        "sourceSha256": "<sha256>",
+        "state": "pending",
+        "done": []
+      }
     }
   }
   ```
 
-  The `PROC-ADR-2` key shape is a placeholder until Orbit #491 settles how
-  decision records are keyed.
+  `state` is `pending` (create sent, response not recorded), `created`
+  (identity known, operations left) or `complete`. How decision records
+  are keyed waits on Orbit #491.
 
 - Config, written by `--cleanup`: `[backlog] backend = "orbit"` plus
   `orbit_url` (from `PROCODER_ORBIT_URL`), `orbit_org`, `orbit_project` and
@@ -148,6 +184,12 @@ removes the files so there is only one source of truth.
 | ADR         | decision record (#491), supersede links                                       | `Date:`                                           |
 | spec / plan | document (#489), epic and plan linked to it                                   | first and last commit                             |
 
+Every migrated item carries a `procoder-id: <kind>/<id>` marker: the last
+line of its description, or of its body for a decision record or
+document. Resume uses it to find its own items after the 24 h idempotency
+window. The foreign-issue preflight uses it to tell its own items from
+other people's.
+
 Orbit owns everything after cleanup. procoder keeps only
 `.procoder/orbit-map.json`.
 
@@ -163,12 +205,21 @@ Orbit owns everything after cleanup. procoder keeps only
 - A file with no `Created:` header and no git history (untracked): the dry
   run lists it, since it has no date to carry.
 - Two items with the same title: allowed; identity is the procoder ID.
-- The run stops halfway (network, Ctrl-C, 412): the map holds everything
-  created so far; the rerun continues from there.
-- The target project already holds issues not in the map: `--apply`
+- The run stops halfway (network, Ctrl-C, 412): the map holds every
+  item's state; the rerun re-sends `pending` creates with their recorded
+  key and continues each `created` item from its first unfinished
+  operation.
+- The server commits a create and the response is lost: the item is
+  `pending`, and the resend with the same key returns the original issue.
+  Past 24 h, the `procoder-id` marker finds it.
+- A file added and committed after `--apply`: the inventory check reports
+  it unmigrated; cleanup refuses until `--apply` runs again.
+- The target project already holds issues that are neither in the map
+  nor carry a `procoder-id` marker naming a `pending` item: `--apply`
   refuses before its first write, naming the count.
-- A file changes after `--apply` and before `--cleanup`: `--verify`
-  reports the mismatch and cleanup refuses.
+- A file changes after `--apply` and before `--cleanup`, even only its
+  Evidence text: its SHA-256 no longer matches, `--verify` reports it, and
+  cleanup refuses until `--apply` replays the change.
 - An epic's `Spec: <name> @ <fp>`: the fingerprint is recomputed from the
   migrated spec document, and a mismatch is a dry-run problem, never a
   silent rewrite.
@@ -196,8 +247,11 @@ Orbit owns everything after cleanup. procoder keeps only
 - [ ] [S-2] `TestMigrateApplyRefusesLoss`: a fixture field the mapping cannot carry makes `--apply` exit 1 before any write — fails if a write is seen.
 - [ ] [S-3] `TestMigrateHistoricalDates`: a story with `Created: 2026-08-19` and a git history that changes `Status:` to `done` on 2026-08-26 is created with occurredAt 2026-08-19 and transitioned with occurredAt 2026-08-26; a sprint with `Status: done` and no date takes its close date from git — fails if any write carries the run's own date.
 - [ ] [S-4] `TestMigrateResumes`: killing `--apply` after the third create and rerunning it creates each item exactly once, and every create carries an `Idempotency-Key` derived from the procoder ID — fails if the server sees a duplicate create.
+- [ ] [S-4] `TestMigrateResumesUnfinishedReplay`: killing `--apply` after a done story is created but before its done transition leaves it `created`; the rerun sends the transition and only then exits 0 — fails if the rerun skips the item or exits 0 while any item is not `complete`.
+- [ ] [S-4] `TestMigrateLostCreateResponse`: the test server commits a create and drops the response; the rerun re-sends it with the recorded key, records the original issue, and the foreign-issue preflight does not count it — fails if the preflight refuses or a second issue is created.
 - [ ] [S-5] `TestMigrateVerifyReportsMismatch`: after a clean `--apply`, `--verify` exits 0; changing one criterion's state on the test server makes it exit 1 naming the item and field — fails if the mismatch passes.
-- [ ] [S-6] `TestMigrateCleanupGuards`: `--cleanup` with an untracked story file, a dirty tree, or a failing verify exits 1 and leaves every file in place; with all clean it stages the removal of exactly the migrated files and the config change, and makes no commit — fails if a file is removed under a failed guard or a commit is created.
+- [ ] [S-5] `TestMigrateVerifyContentAndInventory`: after a clean `--apply`, committing an edit to only a story's Evidence text, or committing a new story file, makes `--verify` exit 1 naming the file — fails if either passes.
+- [ ] [S-6] `TestMigrateCleanupGuards`: `--cleanup` with an untracked story file, a committed but unmigrated story file, a dirty tree, or a failing verify exits 1 and leaves every file in place; with all clean it stages the removal of exactly the migrated files and the config change, and makes no commit — fails if a file is removed under a failed guard or a commit is created.
 - [ ] [S-7] `TestOldIDResolves`: in Orbit mode, `procoder backlog close story <old procoder id>` resolves through `.procoder/orbit-map.json` and acts on the mapped Orbit key — fails if the old ID is reported unknown.
 - [ ] [S-8] `TestMigrateEvidenceAndCarried`: a done story's Evidence section arrives as one `note` evidence ref with its text unchanged, and a `Carried:` line arrives under `## Carried` in the description — fails if either is dropped.
 - [ ] [S-9] `docs/orbit-backend.md` has the "Migrating an existing repository" section naming the `transition` and historical-write grants and the resume step, and `procoder docs` reports no broken reference in it — fails if a migrate flag in `cmd/procoder/flags.go` is missing from the section.
