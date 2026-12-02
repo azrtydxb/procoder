@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-10-16 10:49 UTC. procoder reads this
+Written 2026-12-02 15:52 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -18,12 +18,69 @@ Question: Is v3.1.1 tagged once the PRs are merged?
 
 Answer: merge only — do NOT tag. The maintainer will say when.
 
+## [decision] decisions.md
+
+Key: 059da2a995a0
+Question: Orbit migration: who removes the local files after migration?
+
+- migrate prints the cleanup (the `git rm` list and the config change) only
+  after reconciliation is clean, and you or the agent run it. (recommended)
+- `procoder backlog migrate --cleanup` removes the files itself once
+  reconciliation is clean.
+
+Answer: migrate removes them itself (`--cleanup`) once reconciliation is clean. (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: 0e55323d399a
+Question: Orbit backend: sprints and milestones, given Orbit #476?
+
+Orbit refuses bearer tokens on sprints and milestones today (#476).
+
+- phase it: issues, epics, stories, bugs, todos and close in v1; sprint and
+  milestone commands refuse with a pointer to #476 until it lands.
+  (recommended)
+- wait: build nothing until #476 is fixed, then ship it all at once.
+- v1 keeps sprints and milestones in files while issues live in Orbit.
+
+Answer: wait: build nothing until Orbit #476 is fixed, then ship sprints and milestones with the rest at once. (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: 10d7ec4dad41
+Question: Orbit backend: which credential does procoder use?
+
+- an Orbit agent credential (`orb_agt_…`) from an env var, never from
+  config.toml: it can claim and submit evidence; it cannot comment (#477).
+  (recommended)
+- a person API token (`orb_pat_…`): acts as you, but Orbit refuses it on
+  claims and submissions, so close could only transition.
+
+Answer: Orbit agent credential (orb_agt_) from an env var, never config.toml. (Pascal, 2026-12-02)
+
 ## (no longer asked)
 
 Key: 2101f169020f
 Question: #211 asks for a claim the issue record contradicts
 
 Answer: Write it accurately. unlazy and agent-skills are named as SOURCES in influences.md; the convergence argument is made only for the gate and evidence-gated closes, which predate the 2026-08-26 research sweep.
+
+## [decision] decisions.md
+
+Key: 22385ea67300
+Question: Orbit backend: how does a create reach Orbit without breaking "procoder never writes behind your back"?
+
+Today `backlog story|epic|bug`, `todo add` and `backlog seed` only print the
+file and the agent writes it. In Orbit mode something has to call the API.
+
+- draft-then-push: the command prints the same Markdown template; the agent
+  fills it in a draft file and `procoder backlog push <draft>` validates it
+  and creates the issue, printing the key. One explicit write step, same
+  templates, same validation as today. (recommended)
+- direct: `procoder backlog story <title>` creates the issue in Orbit
+  immediately and prints the key; the agent then edits it in Orbit.
+
+Answer: draft-then-push: the command prints the template, the agent fills a draft, `procoder backlog push <draft>` validates and creates the issue. (Pascal, 2026-12-02)
 
 ## [spec] marketplace-strategy
 
@@ -115,6 +172,21 @@ Answer: Fix the queue — its defects shipped as `answers.KeyStable` +
 
 ## [decision] decisions.md
 
+Key: 31c0cf7eb549
+Question: Orbit migration: which artifacts move beyond the backlog?
+
+The backlog (milestones, epics, stories, bugs, sprints, todos) moves.
+Orbit has no document store (filed Orbit #489).
+
+- ADRs
+- specs
+- plans
+- none: everything else stays in the repository
+
+Answer: ADRs, specs and plans all move to Orbit (Orbit #491 for decisions, #489 for documents). (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
 Key: 32c593577d60
 Question: #317: how a person consents to self-upgrade from an agent session
 
@@ -136,6 +208,18 @@ Key: 32f242effa43
 Question: Which of #177 and #181 is next, given #172 and #175 are both in review?
 
 Answer: #181 (procoder prune) — already specified with guardrails agreed, start immediately
+
+## [decision] decisions.md
+
+Key: 3d98119cde0d
+Question: Orbit backend: what does a procoder close do in Orbit?
+
+- submit evidence (a Submission with per-criterion results, repo and
+  revision) and let a human approve the review in Orbit; procoder reports
+  "submitted, awaiting review". (recommended — Orbit's model)
+- transition the issue straight to done after procoder's own checks pass.
+
+Answer: submit evidence as an Orbit Submission and let a human approve the review in Orbit. (Pascal, 2026-12-02)
 
 ## (no longer asked)
 
@@ -479,6 +563,23 @@ Question: Which is the next piece of work?
 
 Answer: #193, merge-conflict discipline
 
+## [decision] decisions.md
+
+Key: cea6201f39c8
+Question: Orbit backend: what shape does the integration take?
+
+procoder's backlog/sprint/todo is regex-parsed Markdown with no storage
+interface; `[planning] method = "bmad"` is the only seam and it is read-only.
+
+- backend mode: `[backlog] backend = "orbit"` — the backlog, sprint and todo
+  commands read and write Orbit; close controllers keep their rigor and
+  submit evidence there. Files are not written in this mode. (recommended)
+- one-way sync: files stay the source of truth, `procoder backlog push`
+  mirrors them into Orbit.
+- read-only view, like bmad: status and board read Orbit, nothing writes.
+
+Answer: backend mode: [backlog] backend = "orbit"; backlog, sprint and todo commands read and write Orbit, no local files in that mode. (Pascal, 2026-12-02)
+
 ## [spec] marketplace-strategy
 
 Key: d7c3720d2ad7
@@ -604,3 +705,21 @@ Key: f4733ae6d75a
 Question: How many cached plugin versions does `procoder prune` keep?
 
 Answer: 2 — active + 1 previous
+
+## [decision] decisions.md
+
+Key: f71d06d87d61
+Question: Orbit migration: how does the existing backlog reach Orbit in the same state?
+
+Orbit's import pipeline (dry-run, reconciliation, cutover) only takes Jira or
+CSV, and CSV cannot set status (filed Orbit #488). The plain API cannot
+backdate, and cannot recreate a sprint that closed months ago.
+
+- export package: procoder writes an Orbit export package and drives Orbit's
+  import pipeline; status, dates, closed sprints and history survive, and
+  Orbit's reconciliation proves it. Waits on #488 and #476. (recommended)
+- API replay: create every item through the normal API and transition done
+  ones to done; works once #476 lands, loses created/closed dates and
+  history, and needs the `transition` grant.
+
+Answer: API replay, but keep backdated created/closed dates and history: Orbit must support historical writes through the API (filed Orbit #490). Decisions must be first-class in Orbit, not files (filed Orbit #491). (Pascal, 2026-12-02)
