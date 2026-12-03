@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 )
 
@@ -762,6 +763,14 @@ func (b *Backlog) sprintStep(step string) http.HandlerFunc {
 		case "start":
 			if in.EndDate == "" || in.StartDate == "" {
 				Problem(w, 422, "validation_failed", "startDate and endDate are required")
+				return
+			}
+			// Orbit's rule (internal/sprints.MaxDays): at most 56 days, both
+			// dates inclusive, so the end is at most 55 days after the start.
+			s, e1 := time.Parse(time.DateOnly, in.StartDate)
+			e, e2 := time.Parse(time.DateOnly, in.EndDate)
+			if e1 != nil || e2 != nil || e.Before(s) || e.Sub(s) >= 56*24*time.Hour {
+				Problem(w, 422, "sprint_dates_invalid", "A sprint ends on or after its start and lasts at most 56 days.")
 				return
 			}
 			sp.State = "active"

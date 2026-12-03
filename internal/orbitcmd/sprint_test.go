@@ -178,3 +178,22 @@ func TestOrbitSprintPullEachAndCarryOnce(t *testing.T) {
 		t.Fatalf("the reason is written %d times:\n%s", n, a.Description)
 	}
 }
+
+// proved by: accepting --ends 56 days away. Orbit counts the start and the
+// end date (internal/sprints.MaxDays), so 56 days away is a 57-day sprint:
+// Orbit refuses the start, and the sprint created before it is stranded.
+func TestOrbitSprintOpenLimitCountsBothDates(t *testing.T) {
+	f := newFixture(t)
+	sp := f.sprints()
+	// Today is 2026-12-03; 2027-01-28 is 56 days away.
+	if code := sp.Open("ship", "2027-01-28"); code != 2 || !f.said("at most 55 days away") {
+		t.Fatalf("56 days away: exit %d, %q", code, f.out)
+	}
+	if len(f.writes()) != 0 {
+		t.Fatal("a sprint Orbit would refuse to start was created")
+	}
+	f.out = nil
+	if code := sp.Open("ship", "2027-01-27"); code != 0 {
+		t.Fatalf("55 days away: exit %d, %q", code, f.out)
+	}
+}

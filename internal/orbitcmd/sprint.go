@@ -18,7 +18,9 @@ import (
 // strandedName is the name sprint open gives a sprint: NNN-<slug>.
 var strandedName = regexp.MustCompile(`^\d{3}-`)
 
-// maxSprintDays is the longest sprint Orbit starts (422 sprint_dates_invalid).
+// maxSprintDays is the longest sprint Orbit starts (422
+// sprint_dates_invalid), both dates counted: a sprint starting today ends
+// at most maxSprintDays-1 days from now.
 const maxSprintDays = 56
 
 // Sprints is the sprint lifecycle in Orbit mode (spec orbit-backend
@@ -69,11 +71,12 @@ func (sp *Sprints) Open(goal, ends string) int {
 		out("--ends " + ends + " is before today (" + start + ")")
 		return 2
 	}
-	// Orbit refuses a sprint longer than 56 days. Refused here, before
+	// Orbit refuses a sprint longer than 56 days, counting both the start
+	// and the end date. Refused here, before
 	// anything is created: refused at start, it would leave a future
 	// sprint behind for every retry.
-	if days := int(end.Sub(time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)).Hours() / 24); days > maxSprintDays {
-		out(fmt.Sprintf("--ends %s is %d days away; Orbit runs a sprint for at most %d", ends, days, maxSprintDays))
+	if days := int(end.Sub(time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)).Hours() / 24); days >= maxSprintDays {
+		out(fmt.Sprintf("--ends %s is %d days away; Orbit runs a sprint for at most %d days, today and the end date included, so --ends may be at most %d days away", ends, days, maxSprintDays, maxSprintDays-1))
 		return 2
 	}
 	all, err := boardSprints(sp.Ctx, sp.Conn, "")

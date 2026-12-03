@@ -532,3 +532,18 @@ check` had passed both of them, as had `procoder format`, which called
   `git ls-files | procoder check --paths-from -` before the PR whenever a
   check's rule changes. The 8 files are reformatted; each loses one
   trailing blank line and nothing else.
+
+## 2026-12-03 orbit backend (self) — a limit copied from the contract without its counting rule
+
+- Class: mechanical
+
+- Adaptation: `sprint open --ends` refused a date more than 56 days away,
+  but Orbit counts both the start and the end date (`internal/sprints`
+  `MaxDays`), so it refuses a sprint ending 56 days away too. procoder
+  creates the sprint before starting it, so that one date stranded a
+  future sprint. The review of the migrate branch found it, because that
+  branch had read Orbit's rule and used 55. The fake Orbit never enforced
+  the limit, so no test could see the difference. The fake's start step
+  now refuses exactly what Orbit refuses (422 `sprint_dates_invalid`), and
+  `TestOrbitSprintOpenLimitCountsBothDates` pins the 55/56 boundary. The
+  fake follows Orbit's rule, not procoder's copy of it.

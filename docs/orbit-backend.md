@@ -182,8 +182,9 @@ names any that are still awaiting review, so a sprint only closes with
 nothing unfinished in it. If a story was added in Orbit after procoder read
 the sprint, Orbit refuses the close rather than moving that story, and
 procoder asks you to rerun. `pull` judges each story on its own: a done or
-unknown one is refused by name while the rest still pull. `--ends` may be
-at most 56 days away, Orbit's limit, and is refused before anything is
+unknown one is refused by name while the rest still pull. Orbit runs a
+sprint for at most 56 days, counting today and the end date, so `--ends` may
+be at most 55 days away; a later date is refused before anything is
 created. A person writes the
 retrospective in Orbit, and the next `sprint open` refuses while it's empty
 (`[sprint] retro = "off"` turns that off).
