@@ -130,8 +130,9 @@ description, placeholder, severity and section checks of
       `Kind: milestone|epic|story|bug|todo|adr|spec|plan`. `ParseDraft`
       requires it, and applies `StoryTextGaps` to story, bug and todo,
       the ADR hollow-record rule to adr, `spec.check` rules to spec, and
-      `plan.check` rules to plan. A milestone needs `Target: YYYY-MM-DD`.
-- [ ] `TestOrbitMilestoneNeedsTarget` and the validation half of
+      `plan.check` rules to plan. A milestone may state `Target: YYYY-MM-DD`;
+      a `Target:` that is not a date is a gap.
+- [ ] `TestOrbitMilestoneTargetIsOptional` and the validation half of
       `TestBacklogPushValidates`.
 
 ## Task 5: `backlog push` ([S-4], [S-5], [S-12], [S-13])
@@ -274,7 +275,7 @@ Interfaces: none.
       credential and its four grants, that the board must already exist,
       what the URL binding does and does not defend against, the
       per-criterion evidence flow, and what is not available yet (Orbit
-      #511 and #516).
+      #516).
 - [ ] `procoder docs` reports nothing broken, and `procoder agents`
       shows no drift.
 

@@ -725,3 +725,45 @@ Nothing fails silently.
 - Drop it as a merge precondition; keep #512 open as a follow-up in the
   spec. (recommended)
 - Keep it: open the PR now, merge only after #512 lands.
+
+## Start building `procoder backlog migrate` now, or after the Orbit PRs land?
+
+The migration spec (orbit-migration) is COMPLETE; building it waited on
+Orbit #509, #510 and #511, which are now being implemented as PRs.
+
+- Start now, against the Orbit branches through a temporary client, and
+  move to the published tag before the procoder PR merges (the way the
+  backend was built). (recommended)
+- Wait until the three Orbit PRs are merged, deployed and a client tag is
+  published, then build.
+
+## 22 epics record a spec fingerprint that no longer matches — how does the migration treat them?
+
+The dry run on this repository reports 22 epics whose `Spec: <name> @ <fp>`
+line no longer matches the spec being migrated (`procoder backlog board`
+already flags the same epics as spec drift). The spec says a mismatch is a
+dry-run problem, never a silent rewrite, so `--apply` refuses while any
+stands.
+
+- Amend each epic's fingerprint to the spec's current one before migrating,
+  by hand or with a one-off edit: the epic then records the spec as it is
+  now, and the "seeded at" trace is lost. (matches the spec as written)
+- Make drift a note instead of a problem in the dry run, carry the recorded
+  fingerprint as written in the epic's description, and keep it blocking
+  nothing: a change to spec orbit-migration.
+- Add a flag (for example `--accept-spec-drift`) that turns the problem into
+  a note for one run, so the owner says so per migration.
+
+## An open file sprint has no end date — what does the migration do with it?
+
+Orbit starts a sprint only with an end date. On 2026-12-03 it was decided
+that `sprint open` never invents one (`--ends` is required). The migration
+build currently gives an open sprint a 14-day end date, with a note: that
+invents a date.
+
+- Refuse it in the dry run until the operator states one:
+  `--sprint-ends <id>=YYYY-MM-DD` per open sprint (same rule as
+  `--ends`). (recommended)
+- Migrate it as a future sprint (not started): its stories are carried in
+  scope, and a person starts it in Orbit with real dates.
+- Keep the 14-day default, printed as a note.

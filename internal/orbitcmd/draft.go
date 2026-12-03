@@ -100,9 +100,8 @@ func ParseDraft(text string) (Draft, []string) {
 			gaps = append(gaps, "Goal is empty — a milestone is an outcome, say which")
 		}
 		target := d.Header("Target")
-		if target == "" {
-			gaps = append(gaps, "no Target: YYYY-MM-DD — Orbit requires a milestone target date (until Orbit #511)")
-		} else if _, err := time.Parse("2006-01-02", target); err != nil {
+		// A target is optional: a milestone defined by its outcome has none.
+		if _, err := time.Parse("2006-01-02", target); target != "" && err != nil {
 			gaps = append(gaps, "Target: "+target+" is not a date — write YYYY-MM-DD")
 		}
 	case KindEpic:

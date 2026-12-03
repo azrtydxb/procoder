@@ -320,7 +320,10 @@ func (p pusher) findDocument(kind, title string) (*orbitclient.DocumentSummary, 
 
 func (p pusher) milestone(d Draft) int {
 	body := &orbitclient.MilestoneCreate{ProjectId: p.c.ProjectID, Name: d.Title,
-		Outcome: ptr(d.Section("Goal")), TargetDate: d.Header("Target")}
+		Outcome: ptr(d.Section("Goal"))}
+	if t := d.Header("Target"); t != "" {
+		body.TargetDate = &t
+	}
 	existing, err := p.findMilestone(d.Title)
 	if err != nil {
 		return p.refuse(err)

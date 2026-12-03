@@ -100,8 +100,8 @@ finishes it.
 - A story's `Epic:` names the epic by key (`PROC-12`) or by its exact
   title.
 - An epic's `Milestone:` adds the epic to that milestone.
-- A milestone needs `Target: YYYY-MM-DD`, because Orbit requires a target
-  date (until Orbit #511). procoder never invents one.
+- A milestone may state `Target: YYYY-MM-DD`. Without one it is created with
+  no target date; procoder never invents one.
 - An ADR is created as a `proposed` decision record. Only a person can
   accept it in Orbit. `Supersedes: PROC-ADR-n` takes effect when they do.
 
@@ -198,13 +198,171 @@ can't be read, they print NOT checked, never an empty board. `procoder
 status` reads Orbit within its 3-second budget. `procoder check`, the gate,
 never contacts Orbit.
 
+## Migrating an existing repository
+
+A repository that already has a file backlog moves into Orbit with
+`procoder backlog migrate`. It keeps the history: each story is created on
+the day its file says, finished on the day git says, and a closed sprint
+keeps its real start and close. The velocity and sprint reports then
+describe past work as it happened, not as of migration day. One command
+previews, one runs, one proves, and one removes the files.
+
+**What it needs, beyond the day-to-day setup.** Migrating writes history, so
+the credential needs more than the four grants above:
+
+- the `transition` grant, because finished stories are moved to done;
+- the `history` grant, and the `history` credential scope on the credential;
+- an operator who holds `history.write` on the project. The built-in Owner,
+  Administrator and Project administrator roles have it; nobody else does by
+  default. Without it the first historical write is refused with a 403 and
+  the run stops, with everything before it recorded.
+
+Set `PROCODER_ORBIT_TOKEN` and `PROCODER_ORBIT_URL` as in step 3. A
+repository with no `orbit_url` yet takes its Orbit from `PROCODER_ORBIT_URL`
+alone; one that has it must agree. Name the target with `--org`, `--project`
+and `--board` (or the `[backlog]` keys). Create the board in Orbit first.
+
+### 1. Preview
+
+```sh
+procoder backlog migrate
+```
+
+This reads every milestone, epic, story, bug, sprint, todo, ADR, spec and
+plan, prints the Orbit object each becomes and a count per kind, and sends
+no write request. It lists, and exits 1 on, anything that would stop an
+apply:
+
+- a file it could not read or parse;
+- a broken reference (a story naming an epic or sprint that is not there), or
+  a second open sprint;
+- an open sprint with no stated end date (see below);
+- a field Orbit cannot carry. `--apply` refuses while one stands, so nothing
+  is quietly dropped. Examples: a header with no place in Orbit, an Evidence
+  section over 8192 bytes, a sprint goal over 2000 characters, a closed
+  sprint that ran longer than 55 days. (A title over 500 characters is
+  carried: the summary is cut, the description starts with the full title,
+  and the preview notes it.)
+- a target project that already holds issues this migration did not create,
+  which `--apply` refuses before its first write;
+- a story committed to a sprint that an earlier run already closed in Orbit,
+  which can no longer be scoped.
+
+Orbit must speak API 0.6.0 or newer (historical documents and decision
+records, and a milestone without a target date). Against an older Orbit the
+preview says so, and `--apply` and `--verify` refuse before anything is sent.
+A milestone file may state `Target: YYYY-MM-DD`; one that does not is created
+with no target date. An ADR is carried as a decision record dated on its
+`Date:`:
+
+| The file says        | Orbit gets                                                            |
+| -------------------- | --------------------------------------------------------------------- |
+| `accepted`           | an accepted record, decided on its date                               |
+| `proposed`           | a proposed record (it has no decision date)                           |
+| `rejected`           | a rejected record, decided on its date                                |
+| `deprecated`         | a deprecated record, decided on its date                              |
+| `superseded-by-NNNN` | an accepted record; Orbit flips it to superseded when NNNN is created |
+| anything else        | a problem the preview names (a bare `superseded` has no successor)    |
+
+A record that replaces an older one (by `Supersedes:` or the older file's
+`superseded-by-NNNN`) is created with `supersedes`, and Orbit applies it when
+the successor is accepted. Orbit refuses a record created superseded, so the
+migration never sends one. The preview reports as problems what Orbit would
+refuse: a successor dated before the record it supersedes, one that supersedes
+a record that is not accepted (or deprecated), a second successor of the same
+record, and an older file that says `superseded-by-NNNN` while NNNN is not
+accepted (it would stay accepted in Orbit).
+
+An epic whose `Spec:` fingerprint no longer matches the spec is a note, not
+a problem: the epic carries its recorded line as written, so the drift stays
+visible in Orbit.
+
+**Open sprints need an end date.** Orbit starts a sprint only with one, and
+procoder sprints carry none, so none is invented. For each open sprint pass
+`--sprint-ends <sprint-id>=YYYY-MM-DD` (repeatable, to the preview and to
+`--apply`). The date must parse, must not be before the sprint's start and
+must be at most 55 days after it: Orbit's 56-day sprint limit counts both
+dates, and a date past it is refused, never cut. An id that names no open
+sprint is an error.
+
+If Orbit cannot be reached, or the token is not set, the preview still reads
+and maps the files and prints `Orbit: not checked`.
+
+### 2. Apply
+
+```sh
+procoder backlog migrate --apply
+```
+
+This replays everything in dependency order: milestones, epics, stories and
+bugs with their criteria, todos, each sprint (created, scoped, started, its
+stories finished, closed), then ADRs in number order with their supersedes
+links, specs, and plans. Every write carries its historical time. The run
+paces itself under Orbit's 300 writes a minute, prints progress per kind, and
+waits out a 429 instead of failing on it.
+
+Before its first write it refuses if the project already holds issues that
+this migration did not create, and says how many.
+
+It records every step in `.procoder/orbit-map.json`: each item before its
+create is sent, with the `Idempotency-Key` derived from the repository and the
+procoder ID, and again after each later step. Commit that file; it stays after
+cleanup so an old ID still resolves.
+
+**Resuming.** If the run stops (network, Ctrl-C, a refused grant, a 412),
+fix the cause and run the same command again. It resends every `pending`
+create with its recorded key, which Orbit replays to the original issue
+within 24 hours, and past 24 hours finds the issue by the `procoder-id:` line
+every migrated item ends with. It then continues each unfinished item from
+its first unfinished step. `--apply` exits 0 only when every item is
+complete, and names how many are not when it stops.
+
+### 3. Verify
+
+```sh
+procoder backlog migrate --verify
+```
+
+Three checks, and every mismatch is printed: the files under the migrated
+directories must be exactly the items the map holds complete; each file's
+SHA-256 must be the one recorded when it was applied (so an edit made after
+`--apply` is caught); and each item is read back from Orbit and compared field
+by field with its file, after the same Markdown normalisation Orbit's export
+applies. Exit 1 on any mismatch.
+
+### 4. Clean up
+
+```sh
+procoder backlog migrate --cleanup
+```
+
+This runs `--verify` first and continues only if it is clean, the working tree
+is clean (commit `.procoder/orbit-map.json` first), and no artifact file under
+the migrated directories is untracked. It then `git rm`s every migrated file,
+sets `[backlog] backend = "orbit"` and its companion keys in
+`.procoder/config.toml`, and leaves all of it **staged and uncommitted**. It
+prints the commit command and never runs it. Until you commit, everything it
+removed is recoverable from `HEAD`.
+
+### Afterwards
+
+In Orbit mode a command given an old procoder ID resolves it through
+`orbit-map.json` and says what it acted on. What resolves, exactly: a story,
+todo or epic file name where a command takes a key (`backlog close story|epic`,
+`todo close|show`, `backlog criterion`, `sprint pull|carry`) becomes its Orbit
+key; a spec or plan name given to `spec check`, `plan check` or `backlog seed`
+becomes its document. A name that is both a story and a todo is refused,
+naming both, until you pass the key. No command takes an ADR number or a
+sprint ID; those are in the map file (`adr/0002`, `sprint/<file>`) for anyone
+who needs the key. The ask ledger, lessons, debt markers and `.procoder/state/`
+stay files.
+
 ## Not available yet
 
 | What                                       | Why                                                                                                   |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                                   |
 | Epics nested under milestones on the board | The same.                                                                                             |
-| Milestones without a target date           | Orbit requires one (Orbit #511).                                                                      |
 | `backlog scope`                            | It compares changed files against plan files; Orbit-mode plans are documents. It says so and exits 2. |
 | `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.              |
-| Moving an existing file-mode backlog       | `procoder backlog migrate` (spec `orbit-migration`).                                                  |
+| Moving an existing file-mode backlog       | See "Migrating an existing repository" above.                                                         |

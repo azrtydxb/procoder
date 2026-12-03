@@ -263,7 +263,12 @@ const usage = `usage: procoder <command> [args]
                        share one gate and suite run) | close epic|milestone
                        <id>; stories carry todo-task rigor, closes REFUSE
                        until the controller is satisfied (todo itself stays
-                       the standalone list for non-spec work)
+                       the standalone list for non-spec work); migrate
+                       [--apply | --verify | --cleanup] [--org O --project P
+                       --board B] [--sprint-ends ID=YYYY-MM-DD] moves the
+                       file backlog into Kuvryn Orbit: a dry run, then the
+                       replay with its history, then the proof, then the
+                       staged removal of the files
   adr <sub>            architecture decision records under .procoder/adr/:
                        new <title> | list | check — durable decisions with
                        their date and context; check refuses hollow records,
@@ -690,6 +695,9 @@ func run(args []string, s session) int {
 	case "backlog":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if args[1] == "migrate" {
+			return s.migrateCmd(args[2:])
 		}
 		if code, ok := s.orbitRoute("backlog", args[1:]); ok {
 			return code

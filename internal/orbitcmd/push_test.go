@@ -163,22 +163,22 @@ func TestPushEpicRefusesAnUnknownSpec(t *testing.T) {
 	}
 }
 
-// proved by: sending the draft's target as anything else, or a milestone
-// without one (ParseDraft's gap).
-func TestOrbitMilestoneNeedsTarget(t *testing.T) {
+// proved by: sending the draft's target as anything else, requiring one again,
+// or sending an empty targetDate for a milestone with none.
+func TestOrbitMilestoneTargetIsOptional(t *testing.T) {
 	f := newFixture(t)
-	if code := f.push(f.draft("m.md", "# Orbit usable\n\nKind: milestone\n\n## Goal\n\nThe team runs on Orbit.\n")); code != 1 || !f.said("Target") {
-		t.Fatalf("exit %d, %q", code, f.out)
+	if code := f.push(f.draft("m.md", "# Orbit usable\n\nKind: milestone\n\n## Goal\n\nThe team runs on Orbit.\n")); code != 0 {
+		t.Fatalf("an undated milestone: exit %d, %q", code, f.out)
 	}
-	if len(f.writes()) != 0 {
-		t.Fatal("a milestone without a target reached the server")
+	if raw := string(f.srv.Sent("POST", "/milestones")[0].Body); strings.Contains(raw, "targetDate") {
+		t.Fatalf("an undated milestone sent a targetDate: %s", raw)
 	}
-	if code := f.push(f.draft("m2.md", "# Orbit usable\n\nKind: milestone\nTarget: 2027-03-01\n\n## Goal\n\nThe team runs on Orbit.\n")); code != 0 {
+	if code := f.push(f.draft("m2.md", "# Orbit dated\n\nKind: milestone\nTarget: 2027-03-01\n\n## Goal\n\nThe team runs on Orbit.\n")); code != 0 {
 		t.Fatalf("exit %d, %q", code, f.out)
 	}
 	var body struct{ TargetDate, Name string }
-	f.srv.Sent("POST", "/milestones")[0].JSON(t, &body)
-	if body.TargetDate != "2027-03-01" || body.Name != "Orbit usable" {
+	f.srv.Sent("POST", "/milestones")[1].JSON(t, &body)
+	if body.TargetDate != "2027-03-01" || body.Name != "Orbit dated" {
 		t.Fatalf("sent %+v", body)
 	}
 }

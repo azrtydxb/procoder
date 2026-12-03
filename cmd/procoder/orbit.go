@@ -10,6 +10,7 @@ import (
 	"procoder/internal/backlog"
 	"procoder/internal/config"
 	"procoder/internal/gate"
+	"procoder/internal/migrate"
 	"procoder/internal/orbit"
 	"procoder/internal/orbitcmd"
 	"procoder/internal/plan"
@@ -44,6 +45,10 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 	}
 	if group == "backlog" && args[0] == "stalled" {
 		return orbitcmd.Stalled(s.out), true
+	}
+	args, ok := s.orbitOldIDs(root, group, args)
+	if !ok {
+		return 2, true
 	}
 	conn, ctx, code := s.orbitOpen(cfg)
 	if conn == nil {
@@ -273,4 +278,71 @@ func (s session) orbitSprint(sp *orbitcmd.Sprints, args []string) int {
 		return sp.Status()
 	}
 	return sp.Close()
+}
+
+// orbitOldIDs rewrites the procoder IDs a command was given to what
+// .procoder/orbit-map.json records for them (spec orbit-migration [S-7]):
+// a story, todo or epic's file name becomes its Orbit key, and a spec or plan
+// name its document ID. A name the map does not know is left alone — it may
+// already be a key — and a pending item has no identity to resolve to. A name
+// that is both a story and a todo is ambiguous and refused, naming both.
+// It reports false when it refused.
+func (s session) orbitOldIDs(root, group string, args []string) ([]string, bool) {
+	kinds := map[int][]string{} // argument position → kinds to try
+	rest := func(from int, kind string) {
+		for i := from; i < len(args); i++ {
+			kinds[i] = []string{kind}
+		}
+	}
+	switch group + " " + args[0] {
+	case "backlog close":
+		if len(args) >= 3 {
+			rest(2, args[1])
+		}
+	case "todo close", "todo show":
+		rest(1, migrate.KTodo)
+	case "backlog criterion":
+		if len(args) >= 2 {
+			kinds[1] = []string{migrate.KStory, migrate.KTodo}
+		}
+	case "sprint pull":
+		rest(1, migrate.KStory)
+	case "sprint carry":
+		if len(args) >= 2 {
+			kinds[1] = []string{migrate.KStory}
+		}
+	case "spec check", "backlog seed":
+		if len(args) >= 2 {
+			kinds[1] = []string{migrate.KSpec}
+		}
+	case "plan check":
+		if len(args) >= 2 {
+			kinds[1] = []string{migrate.KPlan}
+		}
+	default:
+		return args, true
+	}
+	out := append([]string(nil), args...)
+	for i, ks := range kinds {
+		if i >= len(out) {
+			continue
+		}
+		var hits []string
+		var found string
+		for _, k := range ks {
+			if key, ok := migrate.Resolve(root, k, out[i]); ok {
+				hits = append(hits, k+"/"+out[i]+" is "+key)
+				found = key
+			}
+		}
+		switch {
+		case len(hits) > 1:
+			s.out(out[i] + " is ambiguous in " + migrate.MapFile + ": " + strings.Join(hits, " and ") + " — pass the Orbit key")
+			return args, false
+		case len(hits) == 1:
+			s.out(out[i] + " is " + found + " in Orbit (from " + migrate.MapFile + ")")
+			out[i] = found
+		}
+	}
+	return out, true
 }

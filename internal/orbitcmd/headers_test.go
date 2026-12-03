@@ -105,8 +105,11 @@ func TestOrbitClientHeaders(t *testing.T) {
 			t.Fatal(err)
 		}
 		tag := regexp.MustCompile(`(?m)^require github\.com/azrtydxb/kuvryn-orbit-go v\d+\.\d+\.\d+\s*$`)
-		if !tag.Match(raw) || strings.Contains(string(raw), "replace github.com/azrtydxb/kuvryn-orbit-go") {
-			t.Fatal("go.mod does not require github.com/azrtydxb/kuvryn-orbit-go at a release tag, unreplaced")
+		if !tag.Match(raw) {
+			t.Fatal("go.mod does not require github.com/azrtydxb/kuvryn-orbit-go at a release tag")
+		}
+		if strings.Contains(string(raw), "replace github.com/azrtydxb/kuvryn-orbit-go") {
+			t.Fatal("go.mod replaces github.com/azrtydxb/kuvryn-orbit-go; it must be required at a release tag, unreplaced")
 		}
 	})
 }

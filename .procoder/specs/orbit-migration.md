@@ -87,9 +87,11 @@ removes the files so there is only one source of truth.
   companion keys in `.procoder/config.toml`, leaves all of it staged and
   uncommitted, and prints the commit command.
 - [S-7] `.procoder/orbit-map.json` stays committed after cleanup. In Orbit
-  mode, any command given an old procoder ID (story, epic, sprint, todo,
-  ADR number, spec or plan name) resolves it through the map and names the
-  Orbit key.
+  mode, any command given an old procoder ID where it takes one (a story,
+  todo or epic file name, or a spec or plan name) resolves it through the
+  map and names the Orbit key; a name that is both a story and a todo is
+  refused, naming both. No command takes an ADR number or a sprint ID, so
+  those stay in the map file for reference.
 - [S-8] Evidence on done stories and todos is carried as Orbit evidence
   refs of kind `note` holding the Evidence section's text, with a
   `Fingerprint:` line kept as written, one per item. A procoder Evidence
@@ -119,8 +121,9 @@ removes the files so there is only one source of truth.
 
 - **Precondition: `orbit-backend` is built.** Met: Orbit #476 (bearer auth)
   and #479 (sprint retrospective), and #489, #490 and #491 (Orbit PRs #493
-  and #494), all on 2026-12-02. What shipped leaves three gaps, filed on
-  2026-12-03, and building waits on them:
+  and #494), all on 2026-12-02. What shipped left three gaps, filed on
+  2026-12-03 and since merged (Orbit PRs #523, #524 and #525, contract
+  0.6.0, client v0.6.0), which this spec builds on:
   - #509: acceptance criteria and evidence cannot be written historically,
     and any live write ends an issue's historical writes. Without it, no
     story with criteria keeps its history.
@@ -154,7 +157,8 @@ removes the files so there is only one source of truth.
 
 ## Interfaces
 
-- `procoder backlog migrate [--apply | --verify | --cleanup]`. The dry run
+- `procoder backlog migrate [--apply | --verify | --cleanup]`, with
+  `--sprint-ends <id>=YYYY-MM-DD` once per open sprint. The dry run
   and `--verify` exit 0 when clean and 1 on any problem. `--apply` exits 0
   when every item in the local inventory is `complete` and 1 otherwise,
   naming the first failure and the count of items not complete. `--cleanup` exits 1 without touching anything when its
@@ -199,15 +203,15 @@ removes the files so there is only one source of truth.
 
 ## Data
 
-| File        | Orbit                                                                         | History source                                    |
-| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------- |
-| milestone   | Milestone, no `targetDate` (#511), `reached` when its epics are all done      | `Created:`, last epic's done date                 |
-| epic        | issue `epic`, `Spec:` line kept                                               | `Created:`, `Status: done <date>`                 |
-| story / bug | issue `story` / `bug`, parent epic, criteria with state, severity label       | `Created:`, status changes in git                 |
-| todo        | issue `task`, label `procoder-todo`                                           | `Created:`, `Status: closed <date>`               |
-| sprint      | Sprint on `orbit_board`: goal, scope, start, close, `## Result`, retro (#479) | `Created:`, `Status: closed <date>`, first commit |
-| ADR         | document kind `decision`, its status and `supersedes` as recorded (#510)      | `Date:` as `decidedAt`                            |
-| spec / plan | document kind `spec` / `plan`, epic and plan linked to it                     | first commit (#510)                               |
+| File        | Orbit                                                                                                                           | History source                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| milestone   | Milestone, `targetDate` only if the file states one (#511), `reached` when its epics are all done                               | `Created:`, last epic's done date                 |
+| epic        | issue `epic`, `Spec:` line kept                                                                                                 | `Created:`, `Status: done <date>`                 |
+| story / bug | issue `story` / `bug`, parent epic, criteria with state, severity label                                                         | `Created:`, status changes in git                 |
+| todo        | issue `task`, label `procoder-todo`                                                                                             | `Created:`, `Status: closed <date>`               |
+| sprint      | Sprint on `orbit_board`: goal, scope, start, close, `## Result`, retro (#479)                                                   | `Created:`, `Status: closed <date>`, first commit |
+| ADR         | document kind `decision`, created accepted (or proposed) with `supersedes`; a superseded one is flipped by its successor (#510) | `Date:` as `decidedAt`                            |
+| spec / plan | document kind `spec` / `plan`, epic and plan linked to it                                                                       | first commit (#510)                               |
 
 Every migrated item carries a `procoder-id: <kind>/<id>` marker: the last
 line of its description, or of its body for a decision record or
@@ -226,7 +230,15 @@ Orbit owns everything after cleanup. procoder keeps only
 - A story whose `Sprint:` or `Epic:` names an item that does not exist:
   listed by the dry run as a broken reference; `--apply` refuses.
 - A sprint that was never closed (the active one): migrated as Orbit's
-  active sprint. A second open sprint is a dry-run problem.
+  active sprint. A second open sprint is a dry-run problem. Orbit starts a
+  sprint only with an end date and procoder sprints carry none, so no date
+  is invented (the rule of `sprint open --ends`, decided 2026-12-03): the
+  dry run refuses each open sprint, as a problem naming it, until the
+  operator passes `--sprint-ends <sprint-id>=YYYY-MM-DD`, once per open
+  sprint. The date must parse, must not be before the sprint's start, and
+  must be at most 55 days after it (Orbit's 56-day limit counts both dates:
+  refused, never cut); an
+  id that names no open sprint is an error.
 - A file with no `Created:` header and no git history (untracked): the dry
   run lists it, since it has no date to carry.
 - Two items with the same title: allowed; identity is the procoder ID.
@@ -246,8 +258,10 @@ Orbit owns everything after cleanup. procoder keeps only
   Evidence text: its SHA-256 no longer matches, `--verify` reports it, and
   cleanup refuses until `--apply` replays the change.
 - An epic's `Spec: <name> @ <fp>`: the fingerprint is recomputed from the
-  migrated spec document, and a mismatch is a dry-run problem, never a
-  silent rewrite.
+  migrated spec document. A mismatch is a NOTE in the dry run, never a
+  problem: it blocks nothing (owner decision, 2026-12-03). The epic's
+  description carries the recorded line as written, so the drift stays
+  visible in Orbit; nothing is rewritten.
 
 ## Failure modes
 
