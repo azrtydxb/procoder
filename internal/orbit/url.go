@@ -45,4 +45,3 @@ func Bind(cfg config.Config, env func(string) string) (Target, error) {
 	}
 	return Target{URL: raw, Token: token}, nil
 }
-

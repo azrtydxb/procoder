@@ -495,3 +495,22 @@ closes #209` — and after merging a PR that claimed to close more than
   those hunks last and hardest, or re-run the reviewer over the fix diff.
   REVIEW.md now carries it, alongside the budget-excludes-its-own-overhead
   shape that was the concrete form it took here.
+
+## 2026-12-03 orbit backend (self) — the format check forgave a trailing blank line that gofmt does not
+
+- Class: mechanical
+
+- Adaptation: PR #350 went red on CI's `gofmt is clean` step. Two files
+  ended in a blank line, left behind by scripted edits, and `procoder
+check` had passed both of them, as had `procoder format`, which called
+  them "already formatted". The comparison in `internal/format` is meant
+  to forgive one difference that carries no information, a missing final
+  newline. `normalizeEOF` actually trimmed every trailing newline. So a
+  file the formatter would change still compared as equal to its
+  formatted form.
+
+  The gate and CI disagreed on the same question, and the gate is the
+  layer that exists to answer it before CI does. `normalizeEOF` now
+  forgives exactly one newline, and `TestTrailingBlankLineIsUnformatted`
+  pins both halves: a trailing blank line is unformatted, and a missing
+  final newline is still clean. The test fails against the old trim.

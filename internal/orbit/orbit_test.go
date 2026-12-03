@@ -172,4 +172,3 @@ func TestKeyIsDeterministicAndUnambiguous(t *testing.T) {
 		t.Fatal("part boundaries are not part of the key")
 	}
 }
-
