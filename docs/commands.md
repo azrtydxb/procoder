@@ -321,6 +321,15 @@ procoder cannot read is reported as unread, never as nothing waiting.
   with any of `--commit <sha>`, `--url <url>`, `--note <text>` — Orbit
   mode only: list a story's criteria, or link evidence to criterion `n`
   and set its state; `met` without linked evidence is refused.
+- `migrate [--apply | --verify | --cleanup]`, with
+  `--org O --project P --board B` and `--sprint-ends ID=YYYY-MM-DD` — move
+  a file backlog into Kuvryn Orbit, with its history dated as the files
+  and git record it. With no mode it is a dry run: it writes nothing, lists every item's target, and exits 1
+  on anything that would stop the apply. `--apply` replays it and can be
+  rerun after a stop. `--verify` checks Orbit against the files as they are
+  now. `--cleanup` stages the removal of the migrated files once verify
+  passes, and never commits. See
+  [Migrating an existing repository](orbit-backend.md#migrating-an-existing-repository).
 
 With `[backlog] backend = "orbit"` these subcommands read and write
 Kuvryn Orbit instead of `.procoder/backlog/`, with the same refusals.
