@@ -40,4 +40,3 @@ length of a repository's history on the cost of every command.
 - [ ] `procoder check` is clean.
 
 ## Evidence
-

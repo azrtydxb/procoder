@@ -55,4 +55,3 @@ five platform binaries and SHA256SUMS under the GitHub release):
   and `procoder version --check` answered `procoder 3.5.0 is the latest
 release — nothing to do`. Nothing on this machine moves with a
   `git checkout` any more.
-

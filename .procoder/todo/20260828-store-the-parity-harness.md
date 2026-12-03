@@ -61,4 +61,3 @@ future drift.
   machine, so a golden of those pins one laptop rather than procoder's
   behaviour. Recorded in the spec's Out of scope, not left silent.
 - `procoder check` clean; `go test ./...` green.
-

@@ -58,4 +58,3 @@ do not today.
 - KNOWN, deliberate: `LoadMarker`/`SaveMarker` refuse a name containing a
   separator. Nothing passes a hostile name today, but joining an unchecked
   name would let ".." walk out of .procoder/state.
-
