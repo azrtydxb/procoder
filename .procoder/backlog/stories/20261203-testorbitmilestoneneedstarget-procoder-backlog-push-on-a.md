@@ -1,4 +1,4 @@
-# `TestOrbitMilestoneNeedsTarget`: `procoder backlog push` on a milestone draft without a `Target:` header exits 1 naming the gap and sends no request; with `Target: 2027-03-01` it sends `targetDate` 2027-03-01 — fails if a draft without a target reaches the server or a date is invented.
+# `TestOrbitMilestoneTargetIsOptional`: `procoder backlog push` on a milestone draft without a `Target:` header sends a milestone with no `targetDate`; with `Target: 2027-03-01` it sends `targetDate` 2027-03-01; a `Target:` that is not a date exits 1 and sends no request — fails if a target is required or invented, or an empty one is sent.
 
 Status: open
 Created: 2026-12-03
@@ -7,14 +7,14 @@ Sprint: -
 
 ## Description
 
-[S-4] Orbit requires a milestone `targetDate` (until Orbit #511). In Orbit mode, a milestone draft must carry `Target: YYYY-MM-DD`. push lists a missing one as a gap and never invents a date. Done: no target, no request; with a target, it is sent as given.
+[S-4] A milestone's `targetDate` is optional (Orbit contract 0.6.0). A milestone draft may carry `Target: YYYY-MM-DD`; push sends it as given, sends none when the draft has none, never invents a date, and lists a non-date as a gap. Done: an undated milestone is created without a target; a bad one sends no request.
 
 ## Acceptance criteria
 
 <!-- Each criterion is testable. Check a box ONLY when it is verifiably
      true — the closer will ask for the evidence. -->
 
-- [ ] `TestOrbitMilestoneNeedsTarget`: `procoder backlog push` on a milestone draft without a `Target:` header exits 1 naming the gap and sends no request; with `Target: 2027-03-01` it sends `targetDate` 2027-03-01 — fails if a draft without a target reaches the server or a date is invented.
+- [ ] `TestOrbitMilestoneTargetIsOptional`: `procoder backlog push` on a milestone draft without a `Target:` header sends a milestone with no `targetDate`; with `Target: 2027-03-01` it sends `targetDate` 2027-03-01; a `Target:` that is not a date exits 1 and sends no request — fails if a target is required or invented, or an empty one is sent.
 
 ## Evidence
 

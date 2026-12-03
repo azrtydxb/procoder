@@ -172,8 +172,8 @@ the gate, the suite) while the backlog lives in Orbit.
   from Orbit 1de7751 (documents, decision records and note bodies
   included); procoder requires it by that tag. **Decided 2026-12-03:** the
   build started against a vendored copy and moved to the tag before the
-  pull request. Orbit #511 (milestones without a
-  target date) is open; until it lands, see the milestone row in Data.
+  pull request. Orbit's contract 0.6.0 makes a milestone's target date
+  optional (Orbit #511, merged).
 - **Go version.** The client's module declares `go 1.27`, so procoder's
   `go` line rises from 1.23 to 1.27 (accepted 2026-12-03). This is
   procoder's first module dependency.
@@ -288,9 +288,9 @@ summary ~ "<title>"`, compared exactly after the search. Neither case creates a
 - Criteria marked `not_applicable` in Orbit count as satisfied for close
   and are sent as `unknown` with a note; `open` blocks the close.
 - More than 200 results: list pages through `nextCursor` until done.
-- A milestone draft without `Target: YYYY-MM-DD` is a gap that `push`
-  lists, because Orbit requires a target date (until Orbit #511). File
-  mode is unchanged.
+- A milestone draft may state `Target: YYYY-MM-DD`; without one the
+  milestone is created with no target date, and a `Target:` that is not a
+  date is a gap that `push` lists. File mode is unchanged.
 - An Orbit whose `apiVersion` matches but which has no document store
   answers 404 on the documents route. That reads "this Orbit has no
   document store", never an empty ADR or spec list. Since Orbit #512 a
@@ -331,7 +331,7 @@ summary ~ "<title>"`, compared exactly after the search. Neither case creates a
 - [ ] [S-8] `TestOrbitEpicCloseRefuses`: `procoder backlog close epic` with one child not in status category `done` exits 1 naming the child — fails if the epic closes.
 - [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open` without `--ends` exits 2 and sends nothing; `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty; a close answered with 409 `sprint_scope_changed` exits 1 asking for a rerun; a close with a committed story whose submission is still pending review exits 1 naming it — fails if either refusal is skipped or the close is retried.
 - [ ] [S-10] `TestOrbitStalledNotChecked`: `procoder backlog stalled` in Orbit mode prints a NOT checked line with the reason and exits 1 — fails if it prints an empty stalled list.
-- [ ] [S-4] `TestOrbitMilestoneNeedsTarget`: `procoder backlog push` on a milestone draft without a `Target:` header exits 1 naming the gap and sends no request; with `Target: 2027-03-01` it sends `targetDate` 2027-03-01 — fails if a draft without a target reaches the server or a date is invented.
+- [ ] [S-4] `TestOrbitMilestoneTargetIsOptional`: `procoder backlog push` on a milestone draft without a `Target:` header sends a milestone with no `targetDate`; with `Target: 2027-03-01` it sends `targetDate` 2027-03-01; a `Target:` that is not a date exits 1 and sends no request — fails if a target is required or invented, or an empty one is sent.
 - [ ] [S-11] `docs/orbit-backend.md` exists and names the four grants, `PROCODER_ORBIT_TOKEN`, `PROCODER_ORBIT_URL` and what the URL binding does and does not defend against, and every `[backlog]` key; `procoder docs` reports no broken reference in it — fails if a config key in `internal/config` is missing from the page.
 - [ ] [S-12] `TestOrbitADRSupersede`: `procoder backlog push` on an ADR draft that supersedes record 2 sends one `createDocument` of kind `decision` with status `proposed` and `supersedes` set to record 2's ID, and sends no request that writes record 2; `procoder adr check` exits 1 on a record whose `supersedes` target does not exist on the test server — fails if record 2 is written, the new record is sent as `accepted`, or the dangling target passes.
 - [ ] [S-13] `TestOrbitSpecSeed`: `procoder spec check <name>` on a spec document served by the test server reports the same findings as on the identical file, and `procoder backlog seed <name>` prints one story draft per criterion with the fingerprint computed from the document — fails if the two checks differ.

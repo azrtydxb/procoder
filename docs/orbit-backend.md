@@ -100,8 +100,8 @@ finishes it.
 - A story's `Epic:` names the epic by key (`PROC-12`) or by its exact
   title.
 - An epic's `Milestone:` adds the epic to that milestone.
-- A milestone needs `Target: YYYY-MM-DD`, because Orbit requires a target
-  date (until Orbit #511). procoder never invents one.
+- A milestone may state `Target: YYYY-MM-DD`. Without one it is created with
+  no target date; procoder never invents one.
 - An ADR is created as a `proposed` decision record. Only a person can
   accept it in Orbit. `Supersedes: PROC-ADR-n` takes effect when they do.
 
@@ -248,11 +248,17 @@ apply:
 - a story committed to a sprint that an earlier run already closed in Orbit,
   which can no longer be scoped.
 
-Until Orbit #510 (historical documents and imported decision records) and
-Orbit #511 (an optional milestone target date) are in the Orbit you use, the
-preview also reports each spec, plan and ADR, and each milestone without a
-`Target: YYYY-MM-DD` line, as not carriable. A milestone file that states its
-target carries it.
+Orbit must speak API 0.6.0 or newer (historical documents and decision
+records, and a milestone without a target date). Against an older Orbit the
+preview says so, and `--apply` and `--verify` refuse before anything is sent.
+A milestone file may state `Target: YYYY-MM-DD`; one that does not is created
+with no target date. An ADR is carried as a decision record decided on its
+`Date:`: `accepted` stays accepted, `proposed` stays proposed, and one marked
+`superseded-by-NNNN` is created accepted and becomes superseded when the
+record that supersedes it is created, as Orbit does it. Orbit refuses a record
+created superseded, so the migration never sends one. Any other ADR status is
+a problem the preview names, and a successor dated before the record it
+supersedes is one too.
 
 An epic whose `Spec:` fingerprint no longer matches the spec is a note, not
 a problem: the epic carries its recorded line as written, so the drift stays
@@ -344,7 +350,6 @@ stay files.
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                                   |
 | Epics nested under milestones on the board | The same.                                                                                             |
-| Milestones without a target date           | Orbit requires one (Orbit #511).                                                                      |
 | `backlog scope`                            | It compares changed files against plan files; Orbit-mode plans are documents. It says so and exits 2. |
 | `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.              |
 | Moving an existing file-mode backlog       | See "Migrating an existing repository" above.                                                         |

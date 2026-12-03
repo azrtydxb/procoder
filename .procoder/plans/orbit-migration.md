@@ -38,40 +38,32 @@ ADR 0087 so the replay is tested against Orbit's contract, not ours.
   waits out a 429.
 - Nothing here runs from a hook, and the gate stays offline. A file an agent
   wrote is read as data and sent as text; nothing in it is executed.
-- Until the Orbit pull requests for #509, #510 and #511 merge and a client tag
-  is published, the client is the tree Orbit's `tools/publishclient` generates
-  from the #509 branch, kept in `third_party/kuvryn-orbit-go/` behind a
-  `replace` with a `debt:` comment. #510 and #511 are isolated in
-  `internal/migrate/pending510.go` and `pending511.go`.
+- The client is `github.com/azrtydxb/kuvryn-orbit-go` v0.6.0 (Orbit contract
+  0.6.0, which holds #509, #510 and #511), required at that tag with no
+  `replace`. Against an older Orbit the migration refuses, saying so.
 - Every new test runs against `net/http/httptest` (the fake Orbit), never a
   real Orbit.
 
-## Task 1: Vendor the client with historical fields
+## Task 1: Require the published client
 
-Files: `third_party/kuvryn-orbit-go/` (generated), `go.mod`,
-`internal/orbitcmd/headers_test.go`.
-Interfaces: `orbitclient.SpecVersion == "0.4.0"`;
-`AcceptanceChecklistReplace.OccurredAt`, `EvidenceRefCreate.OccurredAt`.
+Files: `go.mod`, `go.sum`, `internal/orbitcmd/headers_test.go`.
+Interfaces: `orbitclient.SpecVersion == "0.6.0"`;
+`DocumentCreate.OccurredAt`, `MilestoneCreate.TargetDate` (a pointer).
 
-- [ ] In `/Users/pascal/Development/orbit-509-historical-checklist` run
-      `go run ./tools/publishclient -out <dir>` with `<dir>` existing and
-      empty; expect it to print `v0.4.0`.
-- [ ] Copy `<dir>` to `third_party/kuvryn-orbit-go/`.
-- [ ] Add a `replace` line to `go.mod` pointing the client module at
-      `./third_party/kuvryn-orbit-go`, preceded by a `debt:` comment naming
-      the ceiling (an unpublished client) and the revisit condition (the Orbit
-      PRs merge and a tag is published).
-- [ ] In `TestOrbitClientHeaders` keep asserting the require is at a tag, and
-      skip only the "unreplaced" half while the replace stands, with a `debt:`
-      comment and a skip message that says so.
+- [ ] Require `github.com/azrtydxb/kuvryn-orbit-go` at v0.6.0 with no
+      `replace`: `go get` the tag and `go mod tidy`.
+- [ ] `TestOrbitClientHeaders` asserts the require is at a release tag and
+      that nothing replaces it.
 - [ ] `go build ./... && go test ./internal/store -run TestNoModuleDependencies`
-      passes: the vendored module has no dependencies.
+      passes: the module has no dependencies of its own.
+- [ ] `migrate.CheckAPI` refuses an Orbit older than 0.6.0 before any write,
+      in a sentence naming both versions.
 
 ## Task 2: The fake Orbit enforces ADR 0087
 
 Files: `internal/orbit/orbittest/backlog.go`, `internal/orbit/orbittest/orbittest.go`.
 Interfaces: `Backlog.NoHistory`, `Backlog.StrictWorkflow`, `Backlog.Now`,
-`Backlog.TargetOptional`; `Server.DropResponse(method, path, n)`,
+`Server.DropResponse(method, path, n)`,
 `Server.Throttle(method, path, n)`.
 
 - [ ] An issue records whether it has live history; a write with `occurredAt`
@@ -80,7 +72,7 @@ Interfaces: `Backlog.NoHistory`, `Backlog.StrictWorkflow`, `Backlog.Now`,
       grant (`NoHistory`) it is 403.
 - [ ] Add transitions (list and execute, with resolution), issue history,
       `PATCH /milestones/{id}`, `POST /documents/markdown:export`; sprint
-      create, start and close take their historical times and the 56-day,
+      create, start and close take their historical times and the 55-day-after-the-start,
       scope-size and "close of a live-started sprint" rules.
 - [ ] A reused Idempotency-Key on a different body is 409
       `idempotency_conflict`; a replay returns the first status and body.
@@ -91,7 +83,7 @@ Interfaces: `Backlog.NoHistory`, `Backlog.StrictWorkflow`, `Backlog.Now`,
 ## Task 3: Read the backlog into items, with their dates
 
 Files: `internal/migrate/item.go`, `parse.go`, `dates.go`, `mapping.go`,
-`pending510.go`, `pending511.go`.
+`historical.go`.
 Interfaces: `func Read(root string) *Inventory`; `type Item`; `func
 (*Inventory) Clean() bool`; `func TimelineOf(it *Item) Timeline`.
 
@@ -108,7 +100,8 @@ Interfaces: `func Read(root string) *Inventory`; `type Item`; `func
 - [ ] Report as uncarriable: an unknown header, a criteria line that is not a
       `- [ ]` line, an Evidence section over 8192 bytes, a title over 500
       characters, a sprint goal over 2000, a status Orbit has no name for,
-      and what waits on #510 and #511.
+      and what Orbit refuses about documents and milestones (a title over 200
+      characters, a successor dated before its predecessor).
 - [ ] Date each item: `Created:`/`Date:` first, git's first commit second;
       each Status change in `git log -p` becomes a dated event, the file's own
       `done <date>` winning over the commit's. Every step of an issue's replay

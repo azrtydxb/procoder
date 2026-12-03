@@ -131,7 +131,7 @@ description, placeholder, severity and section checks of
       requires it, and applies `StoryTextGaps` to story, bug and todo,
       the ADR hollow-record rule to adr, `spec.check` rules to spec, and
       `plan.check` rules to plan. A milestone needs `Target: YYYY-MM-DD`.
-- [ ] `TestOrbitMilestoneNeedsTarget` and the validation half of
+- [ ] `TestOrbitMilestoneTargetIsOptional` and the validation half of
       `TestBacklogPushValidates`.
 
 ## Task 5: `backlog push` ([S-4], [S-5], [S-12], [S-13])

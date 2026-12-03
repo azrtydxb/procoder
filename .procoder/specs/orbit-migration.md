@@ -121,8 +121,9 @@ removes the files so there is only one source of truth.
 
 - **Precondition: `orbit-backend` is built.** Met: Orbit #476 (bearer auth)
   and #479 (sprint retrospective), and #489, #490 and #491 (Orbit PRs #493
-  and #494), all on 2026-12-02. What shipped leaves three gaps, filed on
-  2026-12-03, and building waits on them:
+  and #494), all on 2026-12-02. What shipped left three gaps, filed on
+  2026-12-03 and since merged (Orbit PRs #523, #524 and #525, contract
+  0.6.0, client v0.6.0), which this spec builds on:
   - #509: acceptance criteria and evidence cannot be written historically,
     and any live write ends an issue's historical writes. Without it, no
     story with criteria keeps its history.
@@ -202,15 +203,15 @@ removes the files so there is only one source of truth.
 
 ## Data
 
-| File        | Orbit                                                                         | History source                                    |
-| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------- |
-| milestone   | Milestone, no `targetDate` (#511), `reached` when its epics are all done      | `Created:`, last epic's done date                 |
-| epic        | issue `epic`, `Spec:` line kept                                               | `Created:`, `Status: done <date>`                 |
-| story / bug | issue `story` / `bug`, parent epic, criteria with state, severity label       | `Created:`, status changes in git                 |
-| todo        | issue `task`, label `procoder-todo`                                           | `Created:`, `Status: closed <date>`               |
-| sprint      | Sprint on `orbit_board`: goal, scope, start, close, `## Result`, retro (#479) | `Created:`, `Status: closed <date>`, first commit |
-| ADR         | document kind `decision`, its status and `supersedes` as recorded (#510)      | `Date:` as `decidedAt`                            |
-| spec / plan | document kind `spec` / `plan`, epic and plan linked to it                     | first commit (#510)                               |
+| File        | Orbit                                                                                                                           | History source                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| milestone   | Milestone, `targetDate` only if the file states one (#511), `reached` when its epics are all done                               | `Created:`, last epic's done date                 |
+| epic        | issue `epic`, `Spec:` line kept                                                                                                 | `Created:`, `Status: done <date>`                 |
+| story / bug | issue `story` / `bug`, parent epic, criteria with state, severity label                                                         | `Created:`, status changes in git                 |
+| todo        | issue `task`, label `procoder-todo`                                                                                             | `Created:`, `Status: closed <date>`               |
+| sprint      | Sprint on `orbit_board`: goal, scope, start, close, `## Result`, retro (#479)                                                   | `Created:`, `Status: closed <date>`, first commit |
+| ADR         | document kind `decision`, created accepted (or proposed) with `supersedes`; a superseded one is flipped by its successor (#510) | `Date:` as `decidedAt`                            |
+| spec / plan | document kind `spec` / `plan`, epic and plan linked to it                                                                       | first commit (#510)                               |
 
 Every migrated item carries a `procoder-id: <kind>/<id>` marker: the last
 line of its description, or of its body for a decision record or
