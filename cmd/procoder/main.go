@@ -629,7 +629,7 @@ func run(args []string, s session) int {
 		return s.serveCmd(args[1:])
 	case "status":
 		root := s.root()
-		data, lines := status.ReportData(root)
+		data, lines := status.ReportDataEnv(root, s.env.Read)
 		s.col.setStatus(&api.Status{Branch: data.Branch, Default: data.Default, Dirty: data.Dirty})
 		s.out(status.Header)
 		for _, line := range lines {

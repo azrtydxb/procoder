@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strconv"
 	"strings"
 
 	"procoder/internal/adr"
@@ -36,6 +37,9 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 	if code, ok := s.orbitTemplate(root, group, args); ok {
 		return code, true
 	}
+	if group == "backlog" && args[0] == "stalled" {
+		return orbitcmd.Stalled(s.out), true
+	}
 	conn, ctx, code := s.orbitOpen(cfg)
 	if conn == nil {
 		return code, true
@@ -46,6 +50,20 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 			return usageErr(s.stderr), true
 		}
 		return orbitcmd.Push(ctx, root, conn, args[1], s.out), true
+	case "backlog list":
+		return orbitcmd.List(ctx, conn, s.out), true
+	case "backlog board":
+		return orbitcmd.Board(ctx, conn, s.out), true
+	case "backlog criterion":
+		return s.orbitCriterion(ctx, root, conn, args[1:]), true
+	case "todo list":
+		_, code := orbitcmd.TodoList(ctx, conn, s.out)
+		return code, true
+	case "todo show":
+		if len(args) != 2 {
+			return usageErr(s.stderr), true
+		}
+		return orbitcmd.Show(ctx, conn, args[1], s.out), true
 	}
 	s.out("`procoder " + group + " " + args[0] + "` is not available in Orbit mode yet")
 	return 2, true
@@ -139,4 +157,36 @@ func flagIn(fields []string, name string) (string, string) {
 		rest = append(rest, fields[i])
 	}
 	return val, strings.Join(rest, " ")
+}
+
+// orbitCriterion parses `backlog criterion <KEY> [<n> <state> [--commit
+// <sha>] [--url <url>] [--note <text>] ...]`.
+func (s session) orbitCriterion(ctx context.Context, root string, conn *orbit.Conn, args []string) int {
+	if len(args) == 0 {
+		return usageErr(s.stderr)
+	}
+	key := args[0]
+	if len(args) == 1 {
+		return orbitcmd.Criterion(ctx, conn, root, key, 0, "", nil, s.out)
+	}
+	if len(args) < 3 {
+		return usageErr(s.stderr)
+	}
+	n, err := strconv.Atoi(args[1])
+	if err != nil || n < 1 {
+		s.out("criterion number " + args[1] + " — a position from `procoder backlog criterion " + key + "`")
+		return 2
+	}
+	var ev []orbitcmd.Evidence
+	rest := args[3:]
+	for i := 0; i < len(rest); i++ {
+		kind := strings.TrimPrefix(rest[i], "--")
+		if (kind != "commit" && kind != "url" && kind != "note") || !strings.HasPrefix(rest[i], "--") || i+1 >= len(rest) {
+			s.out("unexpected " + rest[i] + " — evidence is --commit <sha>, --url <https url> or --note <text>")
+			return 2
+		}
+		ev = append(ev, orbitcmd.Evidence{Kind: kind, Value: rest[i+1]})
+		i++
+	}
+	return orbitcmd.Criterion(ctx, conn, root, key, n, args[2], ev, s.out)
 }

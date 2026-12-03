@@ -20,18 +20,19 @@ type Backlog struct {
 	Documents   []*Doc
 	Submissions []map[string]any
 	Claims      map[string]*Claim // claim ID → claim
+	Sprints     []*Sprint
 	replays     map[string][]byte // Idempotency-Key → response body
 	seq         int
 }
 
 // Issue is one fake issue.
 type Issue struct {
-	ID, Key, Type, Summary, Description, ParentID, StatusCategory string
-	Labels                                                        []string
-	Version                                                       int64
-	Criteria                                                      []*Criterion
-	ChecklistVersion                                              int64
-	Evidence                                                      []map[string]any
+	ID, Key, Type, Summary, Description, ParentID, StatusCategory, SprintID string
+	Labels                                                                  []string
+	Version                                                                 int64
+	Criteria                                                                []*Criterion
+	ChecklistVersion                                                        int64
+	Evidence                                                                []map[string]any
 }
 
 // Criterion is one acceptance criterion.
@@ -70,6 +71,9 @@ func (s *Server) WithBacklog() *Backlog {
 	s.Handle("POST", "/issues/{ref}/submissions", b.idempotent(b.submit))
 	s.Handle("GET", "/issues/{ref}/submissions", b.listSubmissions)
 	s.Handle("POST", "/claims/{id}/release", b.release)
+	s.Handle("GET", "/sprints", b.listSprints)
+	s.Handle("GET", "/sprints/{id}", b.getSprint)
+	s.Handle("GET", "/sprints/{id}/issues", b.sprintIssues)
 	s.Handle("GET", "/milestones", b.listMilestones)
 	s.Handle("POST", "/milestones", b.idempotent(b.createMilestone))
 	s.Handle("GET", "/documents", b.listDocuments)
@@ -163,6 +167,9 @@ func (it *Issue) view() map[string]any {
 		"labels": it.Labels, "version": it.Version, "descriptionMarkdown": it.Description,
 		"description": map[string]any{"schema": "orbit.doc/1", "content": []any{map[string]any{"type": "paragraph",
 			"content": []any{map[string]any{"type": "text", "text": it.Description}}}}}}
+	if it.SprintID != "" {
+		v["sprintId"] = it.SprintID
+	}
 	if it.ParentID != "" {
 		v["parentId"] = it.ParentID
 	} else {
@@ -559,4 +566,86 @@ func (b *Backlog) linkDocument(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Links = append(d.Links, in.Add...)
 	Reply(w, 200, d.view())
+}
+
+// Sprint is one fake sprint.
+type Sprint struct {
+	ID, Name, Goal, State, Retrospective string
+	Version                              int64
+	Members                              []string // issue IDs in scope
+}
+
+// AddSprint puts a sprint on the board directly, for a test's setup.
+func (b *Backlog) AddSprint(name, state string, members ...*Issue) *Sprint {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sp := &Sprint{ID: b.next("sprint"), Name: name, Goal: "goal of " + name, State: state, Version: 1}
+	for _, m := range members {
+		sp.Members = append(sp.Members, m.ID)
+	}
+	b.Sprints = append(b.Sprints, sp)
+	return sp
+}
+
+func (sp *Sprint) view() map[string]any {
+	v := map[string]any{"id": sp.ID, "name": sp.Name, "goal": sp.Goal, "state": sp.State, "boardId": Board,
+		"projectId": ProjectID, "version": sp.Version, "retrospective": nil}
+	if sp.Retrospective != "" {
+		v["retrospective"] = map[string]any{"schema": "orbit.doc/1", "content": []any{map[string]any{"type": "paragraph",
+			"content": []any{map[string]any{"type": "text", "text": sp.Retrospective}}}}}
+	}
+	return v
+}
+
+func (b *Backlog) findSprint(id string) *Sprint {
+	for _, sp := range b.Sprints {
+		if sp.ID == id {
+			return sp
+		}
+	}
+	return nil
+}
+
+func (b *Backlog) listSprints(w http.ResponseWriter, r *http.Request) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	state := r.URL.Query().Get("state")
+	items := []any{}
+	for _, sp := range b.Sprints {
+		if state != "" && sp.State != state {
+			continue
+		}
+		items = append(items, sp.view())
+	}
+	Reply(w, 200, map[string]any{"items": items, "nextCursor": ""})
+}
+
+func (b *Backlog) getSprint(w http.ResponseWriter, r *http.Request) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sp := b.findSprint(r.PathValue("id"))
+	if sp == nil {
+		Problem(w, 404, "not_found", "no sprint")
+		return
+	}
+	w.Header().Set("ETag", fmt.Sprintf(`"s%d"`, sp.Version))
+	Reply(w, 200, sp.view())
+}
+
+func (b *Backlog) sprintIssues(w http.ResponseWriter, r *http.Request) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sp := b.findSprint(r.PathValue("id"))
+	if sp == nil {
+		Problem(w, 404, "not_found", "no sprint")
+		return
+	}
+	items := []any{}
+	for _, id := range sp.Members {
+		if it := b.Find(id); it != nil {
+			items = append(items, map[string]any{"issueId": it.ID, "issueKey": it.Key,
+				"statusCategory": it.StatusCategory, "addedAt": "2026-12-03T00:00:00Z", "addedReason": "planned"})
+		}
+	}
+	Reply(w, 200, map[string]any{"items": items, "nextCursor": ""})
 }
