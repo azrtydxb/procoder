@@ -165,10 +165,10 @@ the gate, the suite) while the backlog lives in Orbit.
   retrospective), all on 2026-12-02; #489 (documents) and #491 (decision
   records) on 2026-12-02 (Orbit PR #494). Nothing open blocks the merge.
   **Decided 2026-12-03:** #512 (`info.version` not
-  bumped for #494) is no longer a merge precondition but a follow-up: on
-  a server that reports 0.2.0 without documents or note bodies, procoder
-  says "no document store" or shows Orbit's refusal, never a silent
-  result. #508 closed on 2026-12-03 and `kuvryn-orbit-go` `v0.2.0` is published
+  bumped for #494) was dropped as a merge precondition; it closed the same
+  day (Orbit #520: contract 0.3.0, and a CI guard that fails a contract
+  change without a version bump). procoder requires `kuvryn-orbit-go`
+  `v0.3.0`. #508 closed on 2026-12-03 and `kuvryn-orbit-go` `v0.2.0` is published
   from Orbit 1de7751 (documents, decision records and note bodies
   included); procoder requires it by that tag. **Decided 2026-12-03:** the
   build started against a vendored copy and moved to the tag before the
@@ -293,8 +293,9 @@ summary ~ "<title>"`, compared exactly after the search. Neither case creates a
   mode is unchanged.
 - An Orbit whose `apiVersion` matches but which has no document store
   answers 404 on the documents route. That reads "this Orbit has no
-  document store", never an empty ADR or spec list. Detecting this by
-  version waits on Orbit #512.
+  document store", never an empty ADR or spec list. Since Orbit #512 a
+  server reporting 0.3.0 or later has the document store, so this path
+  meets only an older server.
 - A project key renamed in Orbit: old keys resolve through aliases.
 
 ## Failure modes

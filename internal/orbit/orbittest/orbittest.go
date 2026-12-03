@@ -14,6 +14,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
+
 	"procoder/internal/config"
 )
 
@@ -56,7 +58,7 @@ type Server struct {
 
 // New starts a fake Orbit and stops it when the test ends.
 func New(t testing.TB) *Server {
-	s := &Server{APIVersion: "0.2.0", routes: map[string]http.HandlerFunc{}}
+	s := &Server{APIVersion: orbitclient.SpecVersion, routes: map[string]http.HandlerFunc{}}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
 	t.Cleanup(s.Close)
 	s.Handle("GET", "/projects", func(w http.ResponseWriter, r *http.Request) {
