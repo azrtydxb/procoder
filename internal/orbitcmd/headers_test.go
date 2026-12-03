@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
+
 	"procoder/internal/orbit"
 	"procoder/internal/orbit/orbittest"
 )
@@ -82,8 +84,8 @@ func TestOrbitClientHeaders(t *testing.T) {
 		s := orbittest.New(t)
 		s.APIVersion = "1.0.0"
 		_, err := orbit.Open(ctx, s.Config(), s.Env(), "test", nil)
-		if err == nil || !strings.Contains(err.Error(), "1.0.0") || !strings.Contains(err.Error(), "0.2.0") {
-			t.Fatalf("want a refusal naming 1.0.0 and 0.2.0, got %v", err)
+		if err == nil || !strings.Contains(err.Error(), "1.0.0") || !strings.Contains(err.Error(), orbitclient.SpecVersion) {
+			t.Fatalf("want a refusal naming 1.0.0 and %s, got %v", orbitclient.SpecVersion, err)
 		}
 	})
 	t.Run("a newer minor warns and continues", func(t *testing.T) {
