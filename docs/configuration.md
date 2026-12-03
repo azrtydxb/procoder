@@ -463,6 +463,26 @@ rather than a silent fall back to Procoder's own chain: a repository that
 chose one methodology must not be governed by the other without being
 told.
 
+## `[backlog]`
+
+| Key             | Values           | Default | Effect                                                      |
+| --------------- | ---------------- | ------- | ----------------------------------------------------------- |
+| `backend`       | `files`, `orbit` | `files` | Where the backlog, todos, ADRs, specs and plans live.       |
+| `orbit_url`     | an `https` URL   | —       | The Kuvryn Orbit instance. Must equal `PROCODER_ORBIT_URL`. |
+| `orbit_org`     | organization ID  | —       | The Orbit organization.                                     |
+| `orbit_project` | project key      | —       | The Orbit project, e.g. `PROC`.                             |
+| `orbit_board`   | board ID         | —       | The board sprints run on. It must already exist.            |
+
+`files` is `.procoder/backlog/` and `.procoder/todo/`. With `orbit`, the
+same commands work against Kuvryn Orbit. All four `orbit_*` keys are required
+under `orbit`, and a missing one is a blocking finding on the `backend`
+line. `orbit_url` must be `https`; plain `http` is accepted only to a
+loopback address, for tests.
+
+The token is never a config key. It comes from `PROCODER_ORBIT_TOKEN`, and
+an Orbit token (`orb_agt_…`, `orb_pat_…`) anywhere in `config.toml` is a
+blocking finding that names the key and never prints the value.
+
 ### `[learn]`
 
 | Key           | Default | What it does                                                                                                                                    |

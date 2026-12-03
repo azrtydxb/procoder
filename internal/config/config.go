@@ -7,6 +7,9 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -158,6 +161,17 @@ type Config struct {
 	// so asking the wrong one fails validation on valid code (#286, #295).
 	TerraformBinary string
 
+	// BacklogBackend is where the backlog lives: "files" (the default,
+	// .procoder/backlog and .procoder/todo) or "orbit" (Kuvryn Orbit, spec
+	// orbit-backend). The Orbit* keys say which Orbit, organization,
+	// project and board; all four are required under "orbit", and the
+	// token is never one of them — it comes from PROCODER_ORBIT_TOKEN.
+	BacklogBackend string
+	OrbitURL       string
+	OrbitOrg       string
+	OrbitProject   string
+	OrbitBoard     string
+
 	// Problems are settings the file names that could not be used. They
 	// block: a config that silently falls back lets a team believe a
 	// setting is in force when it never was.
@@ -199,11 +213,13 @@ func Load(root string) Config {
 		"service.mode":            "off",
 		"service.exec":            "false",
 		"infra.terraform_binary":  "auto",
+		"backlog.backend":         "files",
 		// listed so a non-empty list prints as a relaxation of it
 		"lint.skip_tools": "[]",
 	}
 	cfg.ServiceMode = "off"
 	cfg.TerraformBinary = "auto"
+	cfg.BacklogBackend = "files"
 	raw, err := store.LoadDoc(root, ".procoder/config.toml")
 	if err != nil {
 		cfg.Settings = defaultSettings(defaults)
@@ -211,10 +227,21 @@ func Load(root string) Config {
 	}
 	seen := map[string]Setting{}
 	section := ""
+	backendLine := 0
 	for n, line := range strings.Split(string(raw), "\n") {
 		lineNo := n + 1
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		// An Orbit credential in a tracked file is a leaked credential.
+		// The finding names the key and never repeats the value: the
+		// Problem text is printed by the gate, the report and CI logs.
+		if orbitTokenRe.MatchString(line) {
+			k, _, _ := strings.Cut(line, "=")
+			cfg.Problems = append(cfg.Problems, Problem{Line: lineNo,
+				Text:   strings.TrimSpace(k) + " = <redacted>",
+				Reason: "an Orbit token in config.toml — remove it, revoke it in Orbit, and set PROCODER_ORBIT_TOKEN instead"})
 			continue
 		}
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
@@ -274,6 +301,26 @@ func Load(root string) Config {
 				continue
 			}
 			cfg.LintSkipTools = parseList(value)
+		case "backlog.backend":
+			if value != "files" && value != "orbit" {
+				cfg.Problems = append(cfg.Problems, Problem{Line: lineNo, Text: line,
+					Reason: "not a backlog backend procoder knows — it has files, orbit"})
+				continue
+			}
+			cfg.BacklogBackend = value
+			backendLine = lineNo
+		case "backlog.orbit_url":
+			if reason := orbitURLProblem(value); reason != "" {
+				cfg.Problems = append(cfg.Problems, Problem{Line: lineNo, Text: line, Reason: reason})
+				continue
+			}
+			cfg.OrbitURL = value
+		case "backlog.orbit_org":
+			cfg.OrbitOrg = value
+		case "backlog.orbit_project":
+			cfg.OrbitProject = value
+		case "backlog.orbit_board":
+			cfg.OrbitBoard = value
 		case "gate.scope":
 			cfg.GateScope = value
 		case "planning.method":
@@ -389,8 +436,59 @@ func Load(root string) Config {
 		seen[key] = Setting{Key: key, Value: value,
 			Source: fmt.Sprintf(".procoder/config.toml:%d", lineNo)}
 	}
+	if cfg.BacklogBackend == "orbit" {
+		// Orbit mode with a missing companion key would fail at the first
+		// command, far from the line that caused it. Said here, on the line
+		// that turned the mode on.
+		for _, k := range []struct{ key, val string }{
+			{"orbit_url", cfg.OrbitURL}, {"orbit_org", cfg.OrbitOrg},
+			{"orbit_project", cfg.OrbitProject}, {"orbit_board", cfg.OrbitBoard},
+		} {
+			if k.val == "" {
+				cfg.Problems = append(cfg.Problems, Problem{Line: backendLine, Text: `backend = "orbit"`,
+					Reason: "Orbit mode needs [backlog] " + k.key})
+			}
+		}
+	}
 	cfg.Settings = mergeSettings(defaults, seen)
 	return cfg
+}
+
+// orbitTokenRe is an Orbit credential: agent (orb_agt_) or personal
+// (orb_pat_) token prefixes, followed by the secret.
+var orbitTokenRe = regexp.MustCompile(`orb_(agt|pat)_[A-Za-z0-9_-]+`)
+
+// orbitURLProblem says why u cannot be the Orbit the token is sent to, or
+// "" when it can. https only — plain http would put the bearer token on the
+// wire — except to a loopback address, which is what the tests serve on.
+// Userinfo, a query or a fragment have no place in a base URL, and userinfo
+// is the classic way to make one URL read as another host.
+func orbitURLProblem(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "orbit_url is not a URL"
+	}
+	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return "orbit_url carries userinfo, a query or a fragment"
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		return ""
+	case "http":
+		if IsLoopback(u.Hostname()) {
+			return ""
+		}
+	}
+	return "orbit_url must be https (plain http only to a loopback address)"
+}
+
+// IsLoopback reports whether host names this machine.
+func IsLoopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // defaultSettings is the effective set for a repository with no config.
