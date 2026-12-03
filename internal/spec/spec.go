@@ -209,7 +209,12 @@ func OpenQuestions(root, path string) []string {
 	if err != nil {
 		return nil
 	}
-	body := textutil.StripComments(textutil.Section(string(raw), "Open questions"))
+	return questionsIn(string(raw))
+}
+
+// questionsIn is OpenQuestions over text already read.
+func questionsIn(text string) []string {
+	body := textutil.StripComments(textutil.Section(text, "Open questions"))
 	var out []string
 	for _, line := range strings.Split(body, "\n") {
 		t := strings.TrimSpace(line)
@@ -263,12 +268,11 @@ func continuesPrevious(line string) bool {
 // The reading of the section itself is OpenQuestions above, which the ask
 // package calls too, so the collector that offers a question and the checker
 // that judges it can never disagree about what is still being asked.
-func openQuestions(root, path string) (unanswered []string, answered int) {
-	questions := OpenQuestions(root, path)
+func openQuestions(root, name, text string) (unanswered []string, answered int) {
+	questions := questionsIn(text)
 	if len(questions) == 0 {
 		return nil, 0
 	}
-	name := strings.TrimSuffix(filepath.Base(path), ".md")
 	recorded, err := answers.Load(root)
 	if err != nil {
 		// Unknown is not answered: an unreadable answers file must not
@@ -304,7 +308,14 @@ func checkOne(root, path string, out func(string)) (int, Verdict) {
 		out(filepath.Base(path) + ": unreadable — " + err.Error())
 		return 2, Verdict{Name: name, Verdict: "NOT ready", Gaps: []string{"unreadable — " + err.Error()}}
 	}
-	text := string(raw)
+	return CheckText(root, name, string(raw), out)
+}
+
+// CheckText is the controller over a spec's text, wherever it is kept: a
+// file under .procoder/specs, or an Orbit document in Orbit mode. root is
+// still the repository — answers, the glossary and the truth checks live
+// there in both modes.
+func CheckText(root, name, text string, out func(string)) (int, Verdict) {
 	var gaps, notes []string
 	for _, s := range Sections {
 		body := textutil.Section(text, s)
@@ -326,7 +337,7 @@ func checkOne(root, path string, out func(string)) (int, Verdict) {
 	// COMPLETE, so it would have seeded stories from a design nobody had
 	// finished. A question is unresolved because it is still in the
 	// section, whatever it is called.
-	if open, answered := openQuestions(root, path); len(open) > 0 {
+	if open, answered := openQuestions(root, name, text); len(open) > 0 {
 		gaps = append(gaps, fmt.Sprintf("Open questions still has %d unanswered question(s) — put them to the user (`procoder ask`) or rewrite each as a decision",
 			len(open)))
 	} else if answered > 0 {
