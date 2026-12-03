@@ -162,3 +162,11 @@ func criteria(body string) []string {
 	}
 	return list
 }
+
+// SpecFingerprint and SpecCriteria are the seeding reading of a spec's
+// text, for Orbit mode, where the spec is a document rather than a file:
+// one reading, so an epic seeded from either carries the same fingerprint.
+func SpecFingerprint(text []byte) string { return fingerprint(text) }
+
+// SpecCriteria is the spec's acceptance criteria, as seed decomposes them.
+func SpecCriteria(text []byte) []string { return specCriteria(text) }

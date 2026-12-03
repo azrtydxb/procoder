@@ -96,9 +96,13 @@ func (p pusher) issue(d Draft) int {
 	typeKey := issueType(d.Kind)
 	parentID := ""
 	if ref := d.Header("Epic"); ref != "" {
-		parent, _, err := p.c.C.GetIssue(p.ctx, orbitclient.GetIssueParams{IssueRef: ref})
+		parent, err := p.findEpic(ref)
 		if err != nil {
 			p.out("Epic: " + ref + " — " + orbit.Describe(err))
+			return 1
+		}
+		if parent == nil {
+			p.out("Epic: " + ref + " is neither an issue key nor the title of an epic in " + p.c.ProjectKey + " — push the epic first")
 			return 1
 		}
 		if parent.IssueTypeId != p.c.Types["epic"] {
@@ -120,6 +124,19 @@ func (p pusher) issue(d Draft) int {
 			}
 			specDoc = doc.Id
 		}
+	}
+
+	var milestone *orbitclient.Milestone
+	if ref := d.Header("Milestone"); ref != "" && d.Kind == KindEpic {
+		m, err := p.findMilestone(ref)
+		if err != nil {
+			return p.refuse(err)
+		}
+		if m == nil {
+			p.out("Milestone: " + ref + " is not a milestone in " + p.c.ProjectKey + " — push it first")
+			return 1
+		}
+		milestone = m
 	}
 
 	existing, err := p.findIssue(typeKey, d.Title, parentID)
@@ -185,9 +202,57 @@ func (p pusher) issue(d Draft) int {
 			return 1
 		}
 	}
+	if milestone != nil {
+		_, resp, err := p.c.C.GetMilestone(p.ctx, orbitclient.GetMilestoneParams{MilestoneID: milestone.Id})
+		if err == nil {
+			_, _, err = p.c.C.ChangeMilestoneIssues(p.ctx,
+				orbitclient.ChangeMilestoneIssuesParams{MilestoneID: milestone.Id, IfMatch: resp.ETag,
+					IdempotencyKey: orbit.Key(milestone.Id, "add", created.Id)},
+				&orbitclient.ScopeChange{Add: []string{created.Id}})
+		}
+		if err != nil {
+			p.out("created " + created.Key + " but did not add it to milestone " + milestone.Name + ": " + orbit.Describe(err))
+			return 1
+		}
+	}
 	p.out("created " + created.Key + " " + p.c.URL + "/issue/" + created.Key)
 	return 0
 }
+
+// findMilestone is the project's milestone with this ID or exact name.
+func (p pusher) findMilestone(ref string) (*orbitclient.Milestone, error) {
+	params := orbitclient.ListMilestonesParams{ProjectId: p.c.ProjectID}
+	for {
+		page, _, err := p.c.C.ListMilestones(p.ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		for i := range page.Items {
+			if page.Items[i].Id == ref || page.Items[i].Name == ref {
+				return &page.Items[i], nil
+			}
+		}
+		if page.NextCursor == "" {
+			return nil, nil
+		}
+		params.Cursor = ptr(page.NextCursor)
+	}
+}
+
+// findEpic resolves an Epic: header: an issue key, or the exact title of
+// an epic in the project — which is how drafts seeded together name their
+// epic before it has a key.
+func (p pusher) findEpic(ref string) (*orbitclient.Issue, error) {
+	if issueKeyRe.MatchString(ref) {
+		it, _, err := p.c.C.GetIssue(p.ctx, orbitclient.GetIssueParams{IssueRef: ref})
+		if err == nil || orbit.Code(err) != "not_found" {
+			return it, err
+		}
+	}
+	return p.findIssue("epic", ref, "")
+}
+
+var issueKeyRe = regexp.MustCompile(`^[A-Z][A-Z0-9_]*-\d+$`)
 
 func (p pusher) replaceCriteria(issue *orbitclient.Issue, criteria []string, etag string) int {
 	items := make([]orbitclient.AcceptanceCriterionInput, 0, len(criteria))

@@ -84,6 +84,8 @@ func (s *Server) WithBacklog() *Backlog {
 	s.Handle("GET", "/sprints/{id}", b.getSprint)
 	s.Handle("GET", "/sprints/{id}/issues", b.sprintIssues)
 	s.Handle("GET", "/milestones", b.listMilestones)
+	s.Handle("GET", "/milestones/{id}", b.getMilestone)
+	s.Handle("POST", "/milestones/{id}/issues", b.idempotent(b.milestoneIssues))
 	s.Handle("POST", "/milestones", b.idempotent(b.createMilestone))
 	s.Handle("GET", "/documents", b.listDocuments)
 	s.Handle("POST", "/documents", b.idempotent(b.createDocument))
@@ -759,3 +761,55 @@ func (b *Backlog) sprintStep(step string) http.HandlerFunc {
 // CloseSprintHandler is Orbit's close route, for a test that replaced it
 // and wants it back.
 func (b *Backlog) CloseSprintHandler() http.HandlerFunc { return b.idempotent(b.sprintStep("close")) }
+
+func (b *Backlog) findMilestone(id string) map[string]any {
+	for _, m := range b.Milestones {
+		if m["id"] == id {
+			return m
+		}
+	}
+	return nil
+}
+
+func (b *Backlog) getMilestone(w http.ResponseWriter, r *http.Request) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	m := b.findMilestone(r.PathValue("id"))
+	if m == nil {
+		Problem(w, 404, "not_found", "no milestone")
+		return
+	}
+	w.Header().Set("ETag", `"m1"`)
+	Reply(w, 200, m)
+}
+
+// MilestoneIssues is what each milestone was given, by milestone ID —
+// write-only in Orbit (Orbit #516), so a test reads it here.
+func (b *Backlog) MilestoneIssues(id string) []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if m := b.findMilestone(id); m != nil {
+		ids, _ := m["issues"].([]string)
+		return ids
+	}
+	return nil
+}
+
+func (b *Backlog) milestoneIssues(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Add []string }
+	decode(r, &in)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	m := b.findMilestone(r.PathValue("id"))
+	if m == nil {
+		Problem(w, 404, "not_found", "no milestone")
+		return
+	}
+	if r.Header.Get("If-Match") != `"m1"` {
+		Problem(w, 412, "precondition_failed", "stale milestone")
+		return
+	}
+	ids, _ := m["issues"].([]string)
+	m["issues"] = append(ids, in.Add...)
+	Reply(w, 200, m)
+}

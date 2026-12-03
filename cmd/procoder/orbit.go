@@ -66,6 +66,24 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 	case "sprint open", "sprint pull", "sprint carry", "sprint status", "sprint close":
 		sp := &orbitcmd.Sprints{Ctx: ctx, Conn: conn, Out: s.out, RetroOff: cfg.SprintRetroOff}
 		return s.orbitSprint(sp, args), true
+	case "backlog seed":
+		ms, pos := flagIn(args[1:], "--milestone")
+		if pos == "" || strings.Contains(pos, " ") {
+			return usageErr(s.stderr), true
+		}
+		return orbitcmd.Seed(ctx, conn, root, pos, ms, s.out), true
+	case "spec list", "plan list":
+		return orbitcmd.DocList(ctx, conn, group, s.out), true
+	case "spec check", "plan check":
+		name := ""
+		if len(args) > 1 {
+			name = args[1]
+		}
+		return orbitcmd.DocCheck(ctx, conn, root, group, name, s.out), true
+	case "adr list":
+		return orbitcmd.ADRList(ctx, conn, s.out), true
+	case "adr check":
+		return orbitcmd.ADRCheck(ctx, conn, s.out), true
 	case "todo list":
 		_, code := orbitcmd.TodoList(ctx, conn, s.out)
 		return code, true
