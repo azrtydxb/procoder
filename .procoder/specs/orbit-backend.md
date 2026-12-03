@@ -98,8 +98,10 @@ the gate, the suite) while the backlog lives in Orbit.
   procoder transitions nothing. A milestone's issues cannot be read
   through Orbit's API (Orbit #516), so until that lands a milestone close
   prints NOT checked and exits 1, never "all done".
-- [S-9] Sprints in Orbit mode: `sprint open` creates and starts an Orbit
-  sprint on `orbit_board`; `pull` and `carry` change sprint scope; `status`
+- [S-9] Sprints in Orbit mode: `sprint open <goal> --ends YYYY-MM-DD`
+  creates and starts an Orbit sprint on `orbit_board`. Orbit starts a
+  sprint only with an end date, and `--ends` is required (decided
+  2026-12-03: no date is invented); `pull` and `carry` change sprint scope; `status`
   reads it; `close` closes it with the same refusals as file mode. Because
   close refuses while a committed story is neither done nor carried, and
   `carry` moves a story out of the sprint's scope, close sends
@@ -321,7 +323,7 @@ summary ~ "<title>"`, compared exactly after the search. Neither case creates a
 - [ ] [S-7] `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open`, or with one `met` criterion that has no linked evidence ref, exits 1, names the criterion, and sends no claim — fails if a claim request is seen.
 - [ ] [S-14] `TestOrbitCriterionEvidence`: `procoder backlog criterion PROC-1 2 met --commit abc123 --note "suite green"` sends two `createEvidenceRef` requests, both carrying criterion 2's ID (kinds `commit` and `note`), then one `updateAcceptanceCriterion` setting `met` with `If-Match`; `procoder backlog criterion PROC-1 3 met` with no evidence given or linked exits 1 and sends nothing; a 201-character note exits 1 naming Orbit #514 — fails if a ref lacks the criterion ID, a criterion becomes `met` without evidence, or the long note is truncated.
 - [ ] [S-8] `TestOrbitEpicCloseRefuses`: `procoder backlog close epic` with one child not in status category `done` exits 1 naming the child — fails if the epic closes.
-- [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty; a close answered with 409 `sprint_scope_changed` exits 1 asking for a rerun; a close with a committed story whose submission is still pending review exits 1 naming it — fails if either refusal is skipped or the close is retried.
+- [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open` without `--ends` exits 2 and sends nothing; `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty; a close answered with 409 `sprint_scope_changed` exits 1 asking for a rerun; a close with a committed story whose submission is still pending review exits 1 naming it — fails if either refusal is skipped or the close is retried.
 - [ ] [S-10] `TestOrbitStalledNotChecked`: `procoder backlog stalled` in Orbit mode prints a NOT checked line with the reason and exits 1 — fails if it prints an empty stalled list.
 - [ ] [S-4] `TestOrbitMilestoneNeedsTarget`: `procoder backlog push` on a milestone draft without a `Target:` header exits 1 naming the gap and sends no request; with `Target: 2027-03-01` it sends `targetDate` 2027-03-01 — fails if a draft without a target reaches the server or a date is invented.
 - [ ] [S-11] `docs/orbit-backend.md` exists and names the four grants, `PROCODER_ORBIT_TOKEN`, `PROCODER_ORBIT_URL` and what the URL binding does and does not defend against, and every `[backlog]` key; `procoder docs` reports no broken reference in it — fails if a config key in `internal/config` is missing from the page.

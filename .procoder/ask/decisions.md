@@ -698,3 +698,15 @@ agent with `edit`.
   (recommended)
 - separate steps: a new `procoder backlog criterion PROC-12 <n> met`
   marks criteria in Orbit, and close takes only `--evidence <file>`.
+
+## Orbit sprints: where does the end date come from?
+
+procoder sprints are scope-boxed: `sprint open <goal>` has no dates, and
+close is decided by the committed stories. Orbit's `startSprint` requires
+`startDate` and `endDate`.
+
+- `sprint open <goal> --ends YYYY-MM-DD`, required in Orbit mode; no date
+  is invented, the same rule as a milestone's Target:. (recommended)
+- a default length (e.g. 14 days) unless `--ends` is given.
+- file an Orbit issue for open-ended (scope-boxed) sprints, and refuse
+  `sprint open` in Orbit mode until it lands.

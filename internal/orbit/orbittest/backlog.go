@@ -77,6 +77,10 @@ func (s *Server) WithBacklog() *Backlog {
 	s.Handle("GET", "/issues/{ref}/submissions", b.listSubmissions)
 	s.Handle("POST", "/claims/{id}/release", b.release)
 	s.Handle("GET", "/sprints", b.listSprints)
+	s.Handle("POST", "/sprints", b.idempotent(b.createSprint))
+	s.Handle("POST", "/sprints/{id}/start", b.idempotent(b.sprintStep("start")))
+	s.Handle("POST", "/sprints/{id}/scope", b.idempotent(b.sprintStep("scope")))
+	s.Handle("POST", "/sprints/{id}/close", b.idempotent(b.sprintStep("close")))
 	s.Handle("GET", "/sprints/{id}", b.getSprint)
 	s.Handle("GET", "/sprints/{id}/issues", b.sprintIssues)
 	s.Handle("GET", "/milestones", b.listMilestones)
@@ -229,7 +233,10 @@ func (b *Backlog) getIssue(w http.ResponseWriter, r *http.Request) {
 }
 
 func (b *Backlog) patchIssue(w http.ResponseWriter, r *http.Request) {
-	var in struct{ DescriptionMarkdown *string }
+	var in struct {
+		DescriptionMarkdown *string
+		Description         *statement
+	}
 	decode(r, &in)
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -244,6 +251,9 @@ func (b *Backlog) patchIssue(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.DescriptionMarkdown != nil {
 		it.Description = *in.DescriptionMarkdown
+	}
+	if in.Description != nil {
+		it.Description = in.Description.text()
 	}
 	it.Version++
 	w.Header().Set("ETag", fmt.Sprintf(`"v%d"`, it.Version))
@@ -667,3 +677,85 @@ func (b *Backlog) listClaims(w http.ResponseWriter, r *http.Request) {
 	}
 	Reply(w, 200, map[string]any{"items": items, "nextCursor": ""})
 }
+
+func (b *Backlog) createSprint(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Name, Goal, BoardId string }
+	decode(r, &in)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sp := &Sprint{ID: b.next("sprint"), Name: in.Name, Goal: in.Goal, State: "future", Version: 1}
+	b.Sprints = append(b.Sprints, sp)
+	Reply(w, 201, sp.view())
+}
+
+// sprintStep is start, scope or close, each behind the sprint's ETag.
+func (b *Backlog) sprintStep(step string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Add, Remove        []string
+			ExpectedUnfinished []string
+			Destination        map[string]any
+			StartDate, EndDate string
+		}
+		decode(r, &in)
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		sp := b.findSprint(r.PathValue("id"))
+		if sp == nil {
+			Problem(w, 404, "not_found", "no sprint")
+			return
+		}
+		if r.Header.Get("If-Match") != fmt.Sprintf(`"s%d"`, sp.Version) {
+			Problem(w, 412, "precondition_failed", "stale sprint")
+			return
+		}
+		switch step {
+		case "start":
+			if in.EndDate == "" || in.StartDate == "" {
+				Problem(w, 422, "validation_failed", "startDate and endDate are required")
+				return
+			}
+			sp.State = "active"
+		case "scope":
+			for _, id := range in.Add {
+				sp.Members = append(sp.Members, id)
+				if it := b.Find(id); it != nil {
+					it.SprintID = sp.ID
+				}
+			}
+			for _, id := range in.Remove {
+				for i, m := range sp.Members {
+					if m == id {
+						sp.Members = append(sp.Members[:i], sp.Members[i+1:]...)
+						break
+					}
+				}
+				if it := b.Find(id); it != nil {
+					it.SprintID = ""
+				}
+			}
+		case "close":
+			if in.Destination == nil || in.ExpectedUnfinished == nil {
+				Problem(w, 422, "validation_failed", "destination and expectedUnfinished are required")
+				return
+			}
+			var unfinished []string
+			for _, id := range sp.Members {
+				if it := b.Find(id); it != nil && it.StatusCategory != "done" {
+					unfinished = append(unfinished, id)
+				}
+			}
+			if len(unfinished) != len(in.ExpectedUnfinished) {
+				Problem(w, 409, "sprint_scope_changed", "the unfinished set changed")
+				return
+			}
+			sp.State = "closed"
+		}
+		sp.Version++
+		Reply(w, 200, sp.view())
+	}
+}
+
+// CloseSprintHandler is Orbit's close route, for a test that replaced it
+// and wants it back.
+func (b *Backlog) CloseSprintHandler() http.HandlerFunc { return b.idempotent(b.sprintStep("close")) }

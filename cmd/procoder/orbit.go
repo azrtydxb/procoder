@@ -34,6 +34,9 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 	if len(args) == 0 {
 		return usageErr(s.stderr), true
 	}
+	if group == "sprint" && args[0] == "serve" {
+		return 0, false // the sprint server is not the backlog
+	}
 	// Templates need no connection: they print a draft for the agent to
 	// fill and push, and must work while Orbit is down.
 	if code, ok := s.orbitTemplate(root, group, args); ok {
@@ -60,6 +63,9 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 		return s.orbitCriterion(ctx, root, conn, args[1:]), true
 	case "backlog close", "todo close":
 		return s.orbitClose(ctx, root, conn, group, args[1:]), true
+	case "sprint open", "sprint pull", "sprint carry", "sprint status", "sprint close":
+		sp := &orbitcmd.Sprints{Ctx: ctx, Conn: conn, Out: s.out, RetroOff: cfg.SprintRetroOff}
+		return s.orbitSprint(sp, args), true
 	case "todo list":
 		_, code := orbitcmd.TodoList(ctx, conn, s.out)
 		return code, true
@@ -229,4 +235,25 @@ func (s session) orbitClose(ctx context.Context, root string, conn *orbit.Conn, 
 		return orbitcmd.CloseMilestone(s.out, args[1])
 	}
 	return usageErr(s.stderr)
+}
+
+func (s session) orbitSprint(sp *orbitcmd.Sprints, args []string) int {
+	switch args[0] {
+	case "open":
+		ends, goal := flagIn(args[1:], "--ends")
+		return sp.Open(goal, ends)
+	case "pull":
+		if len(args) < 2 {
+			return usageErr(s.stderr)
+		}
+		return sp.Pull(args[1:])
+	case "carry":
+		if len(args) < 3 {
+			return usageErr(s.stderr)
+		}
+		return sp.Carry(args[1], strings.Join(args[2:], " "))
+	case "status":
+		return sp.Status()
+	}
+	return sp.Close()
 }

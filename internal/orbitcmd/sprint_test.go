@@ -1,0 +1,123 @@
+package orbitcmd
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"procoder/internal/orbit/orbittest"
+)
+
+func (f *fixture) sprints() *Sprints {
+	return &Sprints{Ctx: context.Background(), Conn: f.conn, Out: f.print,
+		Today: func() time.Time { return time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC) }}
+}
+
+// proved by: skipping either refusal in close, starting without an end
+// date, retrying a close Orbit refused, or opening past an empty retro.
+func TestOrbitSprintLifecycle(t *testing.T) {
+	f := newFixture(t)
+	a := f.b.AddIssue("story", "A", "", "c")
+	b := f.b.AddIssue("story", "B", "", "c")
+	sp := f.sprints()
+
+	if code := sp.Open("ship orbit mode", ""); code != 2 || !f.said("--ends") {
+		t.Fatalf("open without --ends: exit %d, %q", code, f.out)
+	}
+	if len(f.writes()) != 0 {
+		t.Fatal("an open without an end date wrote")
+	}
+	if code := sp.Open("ship orbit mode", "2026-12-17"); code != 0 {
+		t.Fatalf("open: exit %d, %q", code, f.out)
+	}
+	if len(f.b.Sprints) != 1 || f.b.Sprints[0].State != "active" || f.b.Sprints[0].Name != "001-ship-orbit-mode" {
+		t.Fatalf("sprint not created and started: %+v", f.b.Sprints)
+	}
+	start := f.srv.Sent("POST", "/sprints/"+f.b.Sprints[0].ID+"/start")
+	if len(start) != 1 || start[0].Header.Get("If-Match") == "" {
+		t.Fatal("start sent without If-Match")
+	}
+	var dates struct{ StartDate, EndDate string }
+	start[0].JSON(t, &dates)
+	if dates.StartDate != "2026-12-03" || dates.EndDate != "2026-12-17" {
+		t.Fatalf("dates %+v", dates)
+	}
+
+	if code := sp.Pull([]string{a.Key, b.Key}); code != 0 {
+		t.Fatalf("pull: exit %d, %q", code, f.out)
+	}
+	a.StatusCategory = "done"
+
+	f.out = nil
+	if code := sp.Close(); code != 1 || !f.said(b.Key+" — neither done nor carried") {
+		t.Fatalf("close with B open: exit %d, %q", code, f.out)
+	}
+	if n := len(f.srv.Sent("POST", "/sprints/"+f.b.Sprints[0].ID+"/close")); n != 0 {
+		t.Fatal("a refused close reached Orbit")
+	}
+
+	// B is submitted and waiting for review: still unfinished, and said so.
+	f.b.Claims["c-b"] = &orbittest.Claim{ID: "c-b", IssueID: b.ID, State: "submitted", Fence: 1}
+	f.out = nil
+	if code := sp.Close(); code != 1 || !f.said(b.Key+" — submitted, awaiting review") {
+		t.Fatalf("close with B in review: exit %d, %q", code, f.out)
+	}
+	delete(f.b.Claims, "c-b")
+
+	f.out = nil
+	if code := sp.Carry(b.Key, "blocked on Orbit #516"); code != 0 {
+		t.Fatalf("carry: exit %d, %q", code, f.out)
+	}
+	if !strings.Contains(b.Description, "Carried") || !strings.Contains(b.Description, "blocked on Orbit #516") || b.SprintID != "" {
+		t.Fatalf("carry did not record its reason or leave the sprint: %q in %q", b.Description, b.SprintID)
+	}
+
+	// Orbit refuses the close because scope changed under us: no retry.
+	f.srv.Handle("POST", "/sprints/{id}/close", func(w http.ResponseWriter, r *http.Request) {
+		orbittest.Problem(w, 409, "sprint_scope_changed", "unfinished changed")
+	})
+	f.out = nil
+	if code := sp.Close(); code != 1 || !f.said("rerun") {
+		t.Fatalf("scope changed: exit %d, %q", code, f.out)
+	}
+	if n := len(f.srv.Sent("POST", "/sprints/"+f.b.Sprints[0].ID+"/close")); n != 1 {
+		t.Fatalf("a refused close was retried (%d sends)", n)
+	}
+
+	// The real close, then the retro gate on the next open.
+	f.srv.Handle("POST", "/sprints/{id}/close", f.b.CloseSprintHandler())
+	f.out = nil
+	if code := sp.Close(); code != 0 || f.b.Sprints[0].State != "closed" {
+		t.Fatalf("close: exit %d, %q", code, f.out)
+	}
+	var closeBody struct {
+		Destination        map[string]string
+		ExpectedUnfinished []string
+	}
+	sends := f.srv.Sent("POST", "/sprints/"+f.b.Sprints[0].ID+"/close")
+	sends[len(sends)-1].JSON(t, &closeBody)
+	if closeBody.Destination["kind"] != "backlog" || closeBody.ExpectedUnfinished == nil {
+		t.Fatalf("close body %+v", closeBody)
+	}
+	f.out = nil
+	if code := sp.Open("next", "2026-12-31"); code != 1 || !f.said("without a retrospective") {
+		t.Fatalf("open past an empty retro: exit %d, %q", code, f.out)
+	}
+	f.b.Sprints[0].Retrospective = "went fine"
+	if code := sp.Open("next", "2026-12-31"); code != 0 {
+		t.Fatalf("open after the retro: exit %d, %q", code, f.out)
+	}
+}
+
+func TestOrbitSprintOneAtATime(t *testing.T) {
+	f := newFixture(t)
+	f.b.AddSprint("001-now", "active")
+	if code := f.sprints().Open("another", "2026-12-17"); code != 1 || !f.said("still active") {
+		t.Fatalf("exit %d, %q", code, f.out)
+	}
+	if len(f.writes()) != 0 {
+		t.Fatal("a second sprint was created")
+	}
+}

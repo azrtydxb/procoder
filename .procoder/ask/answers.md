@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-03 04:35 UTC. procoder reads this
+Written 2026-12-03 06:10 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -670,6 +670,23 @@ Key: e721d4e97e3f
 Question: Do #210 now, before #193?
 
 Answer: no — #193 as planned
+
+## [decision] decisions.md
+
+Key: ee8e5ac92626
+Question: Orbit sprints: where does the end date come from?
+
+procoder sprints are scope-boxed: `sprint open <goal>` has no dates, and
+close is decided by the committed stories. Orbit's `startSprint` requires
+`startDate` and `endDate`.
+
+- `sprint open <goal> --ends YYYY-MM-DD`, required in Orbit mode; no date
+  is invented, the same rule as a milestone's Target:. (recommended)
+- a default length (e.g. 14 days) unless `--ends` is given.
+- file an Orbit issue for open-ended (scope-boxed) sprints, and refuse
+  `sprint open` in Orbit mode until it lands.
+
+Answer: require --ends: `sprint open <goal> --ends YYYY-MM-DD` is required in Orbit mode; no date is invented, the same rule as a milestone's Target:. (Pascal, 2026-12-03)
 
 ## [decision] decisions.md
 
