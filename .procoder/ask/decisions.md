@@ -670,3 +670,14 @@ yet; tags `v<SpecVersion>` come on the next spec-version bump.
 
 - run it now: watch CI and reviews, address findings, merge when green. (recommended)
 - not now: leave #349 open for you to review first.
+
+## Orbit backend: start building now, or wait for the client tag (Orbit #508)?
+
+Orbit #489, #490 and #491 are closed (PRs #493 and #494). The only blocker
+left is that `kuvryn-orbit-go` has never been published: its CI job skips
+itself on every run (filed Orbit #508).
+
+- start now: reconcile the specs with the shipped #493/#494 API, seed the
+  backlog, and build against Orbit's `pkg/orbitclient` through a temporary
+  `replace`. Swap to the tag before the PR merges. (recommended)
+- wait: do nothing until #508 is fixed and the first tag exists.

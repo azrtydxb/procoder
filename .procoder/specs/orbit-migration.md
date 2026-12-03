@@ -35,12 +35,17 @@ removes the files so there is only one source of truth.
   parent, criteria and criterion state), todos, sprints (create, scope,
   start, close, carried-to), done transitions, ADRs in number order with
   their supersede links, specs, then plans. Every write carries its
-  historical timestamp (Orbit #490).
+  historical timestamp (Orbit #490). Orbit refuses a historical write to
+  an issue once it has any live history entry (409
+  `live_history_exists`), so every write to a migrated issue goes through
+  the historical path, in date order: create with its criteria, then
+  criterion states, then transitions, then evidence. A live write to a
+  migrated issue during the run is a bug in the run.
 - [S-3] Historical dates come from the file first and git second: `Created:`
   and `Date:` headers; the date in `Status: done <date>` /
   `Status: closed <date>`; otherwise the commit that introduced the file or
   changed its `Status:` line. Each status change in the file's git history
-  becomes a dated history entry.
+  becomes a transition dated through its `occurredAt` field.
 - [S-4] The run is resumable and idempotent. `.procoder/orbit-map.json`
   records, per item, its replay state, not just its identity. Each write
   goes through `internal/store`'s atomic write.
@@ -107,10 +112,19 @@ removes the files so there is only one source of truth.
 
 ## Constraints
 
-- **Precondition: `orbit-backend` is built.** Orbit #476 (bearer auth) and
-  #479 (sprint retrospective) were fixed on 2026-12-02. Still open: #489
-  (documents, for specs and plans), #490 (historical writes) and #491
-  (decision records, for ADRs). Building waits on those three.
+- **Precondition: `orbit-backend` is built.** Met: Orbit #476 (bearer auth)
+  and #479 (sprint retrospective), and #489, #490 and #491 (Orbit PRs #493
+  and #494), all on 2026-12-02. What shipped leaves three gaps, filed on
+  2026-12-03, and building waits on them:
+  - #509: acceptance criteria and evidence cannot be written historically,
+    and any live write ends an issue's historical writes. Without it, no
+    story with criteria keeps its history.
+  - #510: documents take no historical date, and only a person can create
+    an accepted decision record or set `decidedAt`. Without it, specs,
+    plans and ADRs lose their dates, and an agent cannot import an ADR as
+    accepted.
+  - #511: milestones require a `targetDate`, which procoder milestones do
+    not have.
 - **Route, decided 2026-12-02:** the regular API with historical writes,
   not Orbit's import pipeline.
 - **No silent loss.** `--apply` refuses while the dry run reports any field
@@ -119,8 +133,10 @@ removes the files so there is only one source of truth.
   only through `git rm` on tracked files, never on untracked ones, and
   never commits. Every deleted file is recoverable from `HEAD` until the
   user commits.
-- The credential needs `read`, `edit`, `transition` and Orbit's
-  historical-write permission (#490) on the project. It is read from
+- The credential is an agent credential with the `read`, `edit` and
+  `transition` grants and the `history` grant, plus the `history`
+  credential scope. Its operator must hold `history.write` on the
+  project, which Owner, Administrator and Project administrator have. It is read from
   `PROCODER_ORBIT_TOKEN` like the backend's. Its destination is
   `PROCODER_ORBIT_URL` alone. On a repository with no `orbit_url` yet, the
   env var defines it. Where `orbit_url` is set, the backend's binding
@@ -150,7 +166,7 @@ removes the files so there is only one source of truth.
         "idempotencyKey": "<sha256>",
         "sourceSha256": "<sha256 of the file when applied>",
         "state": "complete",
-        "done": ["create", "criteria", "history", "transition", "evidence"]
+        "done": ["create", "criteria", "transitions", "evidence"]
       },
       "adr/0002": {
         "key": null,
@@ -165,8 +181,10 @@ removes the files so there is only one source of truth.
   ```
 
   `state` is `pending` (create sent, response not recorded), `created`
-  (identity known, operations left) or `complete`. How decision records
-  are keyed waits on Orbit #491.
+  (identity known, operations left) or `complete`. A decision record's
+  `key` is Orbit's `PROC-ADR-<n>`. ADRs are created in number order, so
+  the Orbit numbers follow procoder's, and the map is what ties them
+  together if they do not.
 
 - Config, written by `--cleanup`: `[backlog] backend = "orbit"` plus
   `orbit_url` (from `PROCODER_ORBIT_URL`), `orbit_org`, `orbit_project` and
@@ -176,13 +194,13 @@ removes the files so there is only one source of truth.
 
 | File        | Orbit                                                                         | History source                                    |
 | ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------- |
-| milestone   | Milestone, `reached` when its epics are all done                              | `Created:`, last epic's done date                 |
+| milestone   | Milestone, no `targetDate` (#511), `reached` when its epics are all done      | `Created:`, last epic's done date                 |
 | epic        | issue `epic`, `Spec:` line kept                                               | `Created:`, `Status: done <date>`                 |
 | story / bug | issue `story` / `bug`, parent epic, criteria with state, severity label       | `Created:`, status changes in git                 |
 | todo        | issue `task`, label `procoder-todo`                                           | `Created:`, `Status: closed <date>`               |
 | sprint      | Sprint on `orbit_board`: goal, scope, start, close, `## Result`, retro (#479) | `Created:`, `Status: closed <date>`, first commit |
-| ADR         | decision record (#491), supersede links                                       | `Date:`                                           |
-| spec / plan | document (#489), epic and plan linked to it                                   | first and last commit                             |
+| ADR         | document kind `decision`, its status and `supersedes` as recorded (#510)      | `Date:` as `decidedAt`                            |
+| spec / plan | document kind `spec` / `plan`, epic and plan linked to it                     | first commit (#510)                               |
 
 Every migrated item carries a `procoder-id: <kind>/<id>` marker: the last
 line of its description, or of its body for a decision record or
@@ -229,7 +247,7 @@ Orbit owns everything after cleanup. procoder keeps only
 - Orbit unreachable or the token unset: the dry run still reads and maps
   the files, and prints "Orbit: not checked" for the target checks.
   `--apply`, `--verify` and `--cleanup` exit 1.
-- A missing grant (`transition` or historical write): the first refused
+- A missing grant (`transition`, `history`, or the `history` scope): the first refused
   write stops the run with Orbit's problem code. Earlier writes stay
   mapped and resumable.
 - 429: pause for `Retry-After`, then continue; it never counts as a
@@ -254,7 +272,7 @@ Orbit owns everything after cleanup. procoder keeps only
 - [ ] [S-6] `TestMigrateCleanupGuards`: `--cleanup` with an untracked story file, a committed but unmigrated story file, a dirty tree, or a failing verify exits 1 and leaves every file in place; with all clean it stages the removal of exactly the migrated files and the config change, and makes no commit — fails if a file is removed under a failed guard or a commit is created.
 - [ ] [S-7] `TestOldIDResolves`: in Orbit mode, `procoder backlog close story <old procoder id>` resolves through `.procoder/orbit-map.json` and acts on the mapped Orbit key — fails if the old ID is reported unknown.
 - [ ] [S-8] `TestMigrateEvidenceAndCarried`: a done story's Evidence section arrives as one `note` evidence ref with its text unchanged, and a `Carried:` line arrives under `## Carried` in the description — fails if either is dropped.
-- [ ] [S-9] `docs/orbit-backend.md` has the "Migrating an existing repository" section naming the `transition` and historical-write grants and the resume step, and `procoder docs` reports no broken reference in it — fails if a migrate flag in `cmd/procoder/flags.go` is missing from the section.
+- [ ] [S-9] `docs/orbit-backend.md` has the "Migrating an existing repository" section naming the `transition` and `history` grants, the `history` credential scope, the operator's `history.write` and the resume step, and `procoder docs` reports no broken reference in it — fails if a migrate flag in `cmd/procoder/flags.go` is missing from the section.
 
 ## Open questions
 

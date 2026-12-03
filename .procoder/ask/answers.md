@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-02 17:54 UTC. procoder reads this
+Written 2026-12-03 04:18 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -633,6 +633,22 @@ Key: de6d0d01265d
 Question: Which sections of this spec's Criteria table are release blockers and which are follow-ups? [C-07] cannot be met on our own schedule — it depends on other people's review queues.
 
 Answer: Keep open, deliberately. The spec is not gating this release, so the
+
+## [decision] decisions.md
+
+Key: e23243cc144e
+Question: Orbit backend: start building now, or wait for the client tag (Orbit #508)?
+
+Orbit #489, #490 and #491 are closed (PRs #493 and #494). The only blocker
+left is that `kuvryn-orbit-go` has never been published: its CI job skips
+itself on every run (filed Orbit #508).
+
+- start now: reconcile the specs with the shipped #493/#494 API, seed the
+  backlog, and build against Orbit's `pkg/orbitclient` through a temporary
+  `replace`. Swap to the tag before the PR merges. (recommended)
+- wait: do nothing until #508 is fixed and the first tag exists.
+
+Answer: start now: reconcile the specs with the shipped #493/#494 API, seed the backlog, and build against pkg/orbitclient through a temporary replace; swap to the tag before the PR merges.
 
 ## [spec] auto-copilot-leak
 
