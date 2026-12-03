@@ -3,6 +3,7 @@ package migrate
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
@@ -14,28 +15,66 @@ import (
 // counted: Orbit refuses a sprint of 56 days or more.
 const sprintDays = 55
 
-// activeSprintDays is the length an unclosed sprint is given: procoder
-// sprints carry no end date, and Orbit requires one to start a sprint.
-const activeSprintDays = 14
-
 // sprintDates is the start and end date a sprint is started with, and a
-// note for each value the file did not state.
+// note for each value that was cut. A closed sprint ends on its close day;
+// an open one ends on the date the operator stated (Item.End), and has none
+// until it does.
 func sprintDates(it *Item) (start, end time.Time, notes []string) {
 	start = it.Events[0].At.Truncate(24 * time.Hour)
 	if it.Done && !it.Closed.IsZero() {
 		end = it.Closed.Truncate(24 * time.Hour)
 	} else {
-		end = start.AddDate(0, 0, activeSprintDays)
-		notes = append(notes, fmt.Sprintf("%s: an open sprint has no end date; Orbit requires one, so it is given %d days", it.Path, activeSprintDays))
+		end = it.End
 	}
 	if end.Before(start) {
 		end = start
 	}
-	if end.Sub(start) > sprintDays*24*time.Hour {
+	if it.Done && end.Sub(start) > sprintDays*24*time.Hour {
 		notes = append(notes, fmt.Sprintf("%s: the sprint ran longer than Orbit's 56 days, so its end date is cut to day %d; the close time stays true", it.Path, sprintDays+1))
 		end = start.AddDate(0, 0, sprintDays)
 	}
 	return start, end, notes
+}
+
+// SprintEnds applies the operator's --sprint-ends values (sprint id to
+// YYYY-MM-DD) to the open sprints. Each open sprint needs one, and no date
+// is ever invented: a missing, unparseable, early, over-long or unknown one
+// is a problem naming the sprint.
+func (inv *Inventory) SprintEnds(ends map[string]string) {
+	used := map[string]bool{}
+	for _, it := range inv.Items {
+		if it.Kind != KSprint || it.Done || len(it.Events) == 0 {
+			continue
+		}
+		raw, ok := ends[it.ID]
+		if !ok {
+			inv.problem(it, "is an open sprint with no end date — Orbit starts a sprint only with one, and none is invented: pass --sprint-ends %s=YYYY-MM-DD", it.ID)
+			continue
+		}
+		used[it.ID] = true
+		d, err := time.Parse("2006-01-02", raw)
+		start := it.Events[0].At.Truncate(24 * time.Hour)
+		switch {
+		case err != nil:
+			inv.problem(it, "--sprint-ends %s=%s is not a YYYY-MM-DD date", it.ID, raw)
+		case d.Before(start):
+			inv.problem(it, "--sprint-ends %s=%s is before the sprint's start, %s", it.ID, raw, start.Format("2006-01-02"))
+		case d.Sub(start) > sprintDays*24*time.Hour:
+			inv.problem(it, "--sprint-ends %s=%s is more than 56 days after the sprint's start, %s — Orbit's limit; it is refused, never cut", it.ID, raw, start.Format("2006-01-02"))
+		default:
+			it.End = d.UTC()
+		}
+	}
+	var unknown []string
+	for id := range ends {
+		if !used[id] {
+			unknown = append(unknown, id)
+		}
+	}
+	sort.Strings(unknown)
+	for _, id := range unknown {
+		inv.Problems = append(inv.Problems, "--sprint-ends "+id+": names no open sprint")
+	}
 }
 
 func (r *Runner) sprintCreate(it *Item) error {

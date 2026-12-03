@@ -211,6 +211,8 @@ type Options struct {
 	Hook  func(step string) error
 	Sleep func(time.Duration)
 	Now   func() time.Time
+	// SprintEnds is --sprint-ends: open sprint id to YYYY-MM-DD.
+	SprintEnds map[string]string
 }
 
 // Apply reads the backlog and replays it into Orbit (see Runner.Apply).
@@ -224,6 +226,7 @@ func Apply(ctx context.Context, conn *orbit.Conn, root string, opt Options, out 
 	}
 	defer release()
 	inv := Read(root)
+	inv.SprintEnds(opt.SprintEnds)
 	m, err := LoadMap(root)
 	if err != nil {
 		out(err.Error())

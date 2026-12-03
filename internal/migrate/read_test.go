@@ -3,6 +3,8 @@ package migrate
 import (
 	"strings"
 	"testing"
+
+	"procoder/internal/backlog"
 )
 
 func problems(r *repo) string {
@@ -27,9 +29,6 @@ func TestMigrateReadEdges(t *testing.T) {
 			r.write(".procoder/backlog/sprints/001-sp.md", "# one\n\nStatus: active\nCreated: 2026-08-19\n\n## Goal\n\ng\n")
 			r.write(".procoder/backlog/sprints/002-sp.md", "# two\n\nStatus: active\nCreated: 2026-08-20\n\n## Goal\n\ng\n")
 		}, "second open sprint"},
-		"an epic whose spec moved on": {func(r *repo) {
-			r.write(".procoder/specs/s1.md", specText+"- [ ] a new criterion\n")
-		}, "was seeded at fingerprint"},
 		"a file with no Created: and no git history": {func(r *repo) {
 			r.write(".procoder/backlog/stories/st9.md", strings.Replace(story("`TestNine`: x", "open", "Created: 2026-08-19\nEpic: e1\nSprint: -", "- [ ] one", ""), "Created: 2026-08-19\n", "", 1))
 		}, "st9.md: has no Created: header and no git history"},
@@ -67,6 +66,26 @@ func TestMigrateReadEdges(t *testing.T) {
 	}
 }
 
+// proved by: treating drift as a problem (it blocks --apply), or dropping
+// the recorded line from the epic's description.
+func TestMigrateSpecDriftIsANote(t *testing.T) {
+	r := fixture(t)
+	o := newOrbit(t)
+	r.write(".procoder/specs/s1.md", specText+"- [ ] a new criterion\n")
+	r.commit("2026-08-29", "the spec moved on")
+	inv := Read(r.root)
+	if !inv.Clean() || !strings.Contains(strings.Join(inv.Notes, "\n"), "was seeded at fingerprint") {
+		t.Fatalf("problems %v, notes %v", inv.Problems, inv.Notes)
+	}
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("exit %d: %v", code, o.out)
+	}
+	e := o.issueOf("epic/e1")
+	if !strings.Contains(e.Description, "Spec: s1 @ "+backlog.SpecFingerprint([]byte(specText))) {
+		t.Errorf("the epic lost its recorded line:\n%s", e.Description)
+	}
+}
+
 // proved by: migrating an active sprint as closed, or failing on it.
 func TestMigrateActiveSprintStaysActive(t *testing.T) {
 	r := fixture(t)
@@ -74,6 +93,7 @@ func TestMigrateActiveSprintStaysActive(t *testing.T) {
 	r.write(".procoder/backlog/stories/st3.md", story("`TestThree`: now", "open", "Created: 2026-08-29\nEpic: e1\nSprint: 002-now", "- [ ] one", ""))
 	r.commit("2026-08-29", "an open sprint")
 	o := newOrbit(t)
+	o.sprintEnds = map[string]string{"002-now": "2026-09-10"}
 	if code := o.apply(r, nil); code != 0 {
 		t.Fatalf("exit %d: %v", code, o.out)
 	}
@@ -83,7 +103,7 @@ func TestMigrateActiveSprintStaysActive(t *testing.T) {
 			cur = &struct{ state, closed string }{sp.State, sp.ClosedAt}
 		}
 	}
-	if cur == nil || cur.state != "active" || cur.closed != "" {
+	if cur == nil || cur.state != "active" || cur.closed != "" || o.b.Sprints[1].EndDate != "2026-09-10" || o.b.Sprints[1].StartDate != "2026-08-29" {
 		t.Fatalf("the open sprint is %+v", cur)
 	}
 	if e := mapOf(t, r).Items["sprint/002-now"]; e.State != StateComplete || e.Has("close") {
@@ -138,4 +158,46 @@ func TestMigrateNeverWritesLiveToAMigratedIssue(t *testing.T) {
 			t.Errorf("%s %s carries no occurredAt: a live write to a migrated issue", w.Method, w.Path)
 		}
 	}
+}
+
+// proved by: inventing an end date for an open sprint, or accepting one that
+// does not parse, precedes the start, is over 56 days out, or names no open
+// sprint.
+func TestMigrateOpenSprintNeedsAStatedEnd(t *testing.T) {
+	setup := func() (*repo, *orbitFixture) {
+		r := fixture(t)
+		r.write(".procoder/backlog/sprints/002-now.md", "# the current sprint\n\nStatus: active\nCreated: 2026-08-29\n\n## Goal\n\nCarry on.\n")
+		r.commit("2026-08-29", "an open sprint")
+		return r, newOrbit(t)
+	}
+	cases := map[string]struct {
+		ends map[string]string
+		want string
+	}{
+		"no flag":            {nil, "pass --sprint-ends 002-now=YYYY-MM-DD"},
+		"not a date":         {map[string]string{"002-now": "soon"}, "is not a YYYY-MM-DD date"},
+		"before the start":   {map[string]string{"002-now": "2026-08-28"}, "is before the sprint's start"},
+		"over 56 days":       {map[string]string{"002-now": "2026-10-25"}, "more than 56 days after"},
+		"an unknown id":      {map[string]string{"002-now": "2026-09-10", "999-gone": "2026-09-10"}, "999-gone: names no open sprint"},
+		"a closed sprint id": {map[string]string{"002-now": "2026-09-10", "001-sp": "2026-09-10"}, "001-sp: names no open sprint"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r, o := setup()
+			o.sprintEnds = c.ends
+			if code := o.apply(r, nil); code != 1 || !o.said(c.want) {
+				t.Fatalf("exit %d, want a refusal naming %q: %v", code, c.want, o.out)
+			}
+			if n := len(o.srv.Writes()); n != 0 {
+				t.Fatalf("%d write(s) before the refusal", n)
+			}
+		})
+	}
+	t.Run("exactly 55 days after is allowed", func(t *testing.T) {
+		r, o := setup()
+		o.sprintEnds = map[string]string{"002-now": "2026-10-23"}
+		if code := o.apply(r, nil); code != 0 {
+			t.Fatalf("exit %d: %v", code, o.out)
+		}
+	})
 }

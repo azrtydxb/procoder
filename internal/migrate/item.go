@@ -99,6 +99,8 @@ type Item struct {
 	// Closed is the last event's time for a done item, the zero time when
 	// the item is not done.
 	Closed time.Time
+	// End is an open sprint's end date, as the operator stated it.
+	End time.Time
 	// Members are, for a sprint, the stories committed to it and those
 	// carried back out of it.
 	Committed, CarriedOut []string

@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-03 09:28 UTC. procoder reads this
+Written 2026-12-03 11:07 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -459,6 +459,28 @@ Question: The principles hook delivers 2KB of a 10KB document — what do we do 
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
 
+## [decision] decisions.md
+
+Key: a9430d3fc3d7
+Question: 22 epics record a spec fingerprint that no longer matches — how does the migration treat them?
+
+The dry run on this repository reports 22 epics whose `Spec: <name> @ <fp>`
+line no longer matches the spec being migrated (`procoder backlog board`
+already flags the same epics as spec drift). The spec says a mismatch is a
+dry-run problem, never a silent rewrite, so `--apply` refuses while any
+stands.
+
+- Amend each epic's fingerprint to the spec's current one before migrating,
+  by hand or with a one-off edit: the epic then records the spec as it is
+  now, and the "seeded at" trace is lost. (matches the spec as written)
+- Make drift a note instead of a problem in the dry run, carry the recorded
+  fingerprint as written in the epic's description, and keep it blocking
+  nothing: a change to spec orbit-migration.
+- Add a flag (for example `--accept-spec-drift`) that turns the problem into
+  a note for one run, so the owner says so per migration.
+
+Answer: drift is a note: change spec orbit-migration so the dry run notes spec drift and the epic carries its recorded fingerprint as written; nothing is blocked. (Pascal, 2026-12-03)
+
 ## (no longer asked)
 
 Key: aa8ea1f17c0c
@@ -566,6 +588,25 @@ payload is left whole and made checkable, with the receipt check pinned
 inside the inlined window.
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
+
+## [decision] decisions.md
+
+Key: b97b3a09929f
+Question: An open file sprint has no end date — what does the migration do with it?
+
+Orbit starts a sprint only with an end date. On 2026-12-03 it was decided
+that `sprint open` never invents one (`--ends` is required). The migration
+build currently gives an open sprint a 14-day end date, with a note: that
+invents a date.
+
+- Refuse it in the dry run until the operator states one:
+  `--sprint-ends <id>=YYYY-MM-DD` per open sprint (same rule as
+  `--ends`). (recommended)
+- Migrate it as a future sprint (not started): its stories are carried in
+  scope, and a person starts it in Orbit with real dates.
+- Keep the 14-day default, printed as a note.
+
+Answer: require a date: the dry run refuses an open sprint until the operator passes --sprint-ends <id>=YYYY-MM-DD; no date is invented. (Pascal, 2026-12-03)
 
 ## (no longer asked)
 

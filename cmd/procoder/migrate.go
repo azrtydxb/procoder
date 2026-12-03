@@ -14,7 +14,7 @@ import (
 // migrateFlags is every flag `backlog migrate` takes. The first three pick
 // the mode (none is the dry run); the rest name the Orbit target where the
 // repository's config does not yet.
-var migrateFlags = []string{"--apply", "--verify", "--cleanup", "--org", "--project", "--board"}
+var migrateFlags = []string{"--apply", "--verify", "--cleanup", "--org", "--project", "--board", "--sprint-ends"}
 
 // migrateCmd is `procoder backlog migrate` (spec orbit-migration): it moves
 // a file backlog into Orbit. The credential comes only from
@@ -23,6 +23,7 @@ var migrateFlags = []string{"--apply", "--verify", "--cleanup", "--org", "--proj
 func (s session) migrateCmd(args []string) int {
 	mode := ""
 	target := map[string]string{}
+	sprintEnds := map[string]string{}
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; a {
 		case "--apply", "--verify", "--cleanup":
@@ -31,6 +32,17 @@ func (s session) migrateCmd(args []string) int {
 				return 2
 			}
 			mode = a
+		case "--sprint-ends":
+			id, date, ok := "", "", i+1 < len(args)
+			if ok {
+				id, date, ok = strings.Cut(args[i+1], "=")
+			}
+			if !ok || id == "" {
+				s.out("procoder backlog migrate: --sprint-ends takes <sprint-id>=YYYY-MM-DD")
+				return 2
+			}
+			sprintEnds[id] = date
+			i++
 		case "--org", "--project", "--board":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
 				s.out("procoder backlog migrate: " + a + " needs a value")
@@ -60,7 +72,7 @@ func (s session) migrateCmd(args []string) int {
 		}
 	}
 	if mode == "" {
-		return s.migrateDryRun(root, cfg)
+		return s.migrateDryRun(root, cfg, sprintEnds)
 	}
 	var missing []string
 	for _, k := range []struct{ flag, val string }{{"--org", cfg.OrbitOrg}, {"--project", cfg.OrbitProject}, {"--board", cfg.OrbitBoard}} {
@@ -78,7 +90,7 @@ func (s session) migrateCmd(args []string) int {
 	}
 	switch mode {
 	case "--apply":
-		return migrate.Apply(ctx, conn, root, migrate.Options{Repo: store.IdentityFor(root, cfg.ServiceRepo).Key}, s.out)
+		return migrate.Apply(ctx, conn, root, migrate.Options{Repo: store.IdentityFor(root, cfg.ServiceRepo).Key, SprintEnds: sprintEnds}, s.out)
 	case "--verify":
 		return migrate.Verify(ctx, conn, root, s.out)
 	}
@@ -87,8 +99,9 @@ func (s session) migrateCmd(args []string) int {
 
 // migrateDryRun prints what --apply would do, and reads the target when it
 // can. It sends no write request.
-func (s session) migrateDryRun(root string, cfg config.Config) int {
+func (s session) migrateDryRun(root string, cfg config.Config, sprintEnds map[string]string) int {
 	inv := migrate.Read(root)
+	inv.SprintEnds(sprintEnds)
 	return migrate.DryRun(inv, s.migrateTarget(root, cfg), s.out)
 }
 

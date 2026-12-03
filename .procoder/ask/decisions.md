@@ -753,3 +753,17 @@ stands.
   nothing: a change to spec orbit-migration.
 - Add a flag (for example `--accept-spec-drift`) that turns the problem into
   a note for one run, so the owner says so per migration.
+
+## An open file sprint has no end date — what does the migration do with it?
+
+Orbit starts a sprint only with an end date. On 2026-12-03 it was decided
+that `sprint open` never invents one (`--ends` is required). The migration
+build currently gives an open sprint a 14-day end date, with a note: that
+invents a date.
+
+- Refuse it in the dry run until the operator states one:
+  `--sprint-ends <id>=YYYY-MM-DD` per open sprint (same rule as
+  `--ends`). (recommended)
+- Migrate it as a future sprint (not started): its stories are carried in
+  scope, and a person starts it in Orbit with real dates.
+- Keep the 14-day default, printed as a note.

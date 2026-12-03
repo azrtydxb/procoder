@@ -236,7 +236,7 @@ apply:
 - a file it could not read or parse;
 - a broken reference (a story naming an epic or sprint that is not there), or
   a second open sprint;
-- an epic whose `Spec:` fingerprint no longer matches the spec;
+- an open sprint with no stated end date (see below);
 - a field Orbit cannot carry. `--apply` refuses while one stands, so nothing
   is quietly dropped. Examples: a header with no place in Orbit, an Evidence
   section over 8192 bytes, a title over 500 characters.
@@ -246,6 +246,17 @@ Orbit #511 (an optional milestone target date) are in the Orbit you use, the
 preview also reports each spec, plan and ADR, and each milestone without a
 `Target: YYYY-MM-DD` line, as not carriable. A milestone file that states its
 target carries it.
+
+An epic whose `Spec:` fingerprint no longer matches the spec is a note, not
+a problem: the epic carries its recorded line as written, so the drift stays
+visible in Orbit.
+
+**Open sprints need an end date.** Orbit starts a sprint only with one, and
+procoder sprints carry none, so none is invented. For each open sprint pass
+`--sprint-ends <sprint-id>=YYYY-MM-DD` (repeatable, to the preview and to
+`--apply`). The date must parse, must not be before the sprint's start and
+must be at most 56 days after it; Orbit's limit is refused, never cut. An id
+that names no open sprint is an error.
 
 If Orbit cannot be reached, or the token is not set, the preview still reads
 and maps the files and prints `Orbit: not checked`.

@@ -203,3 +203,25 @@ func TestMigrateGuideNamesEveryFlag(t *testing.T) {
 		}
 	}
 }
+
+// proved by: a dry run that lets an open sprint through without a stated end,
+// or ignores the flag.
+func TestMigrateDryRunWantsSprintEnds(t *testing.T) {
+	srv := orbittest.New(t)
+	srv.WithBacklog()
+	dir := fileRepo(t)
+	if err := os.WriteFile(filepath.Join(dir, ".procoder/backlog/sprints/002-now.md"), []byte("# now\n\nStatus: active\nCreated: 2026-08-29\n\n## Goal\n\nGo.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out := runOrbit(t, dir, migrateEnv(srv), "backlog", "migrate")
+	if code != 1 || !strings.Contains(out, "--sprint-ends 002-now=YYYY-MM-DD") {
+		t.Fatalf("without the flag: exit %d\n%s", code, out)
+	}
+	code, out = runOrbit(t, dir, migrateEnv(srv), "backlog", "migrate", "--sprint-ends", "002-now=2026-09-10")
+	if code != 0 {
+		t.Fatalf("with the flag: exit %d\n%s", code, out)
+	}
+	if w := nonGets(srv); len(w) != 0 {
+		t.Fatalf("writes: %v", w)
+	}
+}

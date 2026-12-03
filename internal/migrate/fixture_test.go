@@ -146,6 +146,8 @@ type orbitFixture struct {
 	b    *orbittest.Backlog
 	conn *orbit.Conn
 	out  []string
+	// sprintEnds is what --sprint-ends would have said.
+	sprintEnds map[string]string
 }
 
 func newOrbit(t *testing.T) *orbitFixture {
@@ -170,7 +172,7 @@ func (o *orbitFixture) said(part string) bool {
 }
 
 func (o *orbitFixture) opts(hook func(string) error) Options {
-	return Options{Repo: "test-repo", Hook: hook, Sleep: func(time.Duration) {}, Now: func() time.Time { return runNow }}
+	return Options{Repo: "test-repo", Hook: hook, Sleep: func(time.Duration) {}, Now: func() time.Time { return runNow }, SprintEnds: o.sprintEnds}
 }
 
 func (o *orbitFixture) apply(r *repo, hook func(string) error) int {

@@ -103,6 +103,8 @@ Interfaces: `func Read(root string) *Inventory`; `type Item`; `func
 - [ ] Report as problems: a broken Epic/Sprint/Milestone/Spec reference, a
       second open sprint, an epic whose `Spec:` fingerprint differs from the
       spec being migrated, a file with no date source, a date in the future.
+- [ ] Note, never block: an epic whose `Spec:` fingerprint differs from the
+      spec being migrated; its recorded line is carried as written.
 - [ ] Report as uncarriable: an unknown header, a criteria line that is not a
       `- [ ]` line, an Evidence section over 8192 bytes, a title over 500
       characters, a sprint goal over 2000, a status Orbit has no name for,

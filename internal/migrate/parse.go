@@ -406,8 +406,8 @@ func (inv *Inventory) link(root string) {
 			continue
 		}
 		if now := backlog.SpecFingerprint([]byte(spec.Text)); it.SpecPrint != now {
-			inv.problem(it, "Spec: %s was seeded at fingerprint %s but the spec being migrated is %s — never rewritten silently; reseed or amend the epic's line",
-				it.SpecName, it.SpecPrint, now)
+			inv.Notes = append(inv.Notes, fmt.Sprintf("%s: Spec: %s was seeded at fingerprint %s but the spec being migrated is %s — the epic carries its recorded line as written",
+				it.Path, it.SpecName, it.SpecPrint, now))
 		}
 	}
 	// ADR supersedes: ADR N says superseded-by-M, so M supersedes N.
