@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	pathpkg "path"
 	"strings"
 	"sync"
 	"testing"
@@ -54,6 +55,45 @@ type Server struct {
 	mu       sync.Mutex
 	requests []Request
 	routes   map[string]http.HandlerFunc
+	drops    map[string]int // "METHOD /path" → responses still to lose
+	throttle map[string]int // "METHOD /path" → requests still to answer 429
+}
+
+// DropResponse makes the next n requests to a route commit and then lose
+// their response: the handler runs, the connection closes without a word.
+// It is the lost create response a resumed migration has to survive.
+func (s *Server) DropResponse(method, path string, n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.drops == nil {
+		s.drops = map[string]int{}
+	}
+	s.drops[method+" "+path] = n
+}
+
+// Throttle makes the next n requests to a route (a `*` matches one path
+// segment) answer 429 with a
+// Retry-After of zero seconds, without running the handler.
+func (s *Server) Throttle(method, path string, n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.throttle == nil {
+		s.throttle = map[string]int{}
+	}
+	s.throttle[method+" "+path] = n
+}
+
+// take decrements a per-route counter and reports whether it was positive.
+func (s *Server) take(m map[string]int, key string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for pattern, n := range m {
+		if ok, _ := pathpkg.Match(pattern, key); ok && n > 0 {
+			m[pattern]--
+			return true
+		}
+	}
+	return false
 }
 
 // New starts a fake Orbit and stops it when the test ends.
@@ -108,6 +148,20 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = io.NopCloser(strings.NewReader(string(body)))
+	if s.take(s.throttle, r.Method+" "+r.URL.Path) || s.take(s.throttle, r.Method+" "+path) {
+		w.Header().Set("Retry-After", "0")
+		Problem(w, 429, "rate_limited", "the fake's agent write limit")
+		return
+	}
+	if s.take(s.drops, r.Method+" "+path) {
+		h(httptest.NewRecorder(), r)
+		if hj, ok := w.(http.Hijacker); ok {
+			if c, _, err := hj.Hijack(); err == nil {
+				_ = c.Close()
+			}
+		}
+		return
+	}
 	h(w, r)
 }
 
