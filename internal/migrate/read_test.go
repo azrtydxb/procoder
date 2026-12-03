@@ -161,7 +161,7 @@ func TestMigrateNeverWritesLiveToAMigratedIssue(t *testing.T) {
 }
 
 // proved by: inventing an end date for an open sprint, or accepting one that
-// does not parse, precedes the start, is over 56 days out, or names no open
+// does not parse, precedes the start, is 56 days out out, or names no open
 // sprint.
 func TestMigrateOpenSprintNeedsAStatedEnd(t *testing.T) {
 	setup := func() (*repo, *orbitFixture) {
@@ -177,7 +177,7 @@ func TestMigrateOpenSprintNeedsAStatedEnd(t *testing.T) {
 		"no flag":            {nil, "pass --sprint-ends 002-now=YYYY-MM-DD"},
 		"not a date":         {map[string]string{"002-now": "soon"}, "is not a YYYY-MM-DD date"},
 		"before the start":   {map[string]string{"002-now": "2026-08-28"}, "is before the sprint's start"},
-		"over 56 days":       {map[string]string{"002-now": "2026-10-25"}, "more than 56 days after"},
+		"56 days out":        {map[string]string{"002-now": "2026-10-24"}, "more than 55 days after"},
 		"an unknown id":      {map[string]string{"002-now": "2026-09-10", "999-gone": "2026-09-10"}, "999-gone: names no open sprint"},
 		"a closed sprint id": {map[string]string{"002-now": "2026-09-10", "001-sp": "2026-09-10"}, "001-sp: names no open sprint"},
 	}
@@ -200,4 +200,34 @@ func TestMigrateOpenSprintNeedsAStatedEnd(t *testing.T) {
 			t.Fatalf("exit %d: %v", code, o.out)
 		}
 	})
+}
+
+// proved by: dropping any of these shapes silently — verify would pass and
+// cleanup would delete the file with the text in it.
+func TestMigrateReportsTextItWouldDrop(t *testing.T) {
+	base := story("`TestOne`: x", "open", "Created: 2026-08-19\nEpic: e1\nSprint: -", "- [ ] one", "")
+	cases := map[string]struct{ text, want string }{
+		"text before the title":     {"stray words\n\n" + base, "the text before the `# title` line"},
+		"prose before the sections": {strings.Replace(base, "\n## Description", "\nA paragraph nobody carries.\n\n## Description", 1), "between the header block and the first ## section"},
+		"a duplicate section":       {base + "\n## Evidence\n\nsecond evidence\n", "## Evidence appears twice"},
+		"a lowercase header":        {strings.Replace(base, "Created:", "status: weird\nCreated:", 1), "between the header block and the first ## section"},
+		"a duplicate Description":   {base + "\n## Description\n\nagain\n", "## Description appears twice"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := fixture(t)
+			r.write(".procoder/backlog/stories/st9.md", c.text)
+			r.commit("2026-08-29", "edit")
+			if got := problems(r); !strings.Contains(got, "st9.md") || !strings.Contains(got, c.want) {
+				t.Fatalf("want a problem naming st9.md with %q, got:\n%s", c.want, got)
+			}
+		})
+	}
+	// Comments are not text, and a spec's whole body is carried.
+	r := fixture(t)
+	r.write(".procoder/backlog/stories/st9.md", "<!-- note -->\n"+base)
+	r.commit("2026-08-29", "edit")
+	if got := problems(r); strings.Contains(got, "st9.md") {
+		t.Errorf("a comment was reported: %s", got)
+	}
 }

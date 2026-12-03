@@ -73,6 +73,14 @@ func (r *repo) commit(date, msg string) {
 	r.git("commit", "-q", "-m", msg)
 }
 
+// commitAt commits everything at an exact moment.
+func (r *repo) commitAt(moment, msg string) {
+	r.t.Helper()
+	r.date = moment
+	r.git("add", "-A")
+	r.git("commit", "-q", "-m", msg)
+}
+
 // commitOnly commits just the named paths as of a date, leaving everything
 // else — a file that must stay untracked — as it is.
 func (r *repo) commitOnly(date, msg string, paths ...string) {

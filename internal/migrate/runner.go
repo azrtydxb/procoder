@@ -188,26 +188,42 @@ func (r *Runner) create(it *Item, send func(idemKey string) (id, orbitKey string
 	if e.State != StatePending {
 		return nil
 	}
-	if e.SentAt == "" {
+	// The content a create sends is the file as it stands now, so that is the
+	// content the entry records, saved before the request: a create that was
+	// refused, the file fixed and the create sent again is not "changed".
+	was := e.SourceSHA256
+	switch {
+	case e.SentAt == "":
 		e.SentAt = rfc(r.now())
+		e.SourceSHA256 = it.SHA
 		if err := r.step("pending:" + it.Ref()); err != nil {
 			return err
 		}
-	} else if sent, err := time.Parse(time.RFC3339, e.SentAt); err != nil || r.now().Sub(sent) > idempotencyWindow {
-		id, key, found, err := find()
-		if err != nil {
-			return r.fail(it, "find", err)
+	default:
+		if sent, err := time.Parse(time.RFC3339, e.SentAt); err != nil || r.now().Sub(sent) > idempotencyWindow {
+			id, key, found, err := find()
+			if err != nil {
+				return r.fail(it, "find", err)
+			}
+			if found {
+				return r.adopt(it, e, id, key)
+			}
 		}
-		if found {
-			return r.adopt(it, e, id, key)
+		if e.SourceSHA256 != it.SHA {
+			e.SourceSHA256 = it.SHA
+			if err := r.step("pending:" + it.Ref()); err != nil {
+				return err
+			}
 		}
 	}
 	id, key, err := send(e.IdempotencyKey)
 	if orbit.Code(err) == "idempotency_conflict" {
 		// The key was used for this item with other content: the file was
 		// edited between the lost response and the rerun. The create did
-		// land, so it is found by its marker rather than sent again.
+		// land, so it is found by its marker rather than sent again, and the
+		// entry goes back to the content that landed so a replay corrects it.
 		if fid, fkey, found, ferr := find(); ferr == nil && found {
+			e.SourceSHA256 = was
 			return r.adopt(it, e, fid, fkey)
 		}
 	}
@@ -268,4 +284,23 @@ func plainDoc(text string) *orbitclient.RichTextDoc {
 			Content: []orbitclient.RichTextNode{{Type: "text", Text: &line}}})
 	}
 	return doc
+}
+
+// rd is a read: a list or a get, resent after Retry-After when Orbit answers
+// 429 past the client's own retries. A read is not a write, so it is not
+// paced; but a rate limit never stops the run.
+func rd[P, T any](ctx context.Context, sleep func(time.Duration), f func(context.Context, P) (*T, *orbitclient.Response, error), p P) (*T, *orbitclient.Response, error) {
+	for attempt := 0; ; attempt++ {
+		v, resp, err := f(ctx, p)
+		var pr *orbitclient.Problem
+		if errors.As(err, &pr) && pr.Status == 429 && attempt < 40 {
+			wait := pr.RetryAfter
+			if wait <= 0 {
+				wait = time.Second
+			}
+			sleep(wait)
+			continue
+		}
+		return v, resp, err
+	}
 }

@@ -26,7 +26,7 @@ func (r *Runner) milestoneCreate(it *Item) error {
 		},
 		func() (string, string, bool, error) {
 			list, err := orbit.Pages(func(cur *string) ([]orbitclient.Milestone, string, error) {
-				page, _, err := c.C.ListMilestones(r.Ctx, orbitclient.ListMilestonesParams{ProjectId: c.ProjectID, Cursor: cur})
+				page, _, err := rd(r.Ctx, r.sleep, c.C.ListMilestones, orbitclient.ListMilestonesParams{ProjectId: c.ProjectID, Cursor: cur})
 				if err != nil {
 					return nil, "", err
 				}
@@ -54,7 +54,7 @@ func (r *Runner) epicMilestone(it *Item, e *Entry) error {
 		if err != nil {
 			return fmt.Errorf("%s (milestone): %v", it.Ref(), err)
 		}
-		_, resp, err := r.Conn.C.GetMilestone(r.Ctx, orbitclient.GetMilestoneParams{MilestoneID: mid})
+		_, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetMilestone, orbitclient.GetMilestoneParams{MilestoneID: mid})
 		if err != nil {
 			return r.fail(it, "milestone", err)
 		}
@@ -102,7 +102,7 @@ func (r *Runner) milestoneReached(it *Item) error {
 		return nil
 	}
 	if ok, at := r.reached(it); ok {
-		m, resp, err := r.Conn.C.GetMilestone(r.Ctx, orbitclient.GetMilestoneParams{MilestoneID: *e.ID})
+		m, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetMilestone, orbitclient.GetMilestoneParams{MilestoneID: *e.ID})
 		if err != nil {
 			return r.fail(it, "reached", err)
 		}

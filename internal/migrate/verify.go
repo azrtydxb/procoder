@@ -2,11 +2,13 @@ package migrate
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
 
@@ -75,10 +77,6 @@ func (v *Verifier) Local() {
 			v.mismatches = append(v.mismatches, f+": changed since it was applied (its SHA-256 differs from the one in "+MapFile+"); run --apply to replay the change")
 		}
 	}
-	paths := map[string]bool{}
-	for _, f := range v.Inv.Files {
-		paths[f] = true
-	}
 	known := map[string]bool{}
 	for _, it := range v.Inv.Items {
 		known[it.Ref()] = true
@@ -95,8 +93,12 @@ func (v *Verifier) Local() {
 func (v *Verifier) Orbit() {
 	for _, it := range v.Inv.Items {
 		e := v.Map.Items[it.Ref()]
-		if e == nil || e.State != StateComplete || e.ID == nil || len(it.Events) == 0 {
+		if e == nil || e.State != StateComplete || len(it.Events) == 0 {
 			continue // an item with no date is already a problem
+		}
+		if e.ID == nil {
+			v.bad(it.Ref(), "map entry", "is complete in %s but records no Orbit ID", MapFile)
+			continue
 		}
 		switch it.Kind {
 		case KStory, KTodo, KEpic:
@@ -120,9 +122,19 @@ func (v *Verifier) export(it *Item, doc *orbitclient.RichTextDoc) (string, error
 	if doc == nil {
 		return "", nil
 	}
-	conv, _, err := v.Conn.C.ExportMarkdown(v.Ctx,
-		orbitclient.ExportMarkdownParams{IdempotencyKey: orbit.Key("verify", it.Ref(), plain(doc))},
-		&orbitclient.MarkdownExport{Document: doc, Target: "description"})
+	var conv *orbitclient.MarkdownConversion
+	var err error
+	for attempt := 0; ; attempt++ {
+		conv, _, err = v.Conn.C.ExportMarkdown(v.Ctx,
+			orbitclient.ExportMarkdownParams{IdempotencyKey: orbit.Key("verify", it.Ref(), plain(doc))},
+			&orbitclient.MarkdownExport{Document: doc, Target: "description"})
+		var pr *orbitclient.Problem
+		if errors.As(err, &pr) && pr.Status == 429 && attempt < 40 {
+			time.Sleep(max(pr.RetryAfter, time.Second))
+			continue
+		}
+		break
+	}
 	if err != nil {
 		return "", err
 	}
@@ -138,7 +150,7 @@ func (v *Verifier) text(it *Item, field, want, got string) {
 
 func (v *Verifier) issue(it *Item, e *Entry) {
 	ref, c := it.Ref(), v.Conn
-	iss, _, err := c.C.GetIssue(v.Ctx, orbitclient.GetIssueParams{IssueRef: *e.ID})
+	iss, _, err := rd(v.Ctx, time.Sleep, c.C.GetIssue, orbitclient.GetIssueParams{IssueRef: *e.ID})
 	if err != nil {
 		v.readFail(it, "issue", err)
 		return
@@ -198,7 +210,7 @@ func (m *Map) idOf(ref string) (string, bool) {
 }
 
 func (v *Verifier) criteria(it *Item, e *Entry) {
-	list, _, err := v.Conn.C.GetAcceptanceCriteria(v.Ctx, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+	list, _, err := rd(v.Ctx, time.Sleep, v.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
 	if err != nil {
 		v.readFail(it, "criteria", err)
 		return
@@ -223,7 +235,7 @@ func (v *Verifier) criteria(it *Item, e *Entry) {
 
 func (v *Verifier) evidence(it *Item, e *Entry) {
 	refs, err := orbit.Pages(func(cur *string) ([]orbitclient.EvidenceRef, string, error) {
-		page, _, err := v.Conn.C.ListEvidenceRefs(v.Ctx, orbitclient.ListEvidenceRefsParams{IssueRef: *e.ID, Cursor: cur})
+		page, _, err := rd(v.Ctx, time.Sleep, v.Conn.C.ListEvidenceRefs, orbitclient.ListEvidenceRefsParams{IssueRef: *e.ID, Cursor: cur})
 		if err != nil {
 			return nil, "", err
 		}
@@ -253,7 +265,7 @@ func (v *Verifier) evidence(it *Item, e *Entry) {
 // history, with the time the file gave.
 func (v *Verifier) history(it *Item, e *Entry) {
 	entries, err := orbit.Pages(func(cur *string) ([]orbitclient.HistoryEntry, string, error) {
-		page, _, err := v.Conn.C.ListIssueHistory(v.Ctx, orbitclient.ListIssueHistoryParams{IssueRef: *e.ID, Cursor: cur})
+		page, _, err := rd(v.Ctx, time.Sleep, v.Conn.C.ListIssueHistory, orbitclient.ListIssueHistoryParams{IssueRef: *e.ID, Cursor: cur})
 		if err != nil {
 			return nil, "", err
 		}
@@ -263,28 +275,41 @@ func (v *Verifier) history(it *Item, e *Entry) {
 		v.readFail(it, "history", err)
 		return
 	}
+	// By day: a date-only close today is dated by the clock of the run that
+	// wrote it, which a later verify cannot reproduce to the second.
 	at := map[string]bool{}
 	for _, h := range entries {
-		at[h.OccurredAt] = true
+		at[day(h.OccurredAt)] = true
 	}
 	tl := TimelineOf(it)
 	want := []struct {
 		name string
-		at   string
-	}{{"creation", rfc(tl.Create)}}
+		at   time.Time
+	}{{"creation", tl.Create}}
 	for k, t := range tl.Transitions {
-		want = append(want, struct{ name, at string }{fmt.Sprintf("status change %d", k+1), rfc(t)})
+		want = append(want, struct {
+			name string
+			at   time.Time
+		}{fmt.Sprintf("status change %d", k+1), t})
 	}
 	for _, w := range want {
-		if !at[w.at] {
-			v.bad(it.Ref(), "history", "no entry for the %s at %s", w.name, w.at)
+		if !at[w.at.Format("2006-01-02")] {
+			v.bad(it.Ref(), "history", "no entry for the %s on %s", w.name, w.at.Format("2006-01-02"))
 		}
 	}
 }
 
+// day is the date part of an RFC 3339 time.
+func day(t string) string {
+	if len(t) >= 10 {
+		return t[:10]
+	}
+	return t
+}
+
 func (v *Verifier) sprint(it *Item, e *Entry) {
 	ref := it.Ref()
-	sp, _, err := v.Conn.C.GetSprint(v.Ctx, orbitclient.GetSprintParams{SprintID: *e.ID})
+	sp, _, err := rd(v.Ctx, time.Sleep, v.Conn.C.GetSprint, orbitclient.GetSprintParams{SprintID: *e.ID})
 	if err != nil {
 		v.readFail(it, "sprint", err)
 		return
@@ -300,16 +325,23 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 	if sp.State != want {
 		v.bad(ref, "state", "the file is %s, Orbit's is %s", want, sp.State)
 	}
-	if got := deref(sp.StartedAt); got != rfc(it.Events[0].At.Add(gap)) {
-		v.bad(ref, "start", "the file dates it %s, Orbit has %s", rfc(it.Events[0].At.Add(gap)), got)
+	start, end := sprintDates(it)
+	if got := day(deref(sp.StartedAt)); got != it.Events[0].At.Format("2006-01-02") {
+		v.bad(ref, "start", "the file dates it %s, Orbit has %s", it.Events[0].At.Format("2006-01-02"), got)
+	}
+	if got := deref(sp.StartDate); got != start.Format("2006-01-02") {
+		v.bad(ref, "start date", "the file says %s, Orbit has %s", start.Format("2006-01-02"), got)
+	}
+	if got := deref(sp.EndDate); got != end.Format("2006-01-02") {
+		v.bad(ref, "end date", "the file says %s, Orbit has %s", end.Format("2006-01-02"), got)
 	}
 	if it.Done {
-		if got := deref(sp.ClosedAt); got != rfc(it.Closed) {
-			v.bad(ref, "close", "the file dates it %s, Orbit has %s", rfc(it.Closed), got)
+		if got := day(deref(sp.ClosedAt)); got != it.Closed.Format("2006-01-02") {
+			v.bad(ref, "close", "the file dates it %s, Orbit has %s", it.Closed.Format("2006-01-02"), got)
 		}
 	}
 	members, err := orbit.Pages(func(cur *string) ([]orbitclient.SprintMember, string, error) {
-		page, _, err := v.Conn.C.ListSprintIssues(v.Ctx, orbitclient.ListSprintIssuesParams{SprintID: *e.ID, Cursor: cur})
+		page, _, err := rd(v.Ctx, time.Sleep, v.Conn.C.ListSprintIssues, orbitclient.ListSprintIssuesParams{SprintID: *e.ID, Cursor: cur})
 		if err != nil {
 			return nil, "", err
 		}
@@ -344,7 +376,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 
 func (v *Verifier) milestone(it *Item, e *Entry) {
 	ref := it.Ref()
-	m, _, err := v.Conn.C.GetMilestone(v.Ctx, orbitclient.GetMilestoneParams{MilestoneID: *e.ID})
+	m, _, err := rd(v.Ctx, time.Sleep, v.Conn.C.GetMilestone, orbitclient.GetMilestoneParams{MilestoneID: *e.ID})
 	if err != nil {
 		v.readFail(it, "milestone", err)
 		return
@@ -356,6 +388,15 @@ func (v *Verifier) milestone(it *Item, e *Entry) {
 	if t, ok := milestoneTarget(it); ok && m.TargetDate != t {
 		v.bad(ref, "target date", "the file has %s, Orbit has %s", t, m.TargetDate)
 	}
+	epics := 0
+	for _, o := range v.Inv.Items {
+		if o.Kind == KEpic && o.Parent == it.Ref() {
+			epics++
+		}
+	}
+	if int(m.IssueCount) != epics {
+		v.bad(ref, "epics", "the file puts %d epic(s) in the milestone, Orbit's milestone holds %d", epics, m.IssueCount)
+	}
 	r := &Runner{Inv: v.Inv}
 	if reached, _ := r.reached(it); reached != (m.State == "reached") {
 		v.bad(ref, "state", "expected reached=%v, Orbit's state is %s", reached, m.State)
@@ -364,7 +405,7 @@ func (v *Verifier) milestone(it *Item, e *Entry) {
 
 func (v *Verifier) document(it *Item, e *Entry) {
 	ref := it.Ref()
-	d, _, err := v.Conn.C.GetDocument(v.Ctx, orbitclient.GetDocumentParams{DocumentID: *e.ID})
+	d, _, err := rd(v.Ctx, time.Sleep, v.Conn.C.GetDocument, orbitclient.GetDocumentParams{DocumentID: *e.ID})
 	if err != nil {
 		v.readFail(it, "document", err)
 		return
@@ -408,9 +449,7 @@ func Verify(ctx context.Context, conn *orbit.Conn, root string, out func(string)
 	if len(v.mismatches) == 0 {
 		v.Orbit()
 	}
-	for _, p := range inv.Problems {
-		v.mismatches = append(v.mismatches, p)
-	}
+	v.mismatches = append(v.mismatches, inv.Problems...)
 	if len(v.mismatches) == 0 {
 		out(fmt.Sprintf("verified: %d items match their files in %s", len(inv.Items), conn.ProjectKey))
 		return 0

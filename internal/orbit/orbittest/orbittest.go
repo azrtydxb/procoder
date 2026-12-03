@@ -57,6 +57,19 @@ type Server struct {
 	routes   map[string]http.HandlerFunc
 	drops    map[string]int // "METHOD /path" → responses still to lose
 	throttle map[string]int // "METHOD /path" → requests still to answer 429
+	refuse   map[string]int // "METHOD /path" → requests still to answer 422
+}
+
+// Refuse makes the next n requests to a route (a `*` matches one path
+// segment) answer 422 validation_failed, without running the handler: a
+// create Orbit turns down, so the file can be fixed and sent again.
+func (s *Server) Refuse(method, path string, n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.refuse == nil {
+		s.refuse = map[string]int{}
+	}
+	s.refuse[method+" "+path] = n
 }
 
 // DropResponse makes the next n requests to a route commit and then lose
@@ -151,6 +164,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	if s.take(s.throttle, r.Method+" "+r.URL.Path) || s.take(s.throttle, r.Method+" "+path) {
 		w.Header().Set("Retry-After", "0")
 		Problem(w, 429, "rate_limited", "the fake's agent write limit")
+		return
+	}
+	if s.take(s.refuse, r.Method+" "+path) {
+		Problem(w, 422, "validation_failed", "the fake turned this request down")
 		return
 	}
 	if s.take(s.drops, r.Method+" "+path) {

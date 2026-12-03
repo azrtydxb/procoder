@@ -17,7 +17,7 @@ const ConfigFile = ".procoder/config.toml"
 
 // gitOut runs git in root and returns its combined output.
 func gitOut(root string, args ...string) (string, error) {
-	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+	cmd := exec.Command("git", append([]string{"--literal-pathspecs", "-C", root}, args...)...)
 	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
 	out, err := cmd.CombinedOutput()
 	return string(out), err
@@ -176,6 +176,3 @@ func SetBacklogConfig(text string, kv map[string]string) string {
 	out := append(append(append([]string{}, lines[:at]...), add...), lines[at:]...)
 	return strings.Join(out, "\n") + "\n"
 }
-
-// execLook is exec.LookPath, named so a test can say what it looks for.
-func execLook(name string) (string, error) { return exec.LookPath(name) }

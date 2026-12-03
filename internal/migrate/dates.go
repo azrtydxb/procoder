@@ -28,7 +28,7 @@ type gitFacts struct {
 // caller says so instead of inventing a date.
 func gitHistory(root, rel string) gitFacts {
 	var f gitFacts
-	cmd := exec.Command("git", "-C", root, "log", "--follow", "--reverse", "-p", "-U0",
+	cmd := exec.Command("git", "--literal-pathspecs", "-C", root, "log", "--follow", "--reverse", "-p", "-U0",
 		"--format=@@%aI", "--", rel)
 	cmd.Env = append(cmd.Environ(), "GIT_OPTIONAL_LOCKS=0")
 	out, err := cmd.Output()
@@ -68,6 +68,9 @@ func (inv *Inventory) History(root string) {
 		}
 		it.Events = []Event{{At: created}}
 		if it.Kind == KSpec || it.Kind == KPlan || it.Kind == KADR {
+			if created.After(now().UTC()) {
+				inv.problem(it, "is dated %s, which is in the future — Orbit refuses a historical write after now", created.Format("2006-01-02"))
+			}
 			continue
 		}
 		if !inv.statusEvents(it, facts) {

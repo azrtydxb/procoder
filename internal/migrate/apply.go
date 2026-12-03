@@ -18,6 +18,7 @@ import (
 // when every item is complete.
 func (r *Runner) Apply() int {
 	out := r.Out
+	r.Inv.Against(r.Map)
 	if !r.Inv.Clean() {
 		out("nothing was sent — the files have problems the dry run lists (`procoder backlog migrate`):")
 		for _, p := range append(sortedCopy(r.Inv.Problems), sortedCopy(r.Inv.Uncarriable)...) {
@@ -29,6 +30,14 @@ func (r *Runner) Apply() int {
 		out(fmt.Sprintf("%s records a migration into %s project %s, not %s project %s — nothing was sent",
 			MapFile, r.Map.Orbit, r.Map.Project, r.Conn.URL, r.Conn.ProjectKey))
 		return 1
+	}
+	// An edit to a file whose Orbit object cannot be edited is refused here,
+	// before any write, never after the work.
+	for _, it := range r.changed() {
+		if !replayable(it.Kind) {
+			out("nothing was sent — " + refusedReplay(it).Error())
+			return 1
+		}
 	}
 	foreign, err := r.preflight()
 	if err != nil {
@@ -78,7 +87,7 @@ func (r *Runner) incomplete() int {
 // map nor carrying the marker of an item the map holds pending.
 func (r *Runner) preflight() (int, error) {
 	list, err := orbit.Pages(func(cur *string) ([]orbitclient.Issue, string, error) {
-		page, _, err := r.Conn.C.ListIssues(r.Ctx, orbitclient.ListIssuesParams{ProjectId: ptr(r.Conn.ProjectID), Cursor: cur})
+		page, _, err := rd(r.Ctx, r.sleep, r.Conn.C.ListIssues, orbitclient.ListIssuesParams{ProjectId: ptr(r.Conn.ProjectID), Cursor: cur})
 		if err != nil {
 			return nil, "", err
 		}

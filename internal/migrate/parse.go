@@ -60,6 +60,7 @@ var (
 	checkboxRe  = regexp.MustCompile(`^\s*- \[([ xX])\]\s*(.*?)\s*$`)
 	dateRe      = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 	statusDone  = regexp.MustCompile(`^(done|closed)\b\s*(\d{4}-\d{2}-\d{2})?\s*$`)
+	severityRe  = regexp.MustCompile(`^s[1-4]$`)
 	openDated   = regexp.MustCompile(`^open(?:\s+(\d{4}-\d{2}-\d{2}))?$`)
 	adrNumberRe = regexp.MustCompile(`^(\d{4})-`)
 	supersededR = regexp.MustCompile(`^superseded-by-(\d{4})$`)
@@ -156,7 +157,7 @@ func parseItem(inv *Inventory, kind, rel, stem string, raw []byte) *Item {
 			inv.lost(it, "Type: %s — only bug is carried (as the bug issue type)", t)
 		}
 		it.Severity = it.Headers["Severity"]
-		if it.Severity != "" && !regexp.MustCompile(`^s[1-4]$`).MatchString(it.Severity) {
+		if it.Severity != "" && !severityRe.MatchString(it.Severity) {
 			inv.lost(it, "Severity: %s is not s1..s4", it.Severity)
 		}
 		it.Blocked = it.Headers["Blocked-by"]
@@ -185,13 +186,21 @@ func contains(set []string, s string) bool {
 func split(inv *Inventory, it *Item, text string) (title string, headers map[string]string, carried []string, sections []Section) {
 	headers = map[string]string{}
 	lines := strings.Split(text, "\n")
+	// Spec and plan are carried whole, so nothing in them can be dropped;
+	// every other kind is built from its parts, and text outside them is lost.
+	whole := it.Kind == KSpec || it.Kind == KPlan
 	i := 0
+	var before []string
 	for ; i < len(lines); i++ {
 		if strings.HasPrefix(lines[i], "# ") {
 			title = strings.TrimSpace(lines[i][2:])
 			i++
 			break
 		}
+		before = append(before, lines[i])
+	}
+	if !whole && title != "" && strings.TrimSpace(textutil.StripComments(strings.Join(before, "\n"))) != "" {
+		inv.lost(it, "the text before the `# title` line (%q) has no place in Orbit and would be dropped", firstLine(strings.TrimSpace(strings.Join(before, "\n")), 60))
 	}
 	for ; i < len(lines); i++ {
 		l := lines[i]
@@ -214,8 +223,9 @@ func split(inv *Inventory, it *Item, text string) (title string, headers map[str
 	}
 	// Sections: "## Name" at the start of a line, outside a code fence.
 	var cur *Section
-	var body []string
+	var body, between []string
 	fence := false
+	seen := map[string]bool{}
 	flush := func() {
 		if cur != nil {
 			cur.Body = strings.TrimSpace(textutil.StripComments(strings.Join(body, "\n")))
@@ -230,13 +240,22 @@ func split(inv *Inventory, it *Item, text string) (title string, headers map[str
 		if !fence && strings.HasPrefix(l, "## ") {
 			flush()
 			cur, body = &Section{Name: strings.TrimSpace(l[3:])}, nil
+			if seen[cur.Name] && !whole {
+				inv.lost(it, "the section ## %s appears twice; Orbit has one place for it, so the second would be dropped", cur.Name)
+			}
+			seen[cur.Name] = true
 			continue
 		}
 		if cur != nil {
 			body = append(body, l)
+		} else {
+			between = append(between, l)
 		}
 	}
 	flush()
+	if t := strings.TrimSpace(textutil.StripComments(strings.Join(between, "\n"))); !whole && t != "" {
+		inv.lost(it, "the text between the header block and the first ## section (%q) has no place in Orbit and would be dropped — an unrecognised header line reads this way too", firstLine(t, 60))
+	}
 	return title, headers, carried, sections
 }
 

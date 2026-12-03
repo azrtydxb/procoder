@@ -209,9 +209,18 @@ func TimelineOf(it *Item) Timeline {
 	var tl Timeline
 	last := it.Events[0].At
 	tl.Create = last
+	// A derived step is a little after the one before it, but never after
+	// now: Orbit refuses a historical write in the future.
+	ceiling := now().UTC()
 	step := func(want time.Time) time.Time {
 		if !want.After(last) {
 			want = last.Add(gap)
+		}
+		if want.After(ceiling) {
+			want = ceiling
+			if want.Before(last) {
+				want = last
+			}
 		}
 		last = want
 		return want
@@ -248,6 +257,13 @@ func (inv *Inventory) limits() {
 		case KSprint:
 			if n := utf8.RuneCountInString(SprintGoal(it)); n > 2000 {
 				inv.lost(it, "the sprint goal is %d characters; Orbit's holds 2000", n)
+			}
+			if it.Done && len(it.Events) > 0 && !it.Closed.IsZero() {
+				start, end := sprintDates(it)
+				if end.Sub(start) > sprintDays*24*time.Hour {
+					inv.lost(it, "ran from %s to %s, which is more than 55 days — Orbit's 56-day sprint limit counts both dates, and the date the file records cannot be carried",
+						start.Format("2006-01-02"), end.Format("2006-01-02"))
+				}
 			}
 			if SprintName(it) != it.Title {
 				inv.Notes = append(inv.Notes, fmt.Sprintf("%s: the title is over 120 characters, so the name is cut and the goal starts with the full title", it.Path))

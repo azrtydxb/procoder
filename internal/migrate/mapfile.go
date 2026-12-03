@@ -4,8 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -39,12 +40,7 @@ type Entry struct {
 
 // Has reports whether the operation is recorded as done.
 func (e *Entry) Has(op string) bool {
-	for _, d := range e.Done {
-		if d == op {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(e.Done, op)
 }
 
 // Progress is how far a stepped operation got: "transitions:2" records two
@@ -119,12 +115,7 @@ func (m *Map) Entry(ref, createKey, sha string) *Entry {
 
 // Refs is every mapped ref, sorted.
 func (m *Map) Refs() []string {
-	out := make([]string, 0, len(m.Items))
-	for r := range m.Items {
-		out = append(out, r)
-	}
-	sort.Strings(out)
-	return out
+	return slices.Sorted(maps.Keys(m.Items))
 }
 
 // Resolve is the Orbit key (or, for items with none, the id) of a procoder

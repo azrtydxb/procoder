@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
 
@@ -27,12 +28,6 @@ func (r *Runner) changed() []*Item {
 // Orbit keeps immutable is refused, naming why.
 func (r *Runner) replay(it *Item) error {
 	e := r.Map.Items[it.Ref()]
-	if e.State != StateComplete {
-		// An unfinished item is finished by the normal run, from the file as
-		// it stands now; its recorded content is then the file's.
-		e.SourceSHA256 = it.SHA
-		return r.step("sha:" + it.Ref())
-	}
 	switch it.Kind {
 	case KStory, KTodo, KEpic:
 		if err := r.replayIssue(it, e); err != nil {
@@ -43,12 +38,25 @@ func (r *Runner) replay(it *Item) error {
 			return err
 		}
 	default:
-		return fmt.Errorf("%s changed after it was applied, and a %s cannot be edited in Orbit by a replay (%s) — "+
-			"revert the file to what was applied, or make the change in Orbit", it.Path, it.Kind, replayRefusal(it.Kind))
+		return refusedReplay(it)
 	}
 	e.SourceSHA256 = it.SHA
 	r.Out("replayed the change to " + it.Path)
 	return r.step("replay:" + it.Ref())
+}
+
+// replayable is the kinds an edit can be replayed for.
+func replayable(kind string) bool {
+	switch kind {
+	case KStory, KTodo, KEpic, KSpec, KPlan:
+		return true
+	}
+	return false
+}
+
+func refusedReplay(it *Item) error {
+	return fmt.Errorf("%s changed after it was applied, and a %s cannot be edited in Orbit by a replay (%s) — "+
+		"revert the file to what was applied, or make the change in Orbit", it.Path, it.Kind, replayRefusal(it.Kind))
 }
 
 func replayRefusal(kind string) string {
@@ -63,7 +71,7 @@ func replayRefusal(kind string) string {
 
 func (r *Runner) replayIssue(it *Item, e *Entry) error {
 	c := r.Conn.C
-	iss, resp, err := c.GetIssue(r.Ctx, orbitclient.GetIssueParams{IssueRef: *e.ID})
+	iss, resp, err := rd(r.Ctx, r.sleep, c.GetIssue, orbitclient.GetIssueParams{IssueRef: *e.ID})
 	if err != nil {
 		return r.fail(it, "replay", err)
 	}
@@ -78,7 +86,7 @@ func (r *Runner) replayIssue(it *Item, e *Entry) error {
 	} else if NormaliseMarkdown(stripMarker(md)) != NormaliseMarkdown(Description(it)) {
 		patch.DescriptionMarkdown, dirty = ptr(IssueDescription(it)), true
 	}
-	if want := Labels(it); !sameStrings(want, iss.Labels) {
+	if want := Labels(it); !slices.Equal(sorted(want), sorted(iss.Labels)) {
 		patch.Labels, dirty = want, true
 	}
 	if dirty {
@@ -104,31 +112,12 @@ func (r *Runner) replayIssue(it *Item, e *Entry) error {
 	return nil
 }
 
-func sameStrings(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	seen := map[string]int{}
-	for _, s := range a {
-		seen[s]++
-	}
-	for _, s := range b {
-		seen[s]--
-	}
-	for _, n := range seen {
-		if n != 0 {
-			return false
-		}
-	}
-	return true
-}
-
 // replayCriteria rewrites the checklist when the criteria's text or number
 // changed, keeping the IDs of the ones that did not, and otherwise corrects
 // only the states.
 func (r *Runner) replayCriteria(it *Item, e *Entry) error {
 	c := r.Conn.C
-	list, resp, err := c.GetAcceptanceCriteria(r.Ctx, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+	list, resp, err := rd(r.Ctx, r.sleep, c.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
 	if err != nil {
 		return r.fail(it, "replay", err)
 	}
@@ -153,7 +142,7 @@ func (r *Runner) replayCriteria(it *Item, e *Entry) error {
 				return r.fail(it, "replay", err)
 			}
 			// Each update moves the checklist version.
-			if _, resp, err = c.GetAcceptanceCriteria(r.Ctx, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID}); err != nil {
+			if _, resp, err = rd(r.Ctx, r.sleep, c.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID}); err != nil {
 				return r.fail(it, "replay", err)
 			}
 		}
@@ -183,7 +172,7 @@ func (r *Runner) replayCriteria(it *Item, e *Entry) error {
 func (r *Runner) replayEvidence(it *Item, e *Entry) error {
 	c := r.Conn.C
 	refs, err := orbit.Pages(func(cur *string) ([]orbitclient.EvidenceRef, string, error) {
-		page, _, err := c.ListEvidenceRefs(r.Ctx, orbitclient.ListEvidenceRefsParams{IssueRef: *e.ID, Cursor: cur})
+		page, _, err := rd(r.Ctx, r.sleep, c.ListEvidenceRefs, orbitclient.ListEvidenceRefsParams{IssueRef: *e.ID, Cursor: cur})
 		if err != nil {
 			return nil, "", err
 		}
@@ -231,7 +220,7 @@ func (r *Runner) transitionLive(it *Item, issueID string, done bool, idem string
 	if done {
 		want = "done"
 	}
-	page, _, err := r.Conn.C.ListIssueTransitions(r.Ctx, orbitclient.ListIssueTransitionsParams{IssueRef: issueID})
+	page, _, err := rd(r.Ctx, r.sleep, r.Conn.C.ListIssueTransitions, orbitclient.ListIssueTransitionsParams{IssueRef: issueID})
 	if err != nil {
 		return r.fail(it, "replay", err)
 	}
@@ -239,18 +228,11 @@ func (r *Runner) transitionLive(it *Item, issueID string, done bool, idem string
 		if t.ToStatusCategory != want {
 			continue
 		}
-		_, resp, err := r.Conn.C.GetIssue(r.Ctx, orbitclient.GetIssueParams{IssueRef: issueID})
+		_, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetIssue, orbitclient.GetIssueParams{IssueRef: issueID})
 		if err != nil {
 			return r.fail(it, "replay", err)
 		}
-		body := &orbitclient.TransitionRequest{Transition: t.Key}
-		if t.RequiresResolution {
-			res := "done"
-			if t.DefaultResolution != nil {
-				res = *t.DefaultResolution
-			}
-			body.Resolution = &res
-		}
+		body := transitionBody(&t, nil)
 		err = r.send(func() error {
 			_, _, err := r.Conn.C.TransitionIssue(r.Ctx,
 				orbitclient.TransitionIssueParams{IssueRef: issueID, IfMatch: resp.ETag, IdempotencyKey: idem}, body)
@@ -266,7 +248,7 @@ func (r *Runner) transitionLive(it *Item, issueID string, done bool, idem string
 
 // replayDocument rewrites a spec's or plan's body.
 func (r *Runner) replayDocument(it *Item, e *Entry) error {
-	d, resp, err := r.Conn.C.GetDocument(r.Ctx, orbitclient.GetDocumentParams{DocumentID: *e.ID})
+	d, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetDocument, orbitclient.GetDocumentParams{DocumentID: *e.ID})
 	if err != nil {
 		return r.fail(it, "replay", err)
 	}
@@ -284,3 +266,5 @@ func (r *Runner) replayDocument(it *Item, e *Entry) error {
 	}
 	return nil
 }
+
+func sorted(s []string) []string { return slices.Sorted(slices.Values(s)) }

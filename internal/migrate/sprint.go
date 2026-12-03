@@ -11,15 +11,15 @@ import (
 	"procoder/internal/orbit"
 )
 
-// sprintDays is the longest a sprint may span, start and end both
-// counted: Orbit refuses a sprint of 56 days or more.
+// sprintDays is how far after its start a sprint may end: Orbit's 56-day
+// limit counts both dates, so the end is at most start + 55 days.
 const sprintDays = 55
 
-// sprintDates is the start and end date a sprint is started with, and a
-// note for each value that was cut. A closed sprint ends on its close day;
-// an open one ends on the date the operator stated (Item.End), and has none
-// until it does.
-func sprintDates(it *Item) (start, end time.Time, notes []string) {
+// sprintDates is the start and end date a sprint is started with. A closed
+// sprint ends on its close day, an open one on the date the operator stated
+// (Item.End). Nothing is cut: a closed sprint Orbit cannot hold is a problem
+// the dry run reports (see limits).
+func sprintDates(it *Item) (start, end time.Time) {
 	start = it.Events[0].At.Truncate(24 * time.Hour)
 	if it.Done && !it.Closed.IsZero() {
 		end = it.Closed.Truncate(24 * time.Hour)
@@ -29,11 +29,7 @@ func sprintDates(it *Item) (start, end time.Time, notes []string) {
 	if end.Before(start) {
 		end = start
 	}
-	if it.Done && end.Sub(start) > sprintDays*24*time.Hour {
-		notes = append(notes, fmt.Sprintf("%s: the sprint ran longer than Orbit's 56 days, so its end date is cut to day %d; the close time stays true", it.Path, sprintDays+1))
-		end = start.AddDate(0, 0, sprintDays)
-	}
-	return start, end, notes
+	return start, end
 }
 
 // SprintEnds applies the operator's --sprint-ends values (sprint id to
@@ -60,7 +56,7 @@ func (inv *Inventory) SprintEnds(ends map[string]string) {
 		case d.Before(start):
 			inv.problem(it, "--sprint-ends %s=%s is before the sprint's start, %s", it.ID, raw, start.Format("2006-01-02"))
 		case d.Sub(start) > sprintDays*24*time.Hour:
-			inv.problem(it, "--sprint-ends %s=%s is more than 56 days after the sprint's start, %s — Orbit's limit; it is refused, never cut", it.ID, raw, start.Format("2006-01-02"))
+			inv.problem(it, "--sprint-ends %s=%s is more than 55 days after the sprint's start, %s — Orbit's 56-day limit counts both dates; it is refused, never cut", it.ID, raw, start.Format("2006-01-02"))
 		default:
 			it.End = d.UTC()
 		}
@@ -95,7 +91,7 @@ func (r *Runner) sprintCreate(it *Item) error {
 		},
 		func() (string, string, bool, error) {
 			list, err := orbit.Pages(func(cur *string) ([]orbitclient.Sprint, string, error) {
-				page, _, err := c.C.ListSprints(r.Ctx, orbitclient.ListSprintsParams{BoardId: ptr(c.BoardID), Cursor: cur})
+				page, _, err := rd(r.Ctx, r.sleep, c.C.ListSprints, orbitclient.ListSprintsParams{BoardId: ptr(c.BoardID), Cursor: cur})
 				if err != nil {
 					return nil, "", err
 				}
@@ -115,7 +111,7 @@ func (r *Runner) sprintCreate(it *Item) error {
 
 func (r *Runner) members(sprintID string) ([]orbitclient.SprintMember, error) {
 	return orbit.Pages(func(cur *string) ([]orbitclient.SprintMember, string, error) {
-		page, _, err := r.Conn.C.ListSprintIssues(r.Ctx, orbitclient.ListSprintIssuesParams{SprintID: sprintID, Cursor: cur})
+		page, _, err := rd(r.Ctx, r.sleep, r.Conn.C.ListSprintIssues, orbitclient.ListSprintIssuesParams{SprintID: sprintID, Cursor: cur})
 		if err != nil {
 			return nil, "", err
 		}
@@ -151,13 +147,13 @@ func (r *Runner) sprintScope(it *Item, e *Entry) error {
 	}
 	for i := 0; i < len(add); i += 200 {
 		chunk := add[i:min(i+200, len(add))]
-		_, resp, err := r.Conn.C.GetSprint(r.Ctx, orbitclient.GetSprintParams{SprintID: *e.ID})
+		_, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetSprint, orbitclient.GetSprintParams{SprintID: *e.ID})
 		if err != nil {
 			return r.fail(it, "scope", err)
 		}
 		err = r.send(func() error {
 			_, _, err := r.Conn.C.ChangeSprintScope(r.Ctx,
-				orbitclient.ChangeSprintScopeParams{SprintID: *e.ID, IfMatch: resp.ETag, IdempotencyKey: r.key(e, "scope", fmt.Sprint(i))},
+				orbitclient.ChangeSprintScopeParams{SprintID: *e.ID, IfMatch: resp.ETag, IdempotencyKey: r.key(e, "scope", orbit.Key(chunk...))},
 				&orbitclient.SprintScopeChange{Add: chunk})
 			return err
 		})
@@ -172,12 +168,12 @@ func (r *Runner) sprintStart(it *Item, e *Entry) error {
 	if e.Has("start") {
 		return nil
 	}
-	sp, resp, err := r.Conn.C.GetSprint(r.Ctx, orbitclient.GetSprintParams{SprintID: *e.ID})
+	sp, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetSprint, orbitclient.GetSprintParams{SprintID: *e.ID})
 	if err != nil {
 		return r.fail(it, "start", err)
 	}
 	if sp.State == "future" {
-		start, end, _ := sprintDates(it)
+		start, end := sprintDates(it)
 		at := rfc(it.Events[0].At.Add(gap))
 		err = r.send(func() error {
 			_, _, err := r.Conn.C.StartSprint(r.Ctx,
@@ -198,7 +194,7 @@ func (r *Runner) sprintClose(it *Item, e *Entry) error {
 	if e.Has("close") || !it.Done {
 		return nil
 	}
-	sp, resp, err := r.Conn.C.GetSprint(r.Ctx, orbitclient.GetSprintParams{SprintID: *e.ID})
+	sp, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetSprint, orbitclient.GetSprintParams{SprintID: *e.ID})
 	if err != nil {
 		return r.fail(it, "close", err)
 	}
@@ -240,4 +236,25 @@ func (r *Runner) sprintUp(it *Item) error {
 		return err
 	}
 	return r.sprintStart(it, e)
+}
+
+// Against checks the inventory against what an earlier run already did.
+// Orbit refuses a scope change on a closed sprint, so a story committed to a
+// sprint that was migrated and closed, and that the run never scoped into it,
+// can never be added: it is a problem naming both.
+func (inv *Inventory) Against(m *Map) {
+	for _, sp := range inv.Items {
+		if sp.Kind != KSprint {
+			continue
+		}
+		e := m.Items[sp.Ref()]
+		if e == nil || !e.Has("scope") || !e.Has("start") || !sp.Done {
+			continue
+		}
+		for _, ref := range append(append([]string{}, sp.Committed...), sp.CarriedOut...) {
+			if m.Items[ref] == nil {
+				inv.problem(inv.Find(ref), "is committed to %s, which was already migrated and closed — Orbit refuses a scope change on a closed sprint, so it cannot be added; commit it to another sprint or leave it in the backlog", sp.Ref())
+			}
+		}
+	}
 }

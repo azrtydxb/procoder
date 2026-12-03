@@ -65,6 +65,9 @@ type Issue struct {
 	Labels                                                                  []string
 	Version                                                                 int64
 	Status, Resolution, CreatedAt                                           string
+	// OffBoard is an issue the sprint board does not include: scoping it
+	// into a sprint is refused (409 not_on_board).
+	OffBoard bool
 	// Live is true once the issue has history that was not written
 	// historically (ADR 0087): from then on a historical write is refused.
 	Live bool
@@ -633,6 +636,7 @@ func (b *Backlog) createMilestone(w http.ResponseWriter, r *http.Request) {
 	in["id"] = b.next("ms")
 	in["state"] = "open"
 	in["version"] = 1
+	in["issueCount"] = 0
 	in["outcome"], _ = in["outcome"].(string)
 	b.Milestones = append(b.Milestones, in)
 	Reply(w, 201, in)
@@ -895,6 +899,7 @@ func (b *Backlog) sprintStep(step string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Add, Remove           []string
+			Move                  bool
 			ExpectedUnfinished    []string
 			Destination           map[string]any
 			StartDate, EndDate    string
@@ -959,6 +964,17 @@ func (b *Backlog) sprintStep(step string) http.HandlerFunc {
 			for _, id := range in.Add {
 				if b.Find(id) == nil {
 					Problem(w, 404, "not_found", "no issue "+id)
+					return
+				}
+			}
+			for _, id := range in.Add {
+				it := b.Find(id)
+				if it.OffBoard {
+					Problem(w, 409, "not_on_board", "the issue is not on the sprint's board")
+					return
+				}
+				if other := b.findSprint(it.SprintID); other != nil && other.ID != sp.ID && other.State != "closed" && !in.Move {
+					Problem(w, 409, "issue_in_other_sprint", "the issue is in another open sprint")
 					return
 				}
 			}
@@ -1086,6 +1102,7 @@ func (b *Backlog) milestoneIssues(w http.ResponseWriter, r *http.Request) {
 	}
 	ids, _ := m["issues"].([]string)
 	m["issues"] = append(ids, in.Add...)
+	m["issueCount"] = len(m["issues"].([]string))
 	m["version"] = milestoneVersion(m) + 1
 	Reply(w, 200, m)
 }

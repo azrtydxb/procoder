@@ -49,7 +49,6 @@ func Target(it *Item) string {
 			what += ", 1 evidence note"
 		}
 	case KSprint:
-		what = "sprint"
 		if it.Done {
 			what = "closed sprint"
 		} else {

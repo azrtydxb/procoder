@@ -51,7 +51,7 @@ func (r *Runner) docCreate(it *Item) error {
 		},
 		func() (string, string, bool, error) {
 			list, err := orbit.Pages(func(cur *string) ([]orbitclient.DocumentSummary, string, error) {
-				page, _, err := c.C.ListDocuments(r.Ctx, orbitclient.ListDocumentsParams{ProjectId: c.ProjectID, Kind: ptr(kind), Cursor: cur})
+				page, _, err := rd(r.Ctx, r.sleep, c.C.ListDocuments, orbitclient.ListDocumentsParams{ProjectId: c.ProjectID, Kind: ptr(kind), Cursor: cur})
 				if err != nil {
 					return nil, "", err
 				}
@@ -61,7 +61,7 @@ func (r *Runner) docCreate(it *Item) error {
 				return "", "", false, err
 			}
 			for _, s := range list {
-				d, _, err := c.C.GetDocument(r.Ctx, orbitclient.GetDocumentParams{DocumentID: s.Id})
+				d, _, err := rd(r.Ctx, r.sleep, c.C.GetDocument, orbitclient.GetDocumentParams{DocumentID: s.Id})
 				if err != nil {
 					return "", "", false, err
 				}

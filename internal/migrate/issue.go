@@ -46,7 +46,7 @@ func (r *Runner) issueCreate(it *Item) error {
 			if !ok {
 				return "", "", false, nil
 			}
-			iss, _, err := c.C.GetIssue(r.Ctx, orbitclient.GetIssueParams{IssueRef: id})
+			iss, _, err := rd(r.Ctx, r.sleep, c.C.GetIssue, orbitclient.GetIssueParams{IssueRef: id})
 			if err != nil {
 				return "", "", false, err
 			}
@@ -61,7 +61,7 @@ func (r *Runner) issueCriteria(it *Item, e *Entry) error {
 	}
 	if len(it.Criteria) > 0 {
 		id := *e.ID
-		list, resp, err := r.Conn.C.GetAcceptanceCriteria(r.Ctx, orbitclient.GetAcceptanceCriteriaParams{IssueRef: id})
+		list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: id})
 		if err != nil {
 			return r.fail(it, "criteria", err)
 		}
@@ -108,7 +108,7 @@ func (r *Runner) issueStates(it *Item, e *Entry) error {
 	tl := TimelineOf(it)
 	for i := e.Progress("states"); i < len(it.Criteria); i++ {
 		if it.Criteria[i].Checked {
-			list, resp, err := r.Conn.C.GetAcceptanceCriteria(r.Ctx, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+			list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
 			if err != nil {
 				return r.fail(it, "states", err)
 			}
@@ -165,14 +165,14 @@ func (r *Runner) transitionTo(it *Item, issueID string, done bool, at time.Time,
 		want = "done"
 	}
 	for hop := range 3 {
-		iss, resp, err := r.Conn.C.GetIssue(r.Ctx, orbitclient.GetIssueParams{IssueRef: issueID})
+		iss, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetIssue, orbitclient.GetIssueParams{IssueRef: issueID})
 		if err != nil {
 			return r.fail(it, "transitions", err)
 		}
 		if iss.StatusCategory == want {
 			return nil
 		}
-		page, _, err := r.Conn.C.ListIssueTransitions(r.Ctx, orbitclient.ListIssueTransitionsParams{IssueRef: issueID})
+		page, _, err := rd(r.Ctx, r.sleep, r.Conn.C.ListIssueTransitions, orbitclient.ListIssueTransitionsParams{IssueRef: issueID})
 		if err != nil {
 			return r.fail(it, "transitions", err)
 		}
@@ -194,17 +194,11 @@ func (r *Runner) transitionTo(it *Item, issueID string, done bool, at time.Time,
 		if pick == nil {
 			return fmt.Errorf("%s (transitions): the workflow offers no transition from %q toward %s", it.Ref(), iss.Status, want)
 		}
-		body := &orbitclient.TransitionRequest{Transition: pick.Key, OccurredAt: ptr(rfc(at.Add(time.Duration(hop) * time.Second)))}
-		if pick.RequiresResolution {
-			res := "done"
-			if pick.DefaultResolution != nil {
-				res = *pick.DefaultResolution
-			}
-			body.Resolution = &res
-		}
+		at := at.Add(time.Duration(hop) * time.Second)
+		body := transitionBody(pick, &at)
 		err = r.send(func() error {
 			_, _, err := r.Conn.C.TransitionIssue(r.Ctx,
-				orbitclient.TransitionIssueParams{IssueRef: issueID, IfMatch: resp.ETag, IdempotencyKey: orbit.Key(idem, fmt.Sprint(hop))}, body)
+				orbitclient.TransitionIssueParams{IssueRef: issueID, IfMatch: resp.ETag, IdempotencyKey: orbit.Key(idem, pick.Key)}, body)
 			return err
 		})
 		if err != nil {
@@ -222,7 +216,7 @@ func (r *Runner) issueEvidence(it *Item, e *Entry) error {
 	if it.Evidence != "" {
 		src := EvidenceSource(it.Evidence)
 		have, err := orbit.Pages(func(cur *string) ([]orbitclient.EvidenceRef, string, error) {
-			page, _, err := r.Conn.C.ListEvidenceRefs(r.Ctx, orbitclient.ListEvidenceRefsParams{IssueRef: *e.ID, Cursor: cur})
+			page, _, err := rd(r.Ctx, r.sleep, r.Conn.C.ListEvidenceRefs, orbitclient.ListEvidenceRefsParams{IssueRef: *e.ID, Cursor: cur})
 			if err != nil {
 				return nil, "", err
 			}
@@ -273,4 +267,22 @@ func (r *Runner) settle(it *Item) error {
 		return r.issueEvidence(it, e)
 	}
 	return nil
+}
+
+// transitionBody is the request that takes a transition: its key, the
+// resolution it requires (its default, else "done"), and — for a historical
+// write — when it happened. A live edit passes no time.
+func transitionBody(pick *orbitclient.Transition, at *time.Time) *orbitclient.TransitionRequest {
+	body := &orbitclient.TransitionRequest{Transition: pick.Key}
+	if at != nil {
+		body.OccurredAt = ptr(rfc(*at))
+	}
+	if pick.RequiresResolution {
+		res := "done"
+		if pick.DefaultResolution != nil {
+			res = *pick.DefaultResolution
+		}
+		body.Resolution = &res
+	}
+	return body
 }

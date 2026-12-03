@@ -3,6 +3,7 @@ package migrate
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -183,7 +184,7 @@ func TestMigrateCleanupGitRmFailsPartway(t *testing.T) {
 
 func gitPath(t *testing.T) string {
 	t.Helper()
-	p, err := execLook("git")
+	p, err := exec.LookPath("git")
 	if err != nil {
 		t.Skip("git is not on PATH")
 	}
