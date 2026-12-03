@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 
 	"procoder/internal/config"
@@ -123,6 +124,9 @@ func dirPaths() []string {
 	return p
 }
 
+// backlogHeader is the [backlog] table header, with or without a comment.
+var backlogHeader = regexp.MustCompile(`^\[backlog\]\s*(#.*)?$`)
+
 // SetBacklogConfig sets keys in the [backlog] section of a config file,
 // replacing a key that is there and adding the section when it is not.
 func SetBacklogConfig(text string, kv map[string]string) string {
@@ -134,7 +138,7 @@ func SetBacklogConfig(text string, kv map[string]string) string {
 	start, end := -1, len(lines)
 	for i, l := range lines {
 		t := strings.TrimSpace(l)
-		if t == "[backlog]" {
+		if backlogHeader.MatchString(t) {
 			start = i
 			continue
 		}
@@ -150,7 +154,9 @@ func SetBacklogConfig(text string, kv map[string]string) string {
 		}
 		lines = append(lines, "[backlog]")
 		for _, k := range order {
-			lines = append(lines, line(k))
+			if kv[k] != "" {
+				lines = append(lines, line(k))
+			}
 		}
 		return strings.Join(lines, "\n") + "\n"
 	}
@@ -164,7 +170,7 @@ func SetBacklogConfig(text string, kv map[string]string) string {
 	}
 	var add []string
 	for _, k := range order {
-		if !seen[k] {
+		if !seen[k] && kv[k] != "" {
 			add = append(add, line(k))
 		}
 	}

@@ -24,5 +24,6 @@ require github.com/azrtydxb/kuvryn-orbit-go v0.3.0
 // third_party/ because v0.3.0 has no historical checklist or evidence
 // fields. Revisit when the Orbit PRs for #509, #510 and #511 merge and a
 // client tag is published: delete third_party/, drop this replace, and
-// require that tag.
+// require that tag. While it stands, `go install procoder@<version>` does
+// not work: go refuses a module whose go.mod has a replace directive.
 replace github.com/azrtydxb/kuvryn-orbit-go => ./third_party/kuvryn-orbit-go

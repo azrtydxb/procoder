@@ -265,9 +265,10 @@ const usage = `usage: procoder <command> [args]
                        until the controller is satisfied (todo itself stays
                        the standalone list for non-spec work); migrate
                        [--apply | --verify | --cleanup] [--org O --project P
-                       --board B] moves the file backlog into Kuvryn Orbit:
-                       a dry run, then the replay with its history, then the
-                       proof, then the staged removal of the files
+                       --board B] [--sprint-ends ID=YYYY-MM-DD] moves the
+                       file backlog into Kuvryn Orbit: a dry run, then the
+                       replay with its history, then the proof, then the
+                       staged removal of the files
   adr <sub>            architecture decision records under .procoder/adr/:
                        new <title> | list | check — durable decisions with
                        their date and context; check refuses hollow records,

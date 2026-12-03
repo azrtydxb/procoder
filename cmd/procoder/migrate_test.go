@@ -225,3 +225,78 @@ func TestMigrateDryRunWantsSprintEnds(t *testing.T) {
 		t.Fatalf("writes: %v", w)
 	}
 }
+
+// proved by: a dry run that exits 0 over a project it would refuse to apply to.
+func TestMigrateDryRunExitsOneOnForeignIssues(t *testing.T) {
+	srv := orbittest.New(t)
+	b := srv.WithBacklog()
+	b.AddIssue("story", "somebody else's", "")
+	dir := fileRepo(t)
+	code, out := runOrbit(t, dir, migrateEnv(srv), append([]string{"backlog", "migrate"}, migrateTarget...)...)
+	if code != 1 || !strings.Contains(out, "did not create") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if w := nonGets(srv); len(w) != 0 {
+		t.Fatalf("writes: %v", w)
+	}
+}
+
+// proved by: leaving a migrate flag out of the usage text.
+func TestMigrateUsageNamesEveryFlag(t *testing.T) {
+	for _, f := range migrateFlags {
+		if !strings.Contains(usage, f) {
+			t.Errorf("usage does not mention %s", f)
+		}
+	}
+}
+
+// proved by: resolving only what the first version did — each command that
+// takes an old ID resolves it, a spec or plan name resolves to its document,
+// and a name shared by a story and a todo is refused naming both.
+func TestOldIDsResolveWhereCommandsTakeThem(t *testing.T) {
+	srv := orbittest.New(t)
+	b := srv.WithBacklog()
+	story := b.AddIssue("story", "the story", "", "an open criterion")
+	todo := b.AddIssue("task", "the todo", "")
+	epic := b.AddIssue("epic", "the epic", "")
+	doc := b.AddDocument("spec", "my-spec", "# my-spec\n\nStatus: draft\n", nil)
+	dir := orbitRepo(t, srv)
+	entry := func(key, id string) string {
+		return `{"key":"` + key + `","id":"` + id + `","idempotencyKey":"k","sourceSha256":"s","state":"complete","done":[]}`
+	}
+	mapJSON := `{"schema":1,"orbit":"` + srv.URL + `","project":"PROC","items":{
+	  "story/shared":` + entry(story.Key, story.ID) + `,
+	  "todo/shared":` + entry(todo.Key, todo.ID) + `,
+	  "story/only-story":` + entry(story.Key, story.ID) + `,
+	  "todo/only-todo":` + entry(todo.Key, todo.ID) + `,
+	  "epic/the-epic":` + entry(epic.Key, epic.ID) + `,
+	  "spec/my-spec":{"key":null,"id":"` + doc.ID + `","idempotencyKey":"k","sourceSha256":"s","state":"complete","done":[]}}}`
+	if err := os.WriteFile(filepath.Join(dir, ".procoder/orbit-map.json"), []byte(mapJSON), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	env := migrateEnv(srv)
+	for name, c := range map[string]struct {
+		args []string
+		want string
+	}{
+		"todo show":         {[]string{"todo", "show", "only-todo"}, "only-todo is " + todo.Key + " in Orbit"},
+		"todo close":        {[]string{"todo", "close", "only-todo"}, "only-todo is " + todo.Key + " in Orbit"},
+		"close epic":        {[]string{"backlog", "close", "epic", "the-epic"}, "the-epic is " + epic.Key + " in Orbit"},
+		"close story":       {[]string{"backlog", "close", "story", "only-story"}, "only-story is " + story.Key + " in Orbit"},
+		"criterion":         {[]string{"backlog", "criterion", "only-story"}, "only-story is " + story.Key + " in Orbit"},
+		"sprint pull":       {[]string{"sprint", "pull", "only-story"}, "only-story is " + story.Key + " in Orbit"},
+		"sprint carry":      {[]string{"sprint", "carry", "only-story", "why"}, "only-story is " + story.Key + " in Orbit"},
+		"spec check":        {[]string{"spec", "check", "my-spec"}, "my-spec is " + doc.ID + " in Orbit"},
+		"an ambiguous name": {[]string{"backlog", "criterion", "shared"}, "shared is ambiguous"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			code, out := runOrbit(t, dir, env, c.args...)
+			if !strings.Contains(out, c.want) {
+				t.Fatalf("exit %d, want %q:\n%s", code, c.want, out)
+			}
+			if name == "an ambiguous name" && (code != 2 || !strings.Contains(out, "story/shared") || !strings.Contains(out, "todo/shared")) {
+				t.Fatalf("exit %d:\n%s", code, out)
+			}
+		})
+	}
+}

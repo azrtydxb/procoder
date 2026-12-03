@@ -87,9 +87,11 @@ removes the files so there is only one source of truth.
   companion keys in `.procoder/config.toml`, leaves all of it staged and
   uncommitted, and prints the commit command.
 - [S-7] `.procoder/orbit-map.json` stays committed after cleanup. In Orbit
-  mode, any command given an old procoder ID (story, epic, sprint, todo,
-  ADR number, spec or plan name) resolves it through the map and names the
-  Orbit key.
+  mode, any command given an old procoder ID where it takes one (a story,
+  todo or epic file name, or a spec or plan name) resolves it through the
+  map and names the Orbit key; a name that is both a story and a todo is
+  refused, naming both. No command takes an ADR number or a sprint ID, so
+  those stay in the map file for reference.
 - [S-8] Evidence on done stories and todos is carried as Orbit evidence
   refs of kind `note` holding the Evidence section's text, with a
   `Fingerprint:` line kept as written, one per item. A procoder Evidence
@@ -233,7 +235,8 @@ Orbit owns everything after cleanup. procoder keeps only
   dry run refuses each open sprint, as a problem naming it, until the
   operator passes `--sprint-ends <sprint-id>=YYYY-MM-DD`, once per open
   sprint. The date must parse, must not be before the sprint's start, and
-  must be at most 56 days after it (Orbit's limit: refused, never cut); an
+  must be at most 55 days after it (Orbit's 56-day limit counts both dates:
+  refused, never cut); an
   id that names no open sprint is an error.
 - A file with no `Created:` header and no git history (untracked): the dry
   run lists it, since it has no date to carry.

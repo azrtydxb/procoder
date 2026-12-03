@@ -239,7 +239,14 @@ apply:
 - an open sprint with no stated end date (see below);
 - a field Orbit cannot carry. `--apply` refuses while one stands, so nothing
   is quietly dropped. Examples: a header with no place in Orbit, an Evidence
-  section over 8192 bytes, a title over 500 characters.
+  section over 8192 bytes, a sprint goal over 2000 characters, a closed
+  sprint that ran longer than 55 days. (A title over 500 characters is
+  carried: the summary is cut, the description starts with the full title,
+  and the preview notes it.)
+- a target project that already holds issues this migration did not create,
+  which `--apply` refuses before its first write;
+- a story committed to a sprint that an earlier run already closed in Orbit,
+  which can no longer be scoped.
 
 Until Orbit #510 (historical documents and imported decision records) and
 Orbit #511 (an optional milestone target date) are in the Orbit you use, the
@@ -255,8 +262,9 @@ visible in Orbit.
 procoder sprints carry none, so none is invented. For each open sprint pass
 `--sprint-ends <sprint-id>=YYYY-MM-DD` (repeatable, to the preview and to
 `--apply`). The date must parse, must not be before the sprint's start and
-must be at most 56 days after it; Orbit's limit is refused, never cut. An id
-that names no open sprint is an error.
+must be at most 55 days after it: Orbit's 56-day sprint limit counts both
+dates, and a date past it is refused, never cut. An id that names no open
+sprint is an error.
 
 If Orbit cannot be reached, or the token is not set, the preview still reads
 and maps the files and prints `Orbit: not checked`.
@@ -319,9 +327,15 @@ removed is recoverable from `HEAD`.
 
 ### Afterwards
 
-In Orbit mode any command given an old procoder ID (a story or todo file name,
-an epic, a sprint) resolves it through `orbit-map.json` and says which Orbit
-key it acted on. The ask ledger, lessons, debt markers and `.procoder/state/`
+In Orbit mode a command given an old procoder ID resolves it through
+`orbit-map.json` and says what it acted on. What resolves, exactly: a story,
+todo or epic file name where a command takes a key (`backlog close story|epic`,
+`todo close|show`, `backlog criterion`, `sprint pull|carry`) becomes its Orbit
+key; a spec or plan name given to `spec check`, `plan check` or `backlog seed`
+becomes its document. A name that is both a story and a todo is refused,
+naming both, until you pass the key. No command takes an ADR number or a
+sprint ID; those are in the map file (`adr/0002`, `sprint/<file>`) for anyone
+who needs the key. The ask ledger, lessons, debt markers and `.procoder/state/`
 stay files.
 
 ## Not available yet

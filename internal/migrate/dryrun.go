@@ -77,8 +77,9 @@ func closedWord(it *Item) string {
 
 // DryRun prints what --apply would create and what it cannot carry. It
 // reads files only. target is the Orbit line, "" when none. It returns the
-// exit code: 0 when clean, 1 on any problem or uncarriable field.
-func DryRun(inv *Inventory, target string, out func(string)) int {
+// exit code: 0 when clean, 1 on any problem, uncarriable field, or a target
+// that would stop an apply (targetBad).
+func DryRun(inv *Inventory, target string, targetBad bool, out func(string)) int {
 	counts := map[string]int{}
 	bugs := 0
 	for _, it := range inv.Items {
@@ -124,7 +125,7 @@ func DryRun(inv *Inventory, target string, out func(string)) int {
 		out("")
 		out(target)
 	}
-	if !inv.Clean() {
+	if !inv.Clean() || targetBad {
 		return 1
 	}
 	return 0

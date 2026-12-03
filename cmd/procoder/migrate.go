@@ -98,28 +98,35 @@ func (s session) migrateCmd(args []string) int {
 }
 
 // migrateDryRun prints what --apply would do, and reads the target when it
-// can. It sends no write request.
+// can. It sends no write request, and exits 1 on anything that would stop an
+// apply, a project holding issues that are not the migration's included.
 func (s session) migrateDryRun(root string, cfg config.Config, sprintEnds map[string]string) int {
 	inv := migrate.Read(root)
 	inv.SprintEnds(sprintEnds)
-	return migrate.DryRun(inv, s.migrateTarget(root, cfg), s.out)
+	if m, err := migrate.LoadMap(root); err == nil {
+		inv.Against(m)
+	}
+	line, bad := s.migrateTarget(root, cfg)
+	return migrate.DryRun(inv, line, bad, s.out)
 }
 
-func (s session) migrateTarget(root string, cfg config.Config) string {
+// migrateTarget is the Orbit line of the dry run and whether it is a reason
+// an apply would refuse.
+func (s session) migrateTarget(root string, cfg config.Config) (string, bool) {
 	if cfg.OrbitOrg == "" || cfg.OrbitProject == "" || cfg.OrbitBoard == "" {
-		return "Orbit: not checked (pass --org, --project and --board to check the target)"
+		return "Orbit: not checked (pass --org, --project and --board to check the target)", false
 	}
 	conn, err := orbit.Open(context.Background(), cfg, s.env.Read, version, s.out)
 	if err != nil {
-		return "Orbit: not checked (" + orbit.Redact(err.Error()) + ")"
+		return "Orbit: not checked (" + orbit.Redact(err.Error()) + ")", false
 	}
 	foreign, err := migrate.Foreign(context.Background(), conn, root)
 	if err != nil {
-		return orbit.Describe(err)
+		return orbit.Describe(err), false
 	}
 	if foreign > 0 {
 		return "Orbit: " + conn.URL + " project " + conn.ProjectKey + " holds " + strconv.Itoa(foreign) +
-			" issue(s) this migration did not create — --apply refuses until the project is empty or its own"
+			" issue(s) this migration did not create — --apply refuses until the project is empty or its own", true
 	}
-	return "Orbit: " + conn.URL + " project " + conn.ProjectKey + " reachable; no issue there that this migration did not create"
+	return "Orbit: " + conn.URL + " project " + conn.ProjectKey + " reachable; no issue there that this migration did not create", false
 }

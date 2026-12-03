@@ -195,7 +195,7 @@ func TestMigrateWaitsForOrbit510(t *testing.T) {
 	documentHistory = false
 	inv := Read(r.root)
 	var said []string
-	DryRun(inv, "", func(l string) { said = append(said, l) })
+	DryRun(inv, "", false, func(l string) { said = append(said, l) })
 	if !strings.Contains(strings.Join(said, "\n"), "Orbit #510") {
 		t.Fatalf("the dry run does not name #510: %v", said)
 	}

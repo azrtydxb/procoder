@@ -191,6 +191,19 @@ func gitPath(t *testing.T) string {
 	return p
 }
 
+// proved by: appending a second [backlog] table when the header carries a
+// comment, or writing orbit_board = "" when no board is set.
+func TestSetBacklogConfigCommentAndMissingBoard(t *testing.T) {
+	kv := map[string]string{"backend": "orbit", "orbit_url": "https://o.example", "orbit_org": "o", "orbit_project": "P"}
+	got := SetBacklogConfig("[backlog] # where the backlog lives\nbackend = \"files\"\n", kv)
+	if strings.Count(got, "[backlog]") != 1 || strings.Contains(got, "orbit_board") || !strings.Contains(got, `backend = "orbit"`) {
+		t.Fatalf("got:\n%s", got)
+	}
+	if got := SetBacklogConfig("", kv); strings.Contains(got, "orbit_board") {
+		t.Fatalf("an empty board was written:\n%s", got)
+	}
+}
+
 func TestSetBacklogConfig(t *testing.T) {
 	kv := map[string]string{"backend": "orbit", "orbit_url": "https://o.example", "orbit_org": "o", "orbit_project": "P", "orbit_board": "b"}
 	for name, c := range map[string]struct{ in, want string }{
