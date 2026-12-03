@@ -681,3 +681,20 @@ itself on every run (filed Orbit #508).
   backlog, and build against Orbit's `pkg/orbitclient` through a temporary
   `replace`. Swap to the tag before the PR merges. (recommended)
 - wait: do nothing until #508 is fixed and the first tag exists.
+
+## Orbit close: where do criterion results and evidence come from?
+
+In file mode the agent checks boxes and writes `## Evidence` in the story
+file, and close judges that. In Orbit mode the spec ([S-7]) says close needs
+"every required criterion met" and evidence, but not how the agent records
+either. Orbit criteria carry `open | met | not_applicable`, settable by an
+agent with `edit`.
+
+- a close note: the agent writes a local draft shaped like a file-mode
+  story (checked criteria + `## Evidence`) and runs
+  `procoder backlog close story PROC-12 --note <file>`. procoder matches
+  checked boxes to Orbit criteria by text, PATCHes each to `met`, runs the
+  rigor and submits. One command, nothing new to learn, nothing stored.
+  (recommended)
+- separate steps: a new `procoder backlog criterion PROC-12 <n> met`
+  marks criteria in Orbit, and close takes only `--evidence <file>`.

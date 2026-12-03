@@ -1,4 +1,4 @@
-# `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open` exits 1, lists it, and sends no claim — fails if a claim request is seen.
+# `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open`, or with one `met` criterion that has no linked evidence ref, exits 1, names the criterion, and sends no claim — fails if a claim request is seen.
 
 Status: open
 Created: 2026-12-03
@@ -14,7 +14,7 @@ Sprint: -
 <!-- Each criterion is testable. Check a box ONLY when it is verifiably
      true — the closer will ask for the evidence. -->
 
-- [ ] `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open` exits 1, lists it, and sends no claim — fails if a claim request is seen.
+- [ ] `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open`, or with one `met` criterion that has no linked evidence ref, exits 1, names the criterion, and sends no claim — fails if a claim request is seen.
 
 ## Evidence
 

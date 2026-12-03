@@ -65,17 +65,33 @@ the gate, the suite) while the backlog lives in Orbit.
   issue-type keys `epic`, `story`, `bug` and `task`, resolved to their IDs
   once per command through `listIssueTypes`. A project missing one of
   those types is a refusal that names it.
-- [S-7] Story and todo close in Orbit mode: procoder runs its existing
-  rigor (description, every required criterion met, evidence, clean gate,
-  suite green under `[test] policy = "block"`). When all pass, it claims the
+- [S-14] **Decided 2026-12-03:** evidence is linked to each criterion,
+  not written as one note. `procoder backlog criterion <KEY>` lists the
+  issue's criteria with their position, state and linked evidence.
+  `procoder backlog criterion <KEY> <n> met|not_applicable|open` sets
+  criterion `n`'s state (PATCH with the checklist's `If-Match`). With
+  `--commit <sha>`, `--url <https url>` or `--note <text>` (repeatable),
+  it first records each as an Orbit evidence ref carrying that
+  criterion's ID: a commit as kind `commit`, with the URL built from the
+  repository's https remote; a URL as kind `url`; a note as kind `note`.
+  `met` refuses unless the criterion ends up with at least one linked
+  evidence ref. A note longer than Orbit's 200-character `source` is
+  refused, naming Orbit #514, until a note can carry a body.
+- [S-7] Story and todo close in Orbit mode take no evidence file. procoder
+  reads the issue, its checklist and its evidence refs, and runs its
+  existing rigor (`backlog.CloseStoryWith`): a description, every required criterion `met` or
+  `not_applicable`, every `met` criterion with at least one linked
+  evidence ref ([S-14]), a clean gate, and the suite green under
+  `[test] policy = "block"`. When all pass, it claims the
   issue and submits a Submission under that claim (`claimId`, `fence`, and
   evidence carrying `acceptanceRevision`, a result per criterion, the
   repository and the `HEAD` revision). Orbit marks the claim `submitted`;
   procoder does not release it. It reports "submitted, awaiting review in
   Orbit" with the review link and never transitions to done. A criterion
-  marked `met` is sent as `pass`. One marked `not_applicable` in Orbit is
-  sent as `unknown` with the note "not applicable", never as `pass`, so the
-  reviewer sees exactly what was claimed.
+  marked `met` is sent as `pass`, with a note listing its evidence refs.
+  One marked `not_applicable` in Orbit is sent as `unknown` with the note
+  "not applicable", never as `pass`, so the reviewer sees exactly what was
+  claimed.
 - [S-8] Epic and milestone close in Orbit mode refuse while a child issue's
   status category is not `done`, same as file mode.
 - [S-9] Sprints in Orbit mode: `sprint open` creates and starts an Orbit
@@ -186,7 +202,8 @@ the gate, the suite) while the backlog lives in Orbit.
 - Environment: `PROCODER_ORBIT_TOKEN=orb_agt_…` and
   `PROCODER_ORBIT_URL=https://orbit.azrty.com`, which must equal
   `orbit_url`. The credential needs the `read`, `edit`, `claim` and
-  `submit` grants on the project. `orbit_board` must already exist: an
+  `submit` grants on the project. `edit` also covers criterion states and
+  evidence refs ([S-14]). `orbit_board` must already exist: an
   agent cannot create a board, because creating one needs Orbit's
   project-management permission, which no agent grant carries.
 - New command: `procoder backlog push <draft.md>`. It exits 0 and prints
@@ -297,7 +314,8 @@ summary ~ "<title>"`, compared exactly after the search. Neither case creates a
 - [ ] [S-5] `TestSeedPushCreatesEpicAndStories`: `procoder backlog seed <spec>` then `push` creates one epic and one child story per criterion, each story's criterion sent as its Orbit checklist item — fails if a story is created without its parent or criterion.
 - [ ] [S-6] `TestOrbitBoardUnreachable`: `procoder backlog board` and `procoder status` show the open stories the test server returns; with the server down they print "Orbit: not checked" — fails if an unreachable Orbit prints an empty board.
 - [ ] [S-7] `TestOrbitCloseSubmits`: `procoder backlog close story` on an issue with every criterion met, evidence, a clean gate and a green suite sends one Submission carrying the claim's `claimId` and `fence`, the issue's `acceptanceRevision`, `pass` for each `met` criterion and `unknown` with a note for a `not_applicable` one, the repository and `HEAD`; prints "submitted, awaiting review"; and sends no transition and no claim release; a submission that times out is re-sent with the same `Idempotency-Key` and the replay counts as success — fails if a transition is seen, a `not_applicable` criterion is sent as `pass`, or a timed-out submission leads to a release.
-- [ ] [S-7] `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open` exits 1, lists it, and sends no claim — fails if a claim request is seen.
+- [ ] [S-7] `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open`, or with one `met` criterion that has no linked evidence ref, exits 1, names the criterion, and sends no claim — fails if a claim request is seen.
+- [ ] [S-14] `TestOrbitCriterionEvidence`: `procoder backlog criterion PROC-1 2 met --commit abc123 --note "suite green"` sends two `createEvidenceRef` requests, both carrying criterion 2's ID (kinds `commit` and `note`), then one `updateAcceptanceCriterion` setting `met` with `If-Match`; `procoder backlog criterion PROC-1 3 met` with no evidence given or linked exits 1 and sends nothing; a 201-character note exits 1 naming Orbit #514 — fails if a ref lacks the criterion ID, a criterion becomes `met` without evidence, or the long note is truncated.
 - [ ] [S-8] `TestOrbitEpicCloseRefuses`: `procoder backlog close epic` with one child not in status category `done` exits 1 naming the child — fails if the epic closes.
 - [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty; a close answered with 409 `sprint_scope_changed` exits 1 asking for a rerun; a close with a committed story whose submission is still pending review exits 1 naming it — fails if either refusal is skipped or the close is retried.
 - [ ] [S-10] `TestOrbitStalledNotChecked`: `procoder backlog stalled` in Orbit mode prints a NOT checked line with the reason and exits 1 — fails if it prints an empty stalled list.

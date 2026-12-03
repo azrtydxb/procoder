@@ -91,8 +91,13 @@ removes the files so there is only one source of truth.
   ADR number, spec or plan name) resolves it through the map and names the
   Orbit key.
 - [S-8] Evidence on done stories and todos is carried as Orbit evidence
-  refs (kind `note`, the Evidence section's text, with a `Fingerprint:`
-  line kept as written), one per item. Carried reasons and blocked-by
+  refs of kind `note` holding the Evidence section's text, with a
+  `Fingerprint:` line kept as written, one per item. A procoder Evidence
+  section is one block for the whole story, so it is not linked to a
+  single criterion. A note's only text today is a 200-character `source`,
+  so this waits on Orbit #514 (a note body). Until then, an Evidence
+  section longer than that is a field the dry run reports it cannot
+  carry. Carried reasons and blocked-by
   lines go to the issue description under `## Carried` / `## Blocked by`.
 - [S-9] Documentation: a "Migrating an existing repository" section in
   `docs/orbit-backend.md`, covering preview, apply, verify, cleanup, the
@@ -125,6 +130,8 @@ removes the files so there is only one source of truth.
     accepted.
   - #511: milestones require a `targetDate`, which procoder milestones do
     not have.
+  - #514: a `note` evidence ref has no body, so Evidence sections cannot
+    be carried whole ([S-8]).
 - **Route, decided 2026-12-02:** the regular API with historical writes,
   not Orbit's import pipeline.
 - **No silent loss.** `--apply` refuses while the dry run reports any field

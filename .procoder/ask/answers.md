@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-03 04:18 UTC. procoder reads this
+Written 2026-12-03 04:35 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -765,3 +765,25 @@ backdate, and cannot recreate a sprint that closed months ago.
   history, and needs the `transition` grant.
 
 Answer: API replay, but keep backdated created/closed dates and history: Orbit must support historical writes through the API (filed Orbit #490). Decisions must be first-class in Orbit, not files (filed Orbit #491). (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: fc50169aaa4f
+Question: Orbit close: where do criterion results and evidence come from?
+
+In file mode the agent checks boxes and writes `## Evidence` in the story
+file, and close judges that. In Orbit mode the spec ([S-7]) says close needs
+"every required criterion met" and evidence, but not how the agent records
+either. Orbit criteria carry `open | met | not_applicable`, settable by an
+agent with `edit`.
+
+- a close note: the agent writes a local draft shaped like a file-mode
+  story (checked criteria + `## Evidence`) and runs
+  `procoder backlog close story PROC-12 --note <file>`. procoder matches
+  checked boxes to Orbit criteria by text, PATCHes each to `met`, runs the
+  rigor and submits. One command, nothing new to learn, nothing stored.
+  (recommended)
+- separate steps: a new `procoder backlog criterion PROC-12 <n> met`
+  marks criteria in Orbit, and close takes only `--evidence <file>`.
+
+Answer: separate steps, but evidence is really linked to each criterion, not a note: `procoder backlog criterion <KEY> <n> met|not_applicable|open` with evidence (--commit/--url/--note) recorded as Orbit evidence refs carrying that criterion's ID; close takes no evidence file and requires every met criterion to carry at least one linked evidence ref. (Pascal, 2026-12-03)
