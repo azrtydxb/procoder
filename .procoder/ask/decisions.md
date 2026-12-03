@@ -736,3 +736,20 @@ Orbit #509, #510 and #511, which are now being implemented as PRs.
   backend was built). (recommended)
 - Wait until the three Orbit PRs are merged, deployed and a client tag is
   published, then build.
+
+## 22 epics record a spec fingerprint that no longer matches — how does the migration treat them?
+
+The dry run on this repository reports 22 epics whose `Spec: <name> @ <fp>`
+line no longer matches the spec being migrated (`procoder backlog board`
+already flags the same epics as spec drift). The spec says a mismatch is a
+dry-run problem, never a silent rewrite, so `--apply` refuses while any
+stands.
+
+- Amend each epic's fingerprint to the spec's current one before migrating,
+  by hand or with a one-off edit: the epic then records the spec as it is
+  now, and the "seeded at" trace is lost. (matches the spec as written)
+- Make drift a note instead of a problem in the dry run, carry the recorded
+  fingerprint as written in the epic's description, and keep it blocking
+  nothing: a change to spec orbit-migration.
+- Add a flag (for example `--accept-spec-drift`) that turns the problem into
+  a note for one run, so the owner says so per migration.
