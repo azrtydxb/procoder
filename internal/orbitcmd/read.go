@@ -150,7 +150,7 @@ func List(ctx context.Context, c *orbit.Conn, out func(string)) int {
 		return 0
 	}
 	for _, m := range p.milestones {
-		out(fmt.Sprintf("  [%s %s]  milestone  %s  %s", m.State, m.TargetDate, m.Id, m.Name))
+		out(fmt.Sprintf("  [%s %s]  milestone  %s  %s", m.State, targetOf(m), m.Id, m.Name))
 	}
 	types := connTypes(c.Types)
 	issues := append([]orbitclient.Issue(nil), p.issues...)
@@ -185,7 +185,7 @@ func Board(ctx context.Context, c *orbit.Conn, out func(string)) int {
 		return 0
 	}
 	for _, m := range p.milestones {
-		out(fmt.Sprintf("MILESTONE %s — target %s, %d issue(s)  [%s]", m.Name, m.TargetDate, m.IssueCount, m.State))
+		out(fmt.Sprintf("MILESTONE %s — target %s, %d issue(s)  [%s]", m.Name, targetOf(m), m.IssueCount, m.State))
 	}
 	if len(p.milestones) > 0 {
 		out("  (which epics belong to which milestone is not readable through Orbit's API yet — Orbit #516)")
@@ -390,4 +390,13 @@ func sprintMembers(ctx context.Context, c *orbit.Conn, sprintID string) ([]orbit
 		}
 	}
 	return out, nil
+}
+
+// targetOf is a milestone's target date, or "no target date" for one defined
+// by its outcome.
+func targetOf(m orbitclient.Milestone) string {
+	if m.TargetDate == nil || *m.TargetDate == "" {
+		return "no target date"
+	}
+	return *m.TargetDate
 }

@@ -226,6 +226,10 @@ type Options struct {
 
 // Apply reads the backlog and replays it into Orbit (see Runner.Apply).
 func Apply(ctx context.Context, conn *orbit.Conn, root string, opt Options, out func(string)) int {
+	if err := CheckAPI(conn); err != nil {
+		out(err.Error())
+		return 1
+	}
 	// One run at a time: two replays over one map would each create what the
 	// other had only recorded as pending.
 	release, err := store.Lock(root, MapFile)

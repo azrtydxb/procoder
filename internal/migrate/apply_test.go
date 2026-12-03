@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -11,6 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
+
+	"procoder/internal/orbit"
 	"procoder/internal/orbit/orbittest"
 	"procoder/internal/store"
 )
@@ -128,6 +132,22 @@ func TestMigrateApplyOrder(t *testing.T) {
 	if sup, _ := adr2.Record["supersedes"].(map[string]any); sup["id"] != idOf["adr/0001"] {
 		t.Errorf("ADR 0002 supersedes %v, want ADR 0001's created ID %q", adr2.Record["supersedes"], idOf["adr/0001"])
 	}
+	// The supersede chain: the successor is accepted and points at the older
+	// record, which Orbit flipped to superseded; neither was created superseded.
+	var adr1 *orbittest.Doc
+	for _, d := range o.b.Documents {
+		if strings.Contains(string(mustJSON(d.Record)), "adr/0001") {
+			adr1 = d
+		}
+	}
+	if adr1 == nil || adr1.Record["status"] != "superseded" || adr2.Record["status"] != "accepted" {
+		t.Errorf("chain: 0001 %v, 0002 %v — want superseded and accepted", adr1.Record["status"], adr2.Record["status"])
+	}
+	for _, w := range o.srv.Sent("POST", "/documents") {
+		if strings.Contains(string(w.Body), `"status":"superseded"`) {
+			t.Errorf("a record was created superseded: %s", w.Body)
+		}
+	}
 	for _, d := range o.b.Documents {
 		if d.Kind == "spec" || d.Kind == "plan" {
 			if len(d.Links) != 1 || d.Links[0]["id"] != idOf["epic/e1"] {
@@ -151,16 +171,12 @@ func mustJSON(v any) []byte {
 }
 
 // proved by: an --apply that reaches Orbit while the dry run reports a
-// field it cannot carry — here a header with no place in Orbit, and a
-// milestone with no target date while Orbit #511 is unmerged.
+// field it cannot carry — here a header with no place in Orbit.
 func TestMigrateApplyRefusesLoss(t *testing.T) {
 	for name, edit := range map[string]func(r *repo){
 		"a header with no place in Orbit": func(r *repo) {
 			r.write(".procoder/backlog/stories/st1.md", strings.Replace(story("`TestOne`: the first", "open", "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp", "- [ ] one", ""),
 				"Created:", "Reviewer: nobody\nCreated:", 1))
-		},
-		"a milestone with no target date": func(r *repo) {
-			r.write(".procoder/backlog/milestones/m1.md", "# M One\n\nStatus: open\nCreated: 2026-08-18\n\n## Goal\n\nShip it.\n")
 		},
 		"an evidence section too long for a note": func(r *repo) {
 			r.write(".procoder/backlog/stories/st1.md", story("`TestOne`: the first", "open", "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp", "- [ ] one", strings.Repeat("x", 8193)))
@@ -187,20 +203,62 @@ func TestMigrateApplyRefusesLoss(t *testing.T) {
 	}
 }
 
-// proved by: flipping documentHistory to true while the client cannot
-// carry a document's date — the run would create dated-today documents.
-func TestMigrateWaitsForOrbit510(t *testing.T) {
+// proved by: sending a milestone with no Target: a made-up target date, or
+// an empty one (Orbit's targetDate is optional since contract 0.6.0).
+func TestMigrateUndatedMilestoneIsCreatedWithoutATarget(t *testing.T) {
+	r := fixture(t)
+	r.write(".procoder/backlog/milestones/m2.md", "# M Two\n\nStatus: open\nCreated: 2026-08-20\n\n## Goal\n\nNo date yet.\n")
+	r.commit("2026-08-29", "an undated milestone")
+	o := newOrbit(t)
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("exit %d: %v", code, o.out)
+	}
+	var dated, undated int
+	for _, w := range o.srv.Sent("POST", "/milestones") {
+		raw := string(w.Body)
+		switch {
+		case strings.Contains(raw, "milestone/m2"):
+			undated++
+			if strings.Contains(raw, "targetDate") {
+				t.Errorf("the undated milestone sent a target: %s", raw)
+			}
+		case strings.Contains(raw, "milestone/m1"):
+			dated++
+			if !strings.Contains(raw, `"targetDate":"2026-09-30"`) {
+				t.Errorf("the dated milestone lost its target: %s", raw)
+			}
+		}
+	}
+	if dated != 1 || undated != 1 {
+		t.Fatalf("%d dated, %d undated creates", dated, undated)
+	}
+	r.commit("2026-08-30", "the map")
+	if code, out := o.verify(r); code != 0 {
+		t.Fatalf("verify: %d\n%s", code, out)
+	}
+}
+
+// proved by: running against an Orbit older than the contract the migration
+// needs — the first document would be refused for a field the server does not
+// know, a long way into the run.
+func TestMigrateRefusesAnOlderOrbit(t *testing.T) {
 	r := fixture(t)
 	o := newOrbit(t)
-	documentHistory = false
-	inv := Read(r.root)
-	var said []string
-	DryRun(inv, "", false, func(l string) { said = append(said, l) })
-	if !strings.Contains(strings.Join(said, "\n"), "Orbit #510") {
-		t.Fatalf("the dry run does not name #510: %v", said)
+	o.srv.APIVersion = "0.4.0"
+	conn, err := orbit.Open(context.Background(), o.srv.Config(), o.srv.Env(), "test", nil)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if code := o.apply(r, nil); code != 1 || len(o.srv.Writes()) != 0 {
-		t.Fatalf("exit %d with %d writes", code, len(o.srv.Writes()))
+	o.conn = conn
+	before := len(o.srv.Writes())
+	if code := o.apply(r, nil); code != 1 || !o.said("API 0.4.0") || !o.said("needs 0.6.0") {
+		t.Fatalf("exit %d: %v", code, o.out)
+	}
+	if code, out := o.verify(r); code != 1 || !strings.Contains(out, "needs 0.6.0") {
+		t.Fatalf("verify exit %d: %s", code, out)
+	}
+	if len(o.srv.Writes()) != before {
+		t.Fatal("a write was sent to an older Orbit")
 	}
 }
 
@@ -228,6 +286,26 @@ func TestMigrateHistoricalDates(t *testing.T) {
 		if rec, ok := raw["record"].(map[string]any); ok {
 			if v, _ := rec["decidedAt"].(string); strings.HasPrefix(v, runDay) {
 				t.Errorf("a decision carries decidedAt=%s", v)
+			}
+		}
+	}
+	// Documents carry their dates: a spec or plan its first commit, a record
+	// its Date: as creation and decision time, and the older record of a
+	// supersede chain was last changed when its successor was decided.
+	wantDay := map[string]string{"spec": "2026-08-18", "plan": "2026-08-18"}
+	for _, d := range o.b.Documents {
+		switch {
+		case d.Kind == "spec" || d.Kind == "plan":
+			if !strings.HasPrefix(d.CreatedAt, wantDay[d.Kind]) {
+				t.Errorf("%s %s created at %s, want %s", d.Kind, d.Title, d.CreatedAt, wantDay[d.Kind])
+			}
+		case strings.Contains(string(mustJSON(d.Record)), "adr/0001"):
+			if !strings.HasPrefix(d.CreatedAt, "2026-08-20") || !strings.HasPrefix(d.Record["decidedAt"].(string), "2026-08-20") || !strings.HasPrefix(d.LatestAt.Format(time.RFC3339), "2026-08-21") {
+				t.Errorf("ADR 0001 created %s decided %v last changed %s", d.CreatedAt, d.Record["decidedAt"], d.LatestAt)
+			}
+		case strings.Contains(string(mustJSON(d.Record)), "adr/0002"):
+			if !strings.HasPrefix(d.CreatedAt, "2026-08-21") || !strings.HasPrefix(d.Record["decidedAt"].(string), "2026-08-21") {
+				t.Errorf("ADR 0002 created %s decided %v", d.CreatedAt, d.Record["decidedAt"])
 			}
 		}
 	}
@@ -541,5 +619,111 @@ func TestMigrateEmptyCarriedLineIsAProblem(t *testing.T) {
 	inv := Read(r.root)
 	if inv.Clean() || !strings.Contains(strings.Join(inv.Problems, "\n"), "Carried:") {
 		t.Fatalf("problems %v", inv.Problems)
+	}
+}
+
+// proved by: mapping an ADR status silently (anything procoder's records never
+// had becomes accepted), or letting a chain Orbit would refuse reach it.
+func TestMigrateDecisionRecordProblems(t *testing.T) {
+	cases := map[string]struct {
+		edit func(r *repo)
+		want string
+	}{
+		"a status with no mapping": {func(r *repo) {
+			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Status: accepted", "Status: deprecated", 1))
+		}, "Status: deprecated"},
+		"a successor dated before its predecessor": {func(r *repo) {
+			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Date: 2026-08-21", "Date: 2026-08-10", 1))
+		}, "before the record it supersedes"},
+		"a record superseded by a lower number": {func(r *repo) {
+			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Status: accepted", "Status: superseded-by-0001", 1))
+		}, "does not come after it"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := fixture(t)
+			c.edit(r)
+			r.commit("2026-08-29", "edit")
+			if got := problems(r); !strings.Contains(got, c.want) {
+				t.Fatalf("want %q:\n%s", c.want, got)
+			}
+		})
+	}
+}
+
+// proved by: a fake laxer than Orbit 0.6.0 on documents (ADR 0091): every
+// refusal the migration relies on the contract for is asserted here, so the
+// other tests cannot pass against a fake that accepts what Orbit does not.
+func TestFakeOrbitEnforcesTheDocumentContract(t *testing.T) {
+	o := newOrbit(t)
+	c, ctx := o.conn, context.Background()
+	create := func(at string, rec *orbitclient.DecisionRecordCreate) (*orbitclient.Document, error) {
+		body := &orbitclient.DocumentCreate{ProjectId: c.ProjectID, Kind: "decision", Title: "r", Record: rec}
+		if at != "" {
+			body.OccurredAt = &at
+		}
+		d, _, err := c.C.CreateDocument(ctx, orbitclient.CreateDocumentParams{IdempotencyKey: orbit.Key("t", at, fmt.Sprint(rec.Status, rec.Supersedes, rec.DecidedAt))}, body)
+		return d, err
+	}
+	rec := func(status string) *orbitclient.DecisionRecordCreate {
+		return &orbitclient.DecisionRecordCreate{Status: &status, ContextMarkdown: ptr("c"), DecisionMarkdown: ptr("d"), ConsequencesMarkdown: ptr("q")}
+	}
+	code := func(err error) string { return orbit.Code(err) }
+	if _, err := create("2026-01-02T00:00:00Z", rec("superseded")); code(err) != "validation_failed" {
+		t.Errorf("created superseded: %v", err)
+	}
+	if _, err := create("", rec("accepted")); code(err) != "forbidden" {
+		t.Errorf("a live accept by an agent: %v", err)
+	}
+	if _, err := create("2027-01-01T00:00:00Z", rec("accepted")); code(err) != "validation_failed" {
+		t.Errorf("a future time: %v", err)
+	}
+	proposed := rec("proposed")
+	proposed.DecidedAt = ptr("2026-01-02T00:00:00Z")
+	if _, err := create("2026-01-02T00:00:00Z", proposed); code(err) != "validation_failed" {
+		t.Errorf("decidedAt on a proposed record: %v", err)
+	}
+	early := rec("accepted")
+	early.DecidedAt = ptr("2026-01-01T00:00:00Z")
+	if _, err := create("2026-01-02T00:00:00Z", early); code(err) != "validation_failed" {
+		t.Errorf("decidedAt before occurredAt: %v", err)
+	}
+	for _, st := range []string{"accepted", "rejected", "deprecated"} {
+		if _, err := create("2026-01-02T00:00:00Z", rec(st)); err != nil {
+			t.Errorf("a historical %s record: %v", st, err)
+		}
+	}
+	older, err := create("2026-01-05T00:00:00Z", rec("accepted"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	succ := rec("accepted")
+	succ.Supersedes = &older.Id
+	if _, err := create("2026-01-04T00:00:00Z", succ); code(err) != "validation_failed" {
+		t.Errorf("a successor decided before the record's latest version: %v", err)
+	}
+	if _, err := create("2026-01-06T00:00:00Z", succ); err != nil {
+		t.Errorf("a successor: %v", err)
+	}
+	// An older record accepted by a person is live history: it cannot be superseded.
+	live := o.b.AddDocument("decision", "live", "", map[string]any{"key": "PROC-ADR-90", "status": "accepted", "number": 90})
+	succ2 := rec("accepted")
+	succ2.Supersedes = &live.ID
+	if _, err := create("2026-01-07T00:00:00Z", succ2); code(err) != "live_history_exists" {
+		t.Errorf("superseding a live record: %v", err)
+	}
+	// A document title is at most 200 characters; actor needs a time.
+	long := strings.Repeat("x", 201)
+	if _, _, err := c.C.CreateDocument(ctx, orbitclient.CreateDocumentParams{IdempotencyKey: "k-long"},
+		&orbitclient.DocumentCreate{ProjectId: c.ProjectID, Kind: "spec", Title: long}); code(err) != "validation_failed" {
+		t.Errorf("a long title: %v", err)
+	}
+	if _, _, err := c.C.CreateDocument(ctx, orbitclient.CreateDocumentParams{IdempotencyKey: "k-actor"},
+		&orbitclient.DocumentCreate{ProjectId: c.ProjectID, Kind: "spec", Title: "t", Actor: ptr("Ada")}); code(err) != "validation_failed" {
+		t.Errorf("an actor without a time: %v", err)
+	}
+	o.b.NoHistory = true
+	if _, err := create("2026-01-08T00:00:00Z", rec("accepted")); code(err) != "forbidden" {
+		t.Errorf("a historical write without the grant: %v", err)
 	}
 }

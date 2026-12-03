@@ -120,6 +120,9 @@ func (s session) migrateTarget(root string, cfg config.Config) (string, bool) {
 	if err != nil {
 		return "Orbit: not checked (" + orbit.Redact(err.Error()) + ")", false
 	}
+	if err := migrate.CheckAPI(conn); err != nil {
+		return "Orbit: " + err.Error() + " — --apply refuses", true
+	}
 	foreign, err := migrate.Foreign(context.Background(), conn, root)
 	if err != nil {
 		return orbit.Describe(err), false

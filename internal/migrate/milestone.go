@@ -11,7 +11,9 @@ import (
 func (r *Runner) milestoneCreate(it *Item) error {
 	c := r.Conn
 	body := &orbitclient.MilestoneCreate{ProjectId: c.ProjectID, Name: it.Title, Outcome: ptr(MilestoneOutcome(it))}
-	setMilestoneTarget(body, it)
+	if t, ok := milestoneTarget(it); ok {
+		body.TargetDate = &t
+	}
 	return r.create(it,
 		func(idem string) (string, string, error) {
 			var m *orbitclient.Milestone

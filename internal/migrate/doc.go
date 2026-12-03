@@ -29,7 +29,7 @@ func (r *Runner) docCreate(it *Item) error {
 			DecisionMarkdown:     ptr(it.Section("Decision")),
 			ConsequencesMarkdown: ptr(withMarker(it.Section("Consequences"), it.Ref())),
 		}
-		stampDecision(rec, it, supersedes)
+		stampDecision(body, rec, it, supersedes)
 		body.Record = rec
 	default:
 		body.Kind = it.Kind

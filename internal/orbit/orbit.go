@@ -50,6 +50,8 @@ type Conn struct {
 	Types map[string]string
 	// URL is the bound Orbit base URL, for printing links.
 	URL string
+	// APIVersion is the API version the server reported ("" when it did not).
+	APIVersion string
 }
 
 // Open binds the credential, builds the client, and checks the server and
@@ -91,7 +93,7 @@ func Open(ctx context.Context, cfg config.Config, env func(string) string, cliVe
 	if compat.Warning != "" && warn != nil {
 		warn("Orbit: " + compat.Warning)
 	}
-	conn := &Conn{C: c, Org: cfg.OrbitOrg, ProjectKey: cfg.OrbitProject, BoardID: cfg.OrbitBoard,
+	conn := &Conn{APIVersion: compat.ServerAPIVersion, C: c, Org: cfg.OrbitOrg, ProjectKey: cfg.OrbitProject, BoardID: cfg.OrbitBoard,
 		Types: map[string]string{}, URL: strings.TrimRight(t.URL, "/")}
 	if conn.ProjectID, err = findProject(ctx, c, cfg.OrbitProject); err != nil {
 		return nil, err

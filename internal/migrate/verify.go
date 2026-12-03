@@ -385,8 +385,9 @@ func (v *Verifier) milestone(it *Item, e *Entry) {
 		v.bad(ref, "name", "the file has %s, Orbit has %s", short(it.Title), short(m.Name))
 	}
 	v.text(it, "outcome", stripMarker(MilestoneOutcome(it)), m.Outcome)
-	if t, ok := milestoneTarget(it); ok && m.TargetDate != t {
-		v.bad(ref, "target date", "the file has %s, Orbit has %s", t, m.TargetDate)
+	want, _ := milestoneTarget(it)
+	if got := deref(m.TargetDate); got != want {
+		v.bad(ref, "target date", "the file has %q, Orbit has %q", want, got)
 	}
 	epics := 0
 	for _, o := range v.Inv.Items {
@@ -413,6 +414,9 @@ func (v *Verifier) document(it *Item, e *Entry) {
 	if d.Title != it.Title {
 		v.bad(ref, "title", "the file has %s, Orbit has %s", short(it.Title), short(d.Title))
 	}
+	if got := day(d.CreatedAt); got != it.Events[0].At.Format("2006-01-02") {
+		v.bad(ref, "date", "the file dates it %s, Orbit has %s", it.Events[0].At.Format("2006-01-02"), got)
+	}
 	if it.Kind != KADR {
 		v.text(it, "body", it.Text, d.BodyMarkdown)
 		return
@@ -435,9 +439,27 @@ func (v *Verifier) document(it *Item, e *Entry) {
 	v.decisionHistory(it, rec)
 }
 
+// decisionHistory compares what a historical write carries: the record's
+// status once the log is replayed and its decision date.
+func (v *Verifier) decisionHistory(it *Item, rec Decision) {
+	if want := decisionStatus(it); rec.Status != want {
+		v.bad(it.Ref(), "status", "the file is %s, Orbit's record is %s", want, rec.Status)
+	}
+	if it.Status == "proposed" {
+		return
+	}
+	if want := it.Events[0].At.Format("2006-01-02"); len(rec.DecidedAt) < 10 || rec.DecidedAt[:10] != want {
+		v.bad(it.Ref(), "decision date", "the file dates it %s, Orbit has %s", want, rec.DecidedAt)
+	}
+}
+
 // Verify runs the three checks and prints every mismatch. It returns 0
 // when there is none.
 func Verify(ctx context.Context, conn *orbit.Conn, root string, out func(string)) int {
+	if err := CheckAPI(conn); err != nil {
+		out(err.Error())
+		return 1
+	}
 	inv := Read(root)
 	m, err := LoadMap(root)
 	if err != nil {

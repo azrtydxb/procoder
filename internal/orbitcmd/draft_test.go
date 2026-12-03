@@ -74,11 +74,11 @@ func TestDraftKindRequired(t *testing.T) {
 	}
 }
 
-// proved by: inventing a date or accepting a non-date Target.
-func TestOrbitMilestoneDraftNeedsTarget(t *testing.T) {
+// proved by: requiring a Target, or accepting a non-date one.
+func TestOrbitMilestoneDraftTargetIsOptional(t *testing.T) {
 	const m = "# Orbit usable\n\nKind: milestone\n%s\n## Goal\n\nThe team runs its backlog in Orbit.\n"
-	if !hasGap(gapsOf(strings.Replace(m, "%s", "", 1)), "Target") {
-		t.Fatal("milestone without a target accepted")
+	if g := gapsOf(strings.Replace(m, "%s", "", 1)); len(g) != 0 {
+		t.Fatalf("a milestone without a target was refused: %v", g)
 	}
 	if !hasGap(gapsOf(strings.Replace(m, "%s", "Target: next spring", 1)), "not a date") {
 		t.Fatal("non-date target accepted")

@@ -32,8 +32,6 @@ type Backlog struct {
 	// NoHistory withholds the history.write grant: a historical write is
 	// answered 403, as Orbit answers a credential without it (ADR 0087).
 	NoHistory bool
-	// TargetOptional is Orbit #511: a milestone may be created without a target date.
-	TargetOptional bool
 	// StrictWorkflow takes the direct To do → Done transition away, so an
 	// issue must pass through In progress.
 	StrictWorkflow bool
@@ -90,6 +88,9 @@ type Criterion struct {
 
 // Doc is one fake document.
 type Doc struct {
+	CreatedAt             string
+	Live                  bool      // a version was written live: no historical write may follow
+	LatestAt              time.Time // the time of the latest version
 	ID, Kind, Title, Body string
 	Record                map[string]any
 	Links                 []map[string]any
@@ -628,9 +629,14 @@ func (b *Backlog) createMilestone(w http.ResponseWriter, r *http.Request) {
 	decode(r, &in)
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	// API 0.4.0: a milestone needs a target date (Orbit #511 makes it optional).
-	if d, _ := in["targetDate"].(string); b.MilestoneTargetRequired() && d == "" {
-		Problem(w, 422, "validation_failed", "targetDate is required")
+	// API 0.6.0: the target date is optional (Orbit #511); a name is 1-120
+	// characters and an outcome at most 4000.
+	if n := utf8.RuneCountInString(fmt.Sprint(in["name"])); n < 1 || n > 120 {
+		Problem(w, 422, "validation_failed", "name: 1 to 120 characters")
+		return
+	}
+	if o, _ := in["outcome"].(string); utf8.RuneCountInString(o) > 4000 {
+		Problem(w, 422, "validation_failed", "outcome: at most 4000 characters")
 		return
 	}
 	in["id"] = b.next("ms")
@@ -646,13 +652,14 @@ func (b *Backlog) createMilestone(w http.ResponseWriter, r *http.Request) {
 func (b *Backlog) AddDocument(kind, title, body string, record map[string]any) *Doc {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	d := &Doc{ID: b.next("doc"), Kind: kind, Title: title, Body: body, Record: record, Version: 1}
+	d := &Doc{ID: b.next("doc"), Kind: kind, Title: title, Body: body, Record: record, Version: 1, Live: true}
 	b.Documents = append(b.Documents, d)
 	return d
 }
 
 func (d *Doc) view() map[string]any {
 	v := map[string]any{"id": d.ID, "kind": d.Kind, "title": d.Title, "bodyMarkdown": d.Body,
+		"createdAt": nonEmpty(d.CreatedAt, "2026-12-03T00:00:00Z"),
 		"projectId": ProjectID, "version": d.Version, "links": d.Links, "record": d.Record}
 	if d.Record == nil {
 		v["record"] = nil
@@ -690,41 +697,127 @@ func (b *Backlog) listDocuments(w http.ResponseWriter, r *http.Request) {
 
 func (b *Backlog) createDocument(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Kind, Title  string
-		BodyMarkdown *string
-		Record       map[string]any
+		Kind, Title       string
+		BodyMarkdown      *string
+		Record            map[string]any
+		OccurredAt, Actor *string
 	}
 	decode(r, &in)
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	d := &Doc{ID: b.next("doc"), Kind: in.Kind, Title: in.Title, Version: 1}
+	if n := utf8.RuneCountInString(in.Title); n < 1 || n > 200 {
+		Problem(w, 422, "validation_failed", "title: 1 to 200 characters")
+		return
+	}
+	d := &Doc{ID: b.next("doc"), Kind: in.Kind, Title: in.Title, Version: 1, CreatedAt: b.now().UTC().Format(time.RFC3339)}
+	var at time.Time
+	historical := in.OccurredAt != nil
+	switch {
+	case historical:
+		t, ok := b.histTime(w, *in.OccurredAt)
+		if !ok {
+			return
+		}
+		at = t
+		d.CreatedAt, d.LatestAt = t.Format(time.RFC3339), t
+	case in.Actor != nil:
+		Problem(w, 422, "validation_failed", "actor needs occurredAt")
+		return
+	default:
+		d.Live, d.LatestAt = true, b.now().UTC()
+	}
 	if in.BodyMarkdown != nil {
 		d.Body = *in.BodyMarkdown
 	}
 	if in.Kind == "decision" {
-		n := 0
-		for _, o := range b.Documents {
-			if o.Kind == "decision" {
-				n++
-			}
-		}
-		d.Record = in.Record
-		if d.Record == nil {
-			d.Record = map[string]any{}
-		}
-		d.Record["number"] = n + 1
-		d.Record["key"] = fmt.Sprintf("%s-ADR-%d", Project, n+1)
-		if sup, ok := d.Record["supersedes"].(string); ok {
-			old := b.findDoc(sup)
-			if old == nil {
-				Problem(w, 422, "document_invalid", "supersedes names no record")
-				return
-			}
-			d.Record["supersedes"] = map[string]any{"id": old.ID, "key": old.Record["key"], "status": old.Record["status"]}
+		if !b.decisionRecord(w, d, in.Record, historical, at) {
+			return
 		}
 	}
 	b.Documents = append(b.Documents, d)
 	Reply(w, 201, d.view())
+}
+
+// decisionRecord applies ADR 0091 to a decision record being created: the
+// statuses a historical write may state, decidedAt, and a successor that
+// supersedes an older record.
+func (b *Backlog) decisionRecord(w http.ResponseWriter, d *Doc, rec map[string]any, historical bool, at time.Time) bool {
+	n := 0
+	for _, o := range b.Documents {
+		if o.Kind == "decision" {
+			n++
+		}
+	}
+	if rec == nil {
+		rec = map[string]any{}
+	}
+	status, _ := rec["status"].(string)
+	if status == "" {
+		status = "proposed"
+	}
+	switch {
+	case status == "superseded":
+		Problem(w, 422, "validation_failed", "a record is never created superseded: create the record that supersedes it")
+		return false
+	case status != "proposed" && status != "accepted" && status != "rejected" && status != "deprecated":
+		Problem(w, 422, "validation_failed", "status: not a decision status")
+		return false
+	case status != "proposed" && !historical:
+		// A live accept needs a person with plans.publish; an agent holds neither.
+		Problem(w, 403, "forbidden", "deciding a record needs a person with plans.publish, or a historical write")
+		return false
+	}
+	decided, hasDecided := rec["decidedAt"].(string)
+	if hasDecided {
+		if status == "proposed" {
+			Problem(w, 422, "validation_failed", "decidedAt is not allowed on a proposed record")
+			return false
+		}
+		t, ok := b.histTime(w, decided)
+		if !ok {
+			return false
+		}
+		if t.Before(at) {
+			Problem(w, 422, "validation_failed", "decidedAt is before occurredAt")
+			return false
+		}
+		at = t
+	}
+	if status != "proposed" {
+		if !hasDecided {
+			rec["decidedAt"] = at.Format(time.RFC3339)
+		}
+		rec["decidedAt"] = at.Format(time.RFC3339)
+	}
+	rec["status"] = status
+	rec["number"] = n + 1
+	rec["key"] = fmt.Sprintf("%s-ADR-%d", Project, n+1)
+	d.Record = rec
+	if sup, ok := rec["supersedes"].(string); ok {
+		old := b.findDoc(sup)
+		if old == nil || old.Kind != "decision" {
+			Problem(w, 422, "document_invalid", "supersedes names no record")
+			return false
+		}
+		if status == "accepted" && historical {
+			// The older record gets a new version at the successor's decision
+			// time, historically: refused when it was ever written live, and
+			// when that time is before its latest version.
+			if old.Live {
+				Problem(w, 409, "live_history_exists", "the superseded record has a version that was not written historically")
+				return false
+			}
+			if at.Before(old.LatestAt) {
+				Problem(w, 422, "validation_failed", "before_previous: the successor is decided before the record it supersedes last changed")
+				return false
+			}
+			old.Record["status"] = "superseded"
+			old.LatestAt = at
+			old.Version++
+		}
+		rec["supersedes"] = map[string]any{"id": old.ID, "key": old.Record["key"], "status": old.Record["status"]}
+	}
+	return true
 }
 
 func (b *Backlog) getDocument(w http.ResponseWriter, r *http.Request) {
@@ -1250,10 +1343,6 @@ func (b *Backlog) transition(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("ETag", fmt.Sprintf(`"v%d"`, it.Version))
 	Reply(w, 200, it.view())
 }
-
-// MilestoneTargetRequired is whether a milestone must carry a target date:
-// true for API 0.4.0, the contract the client is generated from.
-func (b *Backlog) MilestoneTargetRequired() bool { return !b.TargetOptional }
 
 func (b *Backlog) patchMilestone(w http.ResponseWriter, r *http.Request) {
 	var in struct {

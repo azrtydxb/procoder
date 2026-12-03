@@ -167,9 +167,6 @@ func newOrbit(t *testing.T) *orbitFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	prev := documentHistory
-	documentHistory = true // the rest of the pipeline is tested with documents carried; TestMigrateWaitsForOrbit510 covers the refusal
-	t.Cleanup(func() { documentHistory = prev })
 	return &orbitFixture{srv: srv, b: b, conn: conn}
 }
 

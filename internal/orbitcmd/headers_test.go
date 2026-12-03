@@ -108,13 +108,8 @@ func TestOrbitClientHeaders(t *testing.T) {
 		if !tag.Match(raw) {
 			t.Fatal("go.mod does not require github.com/azrtydxb/kuvryn-orbit-go at a release tag")
 		}
-		// debt: ceiling — while the unpublished client (Orbit #509, API 0.4.0)
-		// is vendored under third_party/ behind a replace, "unreplaced" cannot
-		// hold, so only that half is skipped; the tag requirement above still
-		// applies. Revisit when the Orbit PRs for #509, #510 and #511 merge and
-		// a client tag is published: drop the replace and this skip together.
 		if strings.Contains(string(raw), "replace github.com/azrtydxb/kuvryn-orbit-go") {
-			t.Skip("SKIPPED while the temporary replace to third_party/kuvryn-orbit-go stands (debt: see go.mod); the unreplaced assertion is not checked")
+			t.Fatal("go.mod replaces github.com/azrtydxb/kuvryn-orbit-go; it must be required at a release tag, unreplaced")
 		}
 	})
 }

@@ -17,13 +17,4 @@ go 1.27
 // use, and keeping the bar low for who can build procoder costs nothing.
 toolchain go1.27.2
 
-require github.com/azrtydxb/kuvryn-orbit-go v0.3.0
-
-// debt: ceiling — the client is the unpublished tree Orbit's
-// tools/publishclient generates from the #509 branch (API 0.4.0), kept in
-// third_party/ because v0.3.0 has no historical checklist or evidence
-// fields. Revisit when the Orbit PRs for #509, #510 and #511 merge and a
-// client tag is published: delete third_party/, drop this replace, and
-// require that tag. While it stands, `go install procoder@<version>` does
-// not work: go refuses a module whose go.mod has a replace directive.
-replace github.com/azrtydxb/kuvryn-orbit-go => ./third_party/kuvryn-orbit-go
+require github.com/azrtydxb/kuvryn-orbit-go v0.6.0
