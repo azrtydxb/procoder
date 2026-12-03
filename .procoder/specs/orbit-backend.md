@@ -75,8 +75,9 @@ the gate, the suite) while the backlog lives in Orbit.
   criterion's ID: a commit as kind `commit`, with the URL built from the
   repository's https remote; a URL as kind `url`; a note as kind `note`.
   `met` refuses unless the criterion ends up with at least one linked
-  evidence ref. A note longer than Orbit's 200-character `source` is
-  refused, naming Orbit #514, until a note can carry a body.
+  evidence ref. A note's whole text is its body (`text`, at most 8192
+  bytes; Orbit #514, shipped in API 0.2.0) and its first line, cut to 200
+  characters, is its `source` label; a note over 8192 bytes is refused.
 - [S-7] Story and todo close in Orbit mode take no evidence file. procoder
   reads the issue, its checklist and its evidence refs, and runs its
   existing rigor (`backlog.CloseStoryWith`): a description, every required criterion `met` or
@@ -163,11 +164,12 @@ the gate, the suite) while the backlog lives in Orbit.
   (agent comments), #478 (public Go client) and #479 (sprint
   retrospective), all on 2026-12-02; #489 (documents) and #491 (decision
   records) on 2026-12-02 (Orbit PR #494). Still open, and needed before
-  this merges: #508, because `kuvryn-orbit-go` has never been published,
-  and so has no tag; and #512, because `info.version` was not bumped for
-  #494. **Decided 2026-12-03:** the build starts now against Orbit's
-  `pkg/orbitclient` through a temporary `replace`, and switches to the
-  tag before the pull request merges. Orbit #511 (milestones without a
+  this merges: #512, because `info.version` was not bumped for #494.
+  #508 closed on 2026-12-03 and `kuvryn-orbit-go` `v0.2.0` is published
+  from Orbit 1de7751 (documents, decision records and note bodies
+  included); procoder requires it by that tag. **Decided 2026-12-03:** the
+  build started against a vendored copy and moved to the tag before the
+  pull request. Orbit #511 (milestones without a
   target date) is open; until it lands, see the milestone row in Data.
 - **Go version.** The client's module declares `go 1.27`, so procoder's
   `go` line rises from 1.23 to 1.27 (accepted 2026-12-03). This is
@@ -321,7 +323,7 @@ summary ~ "<title>"`, compared exactly after the search. Neither case creates a
 - [ ] [S-6] `TestOrbitBoardUnreachable`: `procoder backlog board` and `procoder status` show the open stories the test server returns; with the server down they print "Orbit: not checked" — fails if an unreachable Orbit prints an empty board.
 - [ ] [S-7] `TestOrbitCloseSubmits`: `procoder backlog close story` on an issue with every criterion met, evidence, a clean gate and a green suite sends one Submission carrying the claim's `claimId` and `fence`, the issue's `acceptanceRevision`, `pass` for each `met` criterion and `unknown` with a note for a `not_applicable` one, the repository and `HEAD`; prints "submitted, awaiting review"; and sends no transition and no claim release; a submission that times out is re-sent with the same `Idempotency-Key` and the replay counts as success — fails if a transition is seen, a `not_applicable` criterion is sent as `pass`, or a timed-out submission leads to a release.
 - [ ] [S-7] `TestOrbitCloseRefusesUnmet`: the same close with one criterion `open`, or with one `met` criterion that has no linked evidence ref, exits 1, names the criterion, and sends no claim — fails if a claim request is seen.
-- [ ] [S-14] `TestOrbitCriterionEvidence`: `procoder backlog criterion PROC-1 2 met --commit abc123 --note "suite green"` sends two `createEvidenceRef` requests, both carrying criterion 2's ID (kinds `commit` and `note`), then one `updateAcceptanceCriterion` setting `met` with `If-Match`; `procoder backlog criterion PROC-1 3 met` with no evidence given or linked exits 1 and sends nothing; a 201-character note exits 1 naming Orbit #514 — fails if a ref lacks the criterion ID, a criterion becomes `met` without evidence, or the long note is truncated.
+- [ ] [S-14] `TestOrbitCriterionEvidence`: `procoder backlog criterion PROC-1 2 met --commit abc123 --note "suite green"` sends two `createEvidenceRef` requests, both carrying criterion 2's ID (kinds `commit` and `note`), then one `updateAcceptanceCriterion` setting `met` with `If-Match`; `procoder backlog criterion PROC-1 3 met` with no evidence given or linked exits 1 and sends nothing; a note over 8192 bytes exits 1 and sends nothing, and `TestOrbitLongNoteCarriesItsBody` sends a long note with its first line as `source` and the whole note as `text` — fails if a ref lacks the criterion ID, a criterion becomes `met` without evidence, or a note's body is lost or truncated.
 - [ ] [S-8] `TestOrbitEpicCloseRefuses`: `procoder backlog close epic` with one child not in status category `done` exits 1 naming the child — fails if the epic closes.
 - [ ] [S-9] `TestOrbitSprintLifecycle`: `procoder sprint open` without `--ends` exits 2 and sends nothing; `procoder sprint open`, `pull`, `carry` and `close` send the matching sprint create/start, scope and close requests; `close` exits 1 while a committed story is neither done nor carried; `open` exits 1 while the previous sprint's retrospective is empty; a close answered with 409 `sprint_scope_changed` exits 1 asking for a rerun; a close with a committed story whose submission is still pending review exits 1 naming it — fails if either refusal is skipped or the close is retried.
 - [ ] [S-10] `TestOrbitStalledNotChecked`: `procoder backlog stalled` in Orbit mode prints a NOT checked line with the reason and exits 1 — fails if it prints an empty stalled list.

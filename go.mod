@@ -19,9 +19,3 @@ toolchain go1.27.2
 
 require github.com/azrtydxb/kuvryn-orbit-go v0.2.0
 
-// debt: the Orbit client is the tree Orbit's tools/publishclient generates,
-// kept in third_party/ because kuvryn-orbit-go has never been published
-// (ceiling: an unpublished, hand-copied client that no tag pins). Revisit
-// when Orbit #508 publishes a tag: go get it, drop this replace and delete
-// third_party/ before the orbit-backend pull request merges.
-replace github.com/azrtydxb/kuvryn-orbit-go => ./third_party/kuvryn-orbit-go

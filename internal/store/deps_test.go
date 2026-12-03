@@ -2,6 +2,7 @@ package store
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -20,7 +21,7 @@ var allowedDeps = map[string]string{
 var requireLine = regexp.MustCompile(`(?m)^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]+/\S+)\s+v\S+`)
 
 // proved by: requiring any module outside allowedDeps fails this, and so
-// does an allowed module that grows a require of its own.
+// does an allowed module that brings one in transitively.
 //
 // The lockfile in this package is an O_EXCL file rather than flock because
 // a portable flock/LockFileEx pair costs golang.org/x/sys. That reasoning
@@ -36,10 +37,18 @@ func TestNoModuleDependencies(t *testing.T) {
 			t.Errorf("go.mod requires %s, which is not in allowedDeps — the reason the lock is a lockfile no longer holds", m[1])
 		}
 	}
-	// The allowed module's own go.mod, where it is in the tree, must not
-	// require anything: that is what makes the list above the whole set.
-	vendored := filepath.Join("..", "..", "third_party", "kuvryn-orbit-go", "go.mod")
-	if own, err := os.ReadFile(vendored); err == nil && strings.Contains(string(own), "require") {
-		t.Errorf("%s has grown a require — kuvryn-orbit-go is no longer standard-library only", vendored)
+	// The whole module graph, not only the direct requires: an allowed
+	// module that grows a dependency of its own puts it here.
+	cmd := exec.Command("go", "list", "-m", "all")
+	cmd.Dir = filepath.Join("..", "..")
+	graph, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("go list -m all: %v", err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(graph)), "\n") {
+		mod := strings.Fields(line)[0]
+		if _, ok := allowedDeps[mod]; !ok && mod != "procoder" {
+			t.Errorf("the module graph holds %s, which is not in allowedDeps", mod)
+		}
 	}
 }

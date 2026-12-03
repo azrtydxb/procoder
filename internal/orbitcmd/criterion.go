@@ -13,9 +13,13 @@ import (
 	"procoder/internal/orbit"
 )
 
-// noteLimit is the most an Orbit note evidence ref can hold: its only text
-// is `source`, 1–200 characters, until Orbit #514 gives a note a body.
-const noteLimit = 200
+// An Orbit note evidence ref carries its body in `text`, at most 8192
+// UTF-8 bytes, and a `source` label of at most 200 characters (Orbit #514,
+// API 0.2.0). procoder labels a note with its first line, cut to fit.
+const (
+	noteLimit   = 8192
+	sourceLimit = 200
+)
 
 // Evidence is one piece of evidence named on the command line.
 type Evidence struct {
@@ -131,7 +135,7 @@ func Criterion(ctx context.Context, c *orbit.Conn, root, key string, n int, stat
 
 	for _, ref := range refs {
 		r := ref
-		key := orbit.Key(v.issue.Id, cr.Id, r.Kind, r.Source, deref(r.Url))
+		key := orbit.Key(v.issue.Id, cr.Id, r.Kind, r.Source, deref(r.Url), deref(r.Text))
 		if _, _, err := c.C.CreateEvidenceRef(ctx, orbitclient.CreateEvidenceRefParams{IssueRef: v.issue.Id, IdempotencyKey: key}, &r); err != nil {
 			out("evidence not recorded: " + orbit.Describe(err))
 			return 1
@@ -191,10 +195,11 @@ func evidenceRef(root, criterionID string, e Evidence) (orbitclient.EvidenceRefC
 		if text == "" {
 			return ref, "--note is empty"
 		}
-		if n := len([]rune(text)); n > noteLimit {
-			return ref, fmt.Sprintf("--note is %d characters; an Orbit note holds %d until it can carry a body (Orbit #514) — shorten it, or link the full text with --url", n, noteLimit)
+		if n := len(text); n > noteLimit {
+			return ref, fmt.Sprintf("--note is %d bytes; an Orbit note holds %d — shorten it, or link the full text with --url", n, noteLimit)
 		}
-		ref.Kind, ref.Source = "note", text
+		label, _, _ := strings.Cut(text, "\n")
+		ref.Kind, ref.Source, ref.Text = "note", truncate(strings.TrimSpace(label), sourceLimit), ptr(text)
 	default:
 		return ref, "unknown evidence kind " + e.Kind
 	}

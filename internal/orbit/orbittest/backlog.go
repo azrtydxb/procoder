@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 // Backlog is an in-memory Orbit project behind the fake: issues with their
@@ -385,6 +386,21 @@ func (b *Backlog) createEvidence(w http.ResponseWriter, r *http.Request) {
 	it := b.Find(r.PathValue("ref"))
 	if it == nil {
 		Problem(w, 404, "not_found", "no issue")
+		return
+	}
+	// Orbit's limits (API 0.2.0): a 1–200 character source, and a text body
+	// of at most 8192 bytes that only a note may carry.
+	src, _ := in["source"].(string)
+	text, hasText := in["text"].(string)
+	switch {
+	case src == "" || utf8.RuneCountInString(src) > 200:
+		Problem(w, 422, "validation_failed", "source must be 1-200 characters")
+		return
+	case hasText && in["kind"] != "note":
+		Problem(w, 422, "validation_failed", "only a note carries text")
+		return
+	case len(text) > 8192:
+		Problem(w, 422, "validation_failed", "text over 8192 bytes")
 		return
 	}
 	in["id"] = b.next("ev")

@@ -188,8 +188,9 @@ where `Evidence{Kind, Value string}`.
       linked refs.
 - [ ] `--commit <sha>`: the URL is `<https remote>/commit/<sha>`, from
       `git remote get-url origin` (an ssh remote is rewritten to https).
-      No https remote refuses. `--url` must be https. `--note` over 200
-      characters refuses, naming Orbit #514.
+      No https remote refuses. `--url` must be https. `--note` is sent as
+      `text` (at most 8192 bytes) with its first line, cut to 200
+      characters, as `source`.
 - [ ] Send `CreateEvidenceRef{criterionId, kind, url|nil, source, revision}`
       with `Key(issueID, criterionID, kind, value)`. Then
       `UpdateAcceptanceCriterion{state}` with `If-Match` set to the
@@ -273,7 +274,7 @@ Interfaces: none.
       credential and its four grants, that the board must already exist,
       what the URL binding does and does not defend against, the
       per-criterion evidence flow, and what is not available yet (Orbit
-      #511 and #514).
+      #511 and #516).
 - [ ] `procoder docs` reports nothing broken, and `procoder agents`
       shows no drift.
 
@@ -282,8 +283,8 @@ Interfaces: none.
 Files: `go.mod`, `go.sum`, `third_party/` (deleted).
 Interfaces: none.
 
-- [ ] When Orbit #508 publishes a tag, run
+- [x] When Orbit #508 publishes a tag, run
       `go get github.com/azrtydxb/kuvryn-orbit-go@<tag>`, drop the
       `replace` and its `debt:` line, and delete `third_party/`.
-- [ ] `procoder test` and `procoder check` are green, and the
+- [x] `procoder test` and `procoder check` are green, and the
       `TestOrbitClientHeaders` module-pin assertion passes.

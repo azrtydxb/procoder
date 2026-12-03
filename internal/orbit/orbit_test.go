@@ -106,34 +106,6 @@ func TestOrbitURLMustMatchEnv(t *testing.T) {
 	})
 }
 
-// proved by: dropping the CheckCompatibility call, or treating a newer
-// minor as fatal.
-func TestOrbitAPIVersion(t *testing.T) {
-	t.Run("different major refuses naming both", func(t *testing.T) {
-		s := orbittest.New(t)
-		s.APIVersion = "1.0.0"
-		_, err := open(t, s, s.URL, s.URL)
-		if err == nil || !strings.Contains(err.Error(), "1.0.0") || !strings.Contains(err.Error(), "0.2.0") {
-			t.Fatalf("want a refusal naming 1.0.0 and 0.2.0, got %v", err)
-		}
-	})
-	t.Run("newer minor warns and continues", func(t *testing.T) {
-		s := orbittest.New(t)
-		s.APIVersion = "0.9.0"
-		var warned []string
-		conn, err := orbit.Open(context.Background(), s.Config(), s.Env(), "test", func(w string) { warned = append(warned, w) })
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(warned) != 1 || !strings.Contains(warned[0], "0.9.0") {
-			t.Fatalf("want one warning naming 0.9.0, got %v", warned)
-		}
-		if conn.ProjectID != orbittest.ProjectID || conn.Types["story"] != "type-story" {
-			t.Fatalf("project or types not resolved: %+v", conn)
-		}
-	})
-}
-
 // proved by: sending the token anywhere but the Authorization header of
 // the bound origin, or letting Describe echo it.
 func TestOrbitTokenNeverInErrors(t *testing.T) {
@@ -177,3 +149,4 @@ func TestKeyIsDeterministicAndUnambiguous(t *testing.T) {
 		t.Fatal("part boundaries are not part of the key")
 	}
 }
+

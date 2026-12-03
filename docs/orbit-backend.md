@@ -127,8 +127,8 @@ that criterion, and then the criterion's state changes:
 - `--commit` must name a commit in this repository. procoder links it
   through the https address of the `origin` remote.
 - `--url` must be https.
-- `--note` holds at most 200 characters until Orbit #514 gives a note a
-  body.
+- `--note` holds up to 8192 bytes. Its first line is the note's label
+  in Orbit, and the whole text is its body.
 
 A criterion can't become `met` without at least one linked piece of
 evidence.
@@ -200,6 +200,5 @@ never contacts Orbit.
 | `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                      |
 | Epics nested under milestones on the board | The same.                                                                                |
 | Milestones without a target date           | Orbit requires one (Orbit #511).                                                         |
-| Notes over 200 characters                  | A note evidence ref has no body yet (Orbit #514).                                        |
 | `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked. |
 | Moving an existing file-mode backlog       | `procoder backlog migrate` (spec `orbit-migration`).                                     |

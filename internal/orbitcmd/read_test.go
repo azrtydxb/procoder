@@ -2,6 +2,7 @@ package orbitcmd
 
 import (
 	"context"
+	"fmt"
 	"os/exec"
 	"strings"
 	"testing"
@@ -127,11 +128,11 @@ func TestOrbitCriterionEvidence(t *testing.T) {
 	if code := Criterion(context.Background(), f.conn, f.root, "PROC-1", 3, "met", nil, f.print); code != 1 || !f.said("needs evidence") {
 		t.Fatalf("met without evidence: exit %d, %q", code, f.out)
 	}
-	long := strings.Repeat("x", 201)
+	long := strings.Repeat("x", 8193)
 	f.out = nil
 	if code := Criterion(context.Background(), f.conn, f.root, "PROC-1", 3, "met",
-		[]Evidence{{"commit", sha}, {"note", long}}, f.print); code != 1 || !f.said("Orbit #514") {
-		t.Fatalf("long note: exit %d, %q", code, f.out)
+		[]Evidence{{"commit", sha}, {"note", long}}, f.print); code != 1 || !f.said("holds 8192") {
+		t.Fatalf("over-long note: exit %d, %q", code, f.out)
 	}
 	if after := len(f.writes()); after != before {
 		t.Fatalf("refused criteria still wrote %d request(s)", after-before)
@@ -151,5 +152,21 @@ func TestOrbitCriterionRefusesAForeignCommit(t *testing.T) {
 	}
 	if len(f.writes()) != 0 {
 		t.Fatal("an unknown commit was sent")
+	}
+}
+
+// proved by: sending a long note in source (Orbit refuses past 200
+// characters), or dropping its body.
+func TestOrbitLongNoteCarriesItsBody(t *testing.T) {
+	f := newFixture(t)
+	story := f.b.AddIssue("story", "S", "", "c1")
+	body := "suite green on darwin and linux\n" + strings.Repeat("ok  procoder/internal/x\n", 200)
+	if code := Criterion(context.Background(), f.conn, f.root, story.Key, 1, "met",
+		[]Evidence{{"note", body}}, f.print); code != 0 {
+		t.Fatalf("exit %d, %q", code, f.out)
+	}
+	ev := story.Evidence[0]
+	if ev["source"] != "suite green on darwin and linux" || ev["text"] != strings.TrimSpace(body) {
+		t.Fatalf("note sent as source %q, text %d bytes", ev["source"], len(fmt.Sprint(ev["text"])))
 	}
 }
