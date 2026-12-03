@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-03 06:32 UTC. procoder reads this
+Written 2026-12-03 09:28 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -264,6 +264,22 @@ Key: 5517b4921f0f
 Question: Does the decisions queue and its principles change ship in v3.1.1, or wait?
 
 Answer: in v3.1.1 — ADR 0003 governs major, and 2.0.1 already shipped new enforcement in a patch
+
+## [decision] decisions.md
+
+Key: 57a40e63cd33
+Question: Start building `procoder backlog migrate` now, or after the Orbit PRs land?
+
+The migration spec (orbit-migration) is COMPLETE; building it waited on
+Orbit #509, #510 and #511, which are now being implemented as PRs.
+
+- Start now, against the Orbit branches through a temporary client, and
+  move to the published tag before the procoder PR merges (the way the
+  backend was built). (recommended)
+- Wait until the three Orbit PRs are merged, deployed and a client tag is
+  published, then build.
+
+Answer: "it should already been merged" — nothing of it was built or merged (Orbit #509/#510/#511 still in progress, no client tag); taken as: do not wait, build migrate now against the Orbit branches. (Pascal, 2026-12-03)
 
 ## [decision] decisions.md
 

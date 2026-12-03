@@ -725,3 +725,14 @@ Nothing fails silently.
 - Drop it as a merge precondition; keep #512 open as a follow-up in the
   spec. (recommended)
 - Keep it: open the PR now, merge only after #512 lands.
+
+## Start building `procoder backlog migrate` now, or after the Orbit PRs land?
+
+The migration spec (orbit-migration) is COMPLETE; building it waited on
+Orbit #509, #510 and #511, which are now being implemented as PRs.
+
+- Start now, against the Orbit branches through a temporary client, and
+  move to the published tag before the procoder PR merges (the way the
+  backend was built). (recommended)
+- Wait until the three Orbit PRs are merged, deployed and a client tag is
+  published, then build.
