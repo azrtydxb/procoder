@@ -314,6 +314,17 @@ procoder cannot read is reported as unread, never as nothing waiting.
   while the rest still close.
 - `close epic <id>` / `close milestone <id>` — refuse while any child
   is open; epic close warns on spec drift (never blocks on it).
+- `push <draft>` — Orbit mode only: validate a draft with the file-mode
+  checks and create it in Orbit, refusing a duplicate by kind, title and
+  parent. See [Run the backlog in Kuvryn Orbit](orbit-backend.md).
+- `criterion <KEY> [<n> met|not_applicable|open [--commit <sha>]
+[--url <url>] [--note <text>]...]` — Orbit mode only: list a story's
+  criteria, or link evidence to criterion `n` and set its state; `met`
+  without linked evidence is refused.
+
+With `[backlog] backend = "orbit"` every subcommand above reads and writes
+Kuvryn Orbit instead of `.procoder/backlog/`, with the same refusals; see
+[Run the backlog in Kuvryn Orbit](orbit-backend.md).
 
 **`backlog scope`** — did the change stay where the plans said it would?
 
@@ -372,7 +383,8 @@ Scope-boxed sprints over the backlog — a goal plus the stories pulled
 into it, no story points, no calendar enforcement.
 
 - `open <goal>` — refuses while another sprint is active (one active
-  sprint is the WIP limit); prints the sprint file.
+  sprint is the WIP limit); prints the sprint file. In Orbit mode it
+  creates and starts the sprint and needs `--ends YYYY-MM-DD`.
 - `pull <story-id>...` — commits stories to the active sprint; done,
   missing, or already-committed stories are refused individually while
   the rest still pull.

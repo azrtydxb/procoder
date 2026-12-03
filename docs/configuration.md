@@ -474,7 +474,8 @@ told.
 | `orbit_board`   | board ID         | —       | The board sprints run on. It must already exist.            |
 
 `files` is `.procoder/backlog/` and `.procoder/todo/`. With `orbit`, the
-same commands work against Kuvryn Orbit. All four `orbit_*` keys are required
+same commands work against Kuvryn Orbit: see
+[Run the backlog in Kuvryn Orbit](orbit-backend.md). All four `orbit_*` keys are required
 under `orbit`, and a missing one is a blocking finding on the `backend`
 line. `orbit_url` must be `https`; plain `http` is accepted only to a
 loopback address, for tests.
