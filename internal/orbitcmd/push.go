@@ -229,22 +229,16 @@ func (p pusher) issue(d Draft) int {
 
 // findMilestone is the project's milestone with this ID or exact name.
 func (p pusher) findMilestone(ref string) (*orbitclient.Milestone, error) {
-	params := orbitclient.ListMilestonesParams{ProjectId: p.c.ProjectID}
-	for {
-		page, _, err := p.c.C.ListMilestones(p.ctx, params)
-		if err != nil {
-			return nil, err
-		}
-		for i := range page.Items {
-			if page.Items[i].Id == ref || page.Items[i].Name == ref {
-				return &page.Items[i], nil
-			}
-		}
-		if page.NextCursor == "" {
-			return nil, nil
-		}
-		params.Cursor = ptr(page.NextCursor)
+	list, err := milestones(p.ctx, p.c)
+	if err != nil {
+		return nil, err
 	}
+	for i := range list {
+		if list[i].Id == ref || list[i].Name == ref {
+			return &list[i], nil
+		}
+	}
+	return nil, nil
 }
 
 // findEpic resolves an Epic: header: an issue key, or the exact title of
@@ -289,44 +283,39 @@ func (p pusher) findIssue(typeKey, title, parentID string) (*orbitclient.Issue, 
 	if parentID != "" {
 		params.ParentId = ptr(parentID)
 	}
-	for {
-		page, _, err := p.c.C.ListIssues(p.ctx, params)
-		if err != nil {
-			return nil, err
-		}
-		for i := range page.Items {
-			it := page.Items[i]
-			sameParent := (it.ParentId == nil && parentID == "") || (it.ParentId != nil && *it.ParentId == parentID)
-			if it.Summary == title && it.IssueTypeId == p.c.Types[typeKey] && sameParent {
-				return &it, nil
-			}
-		}
-		if page.NextCursor == "" {
-			return nil, nil
-		}
-		params.Cursor = ptr(page.NextCursor)
+	list, err := allIssues(p.ctx, p.c, params)
+	if err != nil {
+		return nil, err
 	}
+	for i := range list {
+		it := list[i]
+		sameParent := (it.ParentId == nil && parentID == "") || (it.ParentId != nil && *it.ParentId == parentID)
+		if it.Summary == title && it.IssueTypeId == p.c.Types[typeKey] && sameParent {
+			return &it, nil
+		}
+	}
+	return nil, nil
 }
 
 // findDocument is the project's document of this kind titled exactly
 // title, or nil.
 func (p pusher) findDocument(kind, title string) (*orbitclient.DocumentSummary, error) {
-	params := orbitclient.ListDocumentsParams{ProjectId: p.c.ProjectID, Kind: ptr(kind), Q: ptr(title)}
-	for {
-		page, _, err := p.c.C.ListDocuments(p.ctx, params)
+	list, err := orbit.Pages(func(cur *string) ([]orbitclient.DocumentSummary, string, error) {
+		page, _, err := p.c.C.ListDocuments(p.ctx, orbitclient.ListDocumentsParams{ProjectId: p.c.ProjectID, Kind: ptr(kind), Q: ptr(title), Cursor: cur})
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		for i := range page.Items {
-			if page.Items[i].Title == title {
-				return &page.Items[i], nil
-			}
-		}
-		if page.NextCursor == "" {
-			return nil, nil
-		}
-		params.Cursor = ptr(page.NextCursor)
+		return page.Items, page.NextCursor, nil
+	})
+	if err != nil {
+		return nil, err
 	}
+	for i := range list {
+		if list[i].Title == title {
+			return &list[i], nil
+		}
+	}
+	return nil, nil
 }
 
 func (p pusher) milestone(d Draft) int {

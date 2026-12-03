@@ -85,8 +85,7 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 	case "adr check":
 		return orbitcmd.ADRCheck(ctx, conn, s.out), true
 	case "todo list":
-		_, code := orbitcmd.TodoList(ctx, conn, s.out)
-		return code, true
+		return orbitcmd.TodoList(ctx, conn, s.out), true
 	case "todo show":
 		if len(args) != 2 {
 			return usageErr(s.stderr), true

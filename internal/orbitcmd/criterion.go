@@ -49,23 +49,22 @@ func readIssue(ctx context.Context, c *orbit.Conn, key string) (*issueView, erro
 	}
 	v := &issueView{issue: it, criteria: list.Items, etag: resp.ETag, checklistVersion: list.ChecklistVersion,
 		evidence: map[string][]orbitclient.EvidenceRef{}}
-	params := orbitclient.ListEvidenceRefsParams{IssueRef: it.Id}
-	for {
-		page, _, err := c.C.ListEvidenceRefs(ctx, params)
+	refs, err := orbit.Pages(func(cur *string) ([]orbitclient.EvidenceRef, string, error) {
+		page, _, err := c.C.ListEvidenceRefs(ctx, orbitclient.ListEvidenceRefsParams{IssueRef: it.Id, Cursor: cur})
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		for _, e := range page.Items {
-			if e.CriterionId != nil && *e.CriterionId != "" {
-				v.evidence[*e.CriterionId] = append(v.evidence[*e.CriterionId], e)
-			} else {
-				v.unlinked = append(v.unlinked, e)
-			}
+		return page.Items, page.NextCursor, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range refs {
+		if e.CriterionId != nil && *e.CriterionId != "" {
+			v.evidence[*e.CriterionId] = append(v.evidence[*e.CriterionId], e)
+		} else {
+			v.unlinked = append(v.unlinked, e)
 		}
-		if page.NextCursor == "" {
-			break
-		}
-		params.Cursor = ptr(page.NextCursor)
 	}
 	return v, nil
 }

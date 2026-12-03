@@ -8,6 +8,7 @@ func TestHTTPSRepo(t *testing.T) {
 		"https://github.com/azrtydxb/procoder.git": "https://github.com/azrtydxb/procoder",
 		"https://x-token:secret@github.com/o/r":    "https://github.com/o/r",
 		"ssh://git@github.com:22/o/r.git":          "https://github.com/o/r",
+		"ssh://github.com/team/repo@v2.git":        "https://github.com/team/repo@v2",
 		"https://github.com/o/r/":                  "https://github.com/o/r",
 		"/srv/git/r.git":                           "",
 		"file:///srv/git/r.git":                    "",

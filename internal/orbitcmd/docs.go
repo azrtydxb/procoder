@@ -17,19 +17,13 @@ import (
 // documents route is an Orbit without a document store (before Orbit
 // #489), which is said as such — never read as "no documents".
 func documents(ctx context.Context, c *orbit.Conn, kind string) ([]orbitclient.DocumentSummary, error) {
-	params := orbitclient.ListDocumentsParams{ProjectId: c.ProjectID, Kind: ptr(kind)}
-	var out []orbitclient.DocumentSummary
-	for {
-		page, _, err := c.C.ListDocuments(ctx, params)
+	return orbit.Pages(func(cur *string) ([]orbitclient.DocumentSummary, string, error) {
+		page, _, err := c.C.ListDocuments(ctx, orbitclient.ListDocumentsParams{ProjectId: c.ProjectID, Kind: ptr(kind), Cursor: cur})
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		out = append(out, page.Items...)
-		if page.NextCursor == "" {
-			return out, nil
-		}
-		params.Cursor = ptr(page.NextCursor)
-	}
+		return page.Items, page.NextCursor, nil
+	})
 }
 
 func docsNotChecked(out func(string), what string, err error) int {

@@ -70,6 +70,7 @@ func TestOrbitURLScheme(t *testing.T) {
 		"https://user:pw@orbit.azrty.com":         false,
 		"https://orbit.azrty.com/?x=1":            false,
 		"https://orbit.azrty.com/#frag":           false,
+		"https://orbit.azrty.com/?":               false,
 		"ftp://orbit.azrty.com":                   false,
 		"orbit.azrty.com":                         false,
 		"https://orbit.azrty.com/tenant/instance": true,
@@ -99,5 +100,28 @@ func TestOrbitTokenInConfigBlocksAndIsRedacted(t *testing.T) {
 	}
 	if strings.Contains(problemTexts(cfg), secret) {
 		t.Fatal("problem text echoes the token")
+	}
+}
+
+// proved by: printing the key side of a line that has no "=" (it is the
+// whole line), skipping comments before the token check, or matching only
+// agent and personal tokens.
+func TestOrbitTokenShapesAreNeverEchoed(t *testing.T) {
+	secret := "s3cr3t" + "VALUEdoNotPrint"
+	for _, line := range []string{
+		"orb_agt_" + secret,
+		"[orb_agt_" + secret + "]",
+		"# old token: orb_ext_" + secret,
+		"orbit_token = \"orb_ext_" + secret + "\"",
+		"orb_scim_" + secret + " = 1",
+	} {
+		cfg := Load(write(t, t.TempDir(), "[backlog]\n"+line+"\n"))
+		got := problemTexts(cfg)
+		if !strings.Contains(got, "PROCODER_ORBIT_TOKEN") {
+			t.Errorf("%q: no token problem:\n%s", line, got)
+		}
+		if strings.Contains(got, secret) {
+			t.Errorf("%q: the problem echoes the token:\n%s", line, got)
+		}
 	}
 }

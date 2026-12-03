@@ -198,3 +198,19 @@ func TestOrbitCriterionRerunSkipsLinkedEvidence(t *testing.T) {
 		t.Fatal("the rerun did not set the state")
 	}
 }
+
+// proved by: reading only the first page of milestones — Orbit pages 50 to
+// a page, and the 51st would vanish from list with nothing said.
+func TestOrbitListPagesMilestones(t *testing.T) {
+	f := newFixture(t)
+	for i := range 51 {
+		f.b.Milestones = append(f.b.Milestones, map[string]any{"id": fmt.Sprintf("ms-%d", i), "name": fmt.Sprintf("M%d", i),
+			"state": "open", "targetDate": "2027-01-01"})
+	}
+	if code := List(context.Background(), f.conn, f.print); code != 0 {
+		t.Fatalf("exit %d, %q", code, f.out)
+	}
+	if !f.said("ms-50") {
+		t.Fatal("the 51st milestone, on the second page, is missing from the list")
+	}
+}

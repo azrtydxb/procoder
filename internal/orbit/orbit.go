@@ -63,8 +63,12 @@ func Open(ctx context.Context, cfg config.Config, env func(string) string, cliVe
 	hc := &http.Client{
 		Timeout: RequestTimeout,
 		// The API never redirects. Following one could carry the bearer
-		// token to a host nobody bound it to.
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		// token to a host nobody bound it to — and handing the 3xx back as
+		// a response would read a redirected write, whose body is empty,
+		// as a success. It is an error, reported as not checked.
+		CheckRedirect: func(r *http.Request, _ []*http.Request) error {
+			return errors.New("Orbit answered with a redirect to " + r.URL.Host + "; procoder does not follow redirects")
+		},
 	}
 	c, err := orbitclient.New(t.URL, cfg.OrbitOrg,
 		orbitclient.WithToken(t.Token),
@@ -101,40 +105,37 @@ func Open(ctx context.Context, cfg config.Config, env func(string) string, cliVe
 // findProject resolves a project key to its ID. getProject takes only an
 // ID, so the key is found by listing — the list is small and read once.
 func findProject(ctx context.Context, c *orbitclient.Client, key string) (string, error) {
-	var cursor *string
-	for {
-		page, _, err := c.ListProjects(ctx, orbitclient.ListProjectsParams{Cursor: cursor})
+	projects, err := Pages(func(cur *string) ([]orbitclient.Project, string, error) {
+		page, _, err := c.ListProjects(ctx, orbitclient.ListProjectsParams{Cursor: cur})
 		if err != nil {
-			return "", errors.New(Describe(err))
+			return nil, "", err
 		}
-		for _, p := range page.Items {
-			if strings.EqualFold(p.Key, key) {
-				return p.Id, nil
-			}
-		}
-		if page.NextCursor == "" {
-			return "", fmt.Errorf("Orbit: no project %s in this organization that the credential can see", key)
-		}
-		next := page.NextCursor
-		cursor = &next
+		return page.Items, page.NextCursor, nil
+	})
+	if err != nil {
+		return "", errors.New(Describe(err))
 	}
+	for _, p := range projects {
+		if strings.EqualFold(p.Key, key) {
+			return p.Id, nil
+		}
+	}
+	return "", fmt.Errorf("Orbit: no project %s in this organization that the credential can see", key)
 }
 
 func (conn *Conn) loadTypes(ctx context.Context) error {
-	var cursor *string
-	for {
-		page, _, err := conn.C.ListIssueTypes(ctx, orbitclient.ListIssueTypesParams{Cursor: cursor})
+	types, err := Pages(func(cur *string) ([]orbitclient.IssueType, string, error) {
+		page, _, err := conn.C.ListIssueTypes(ctx, orbitclient.ListIssueTypesParams{Cursor: cur})
 		if err != nil {
-			return errors.New(Describe(err))
+			return nil, "", err
 		}
-		for _, t := range page.Items {
-			conn.Types[t.Key] = t.Id
-		}
-		if page.NextCursor == "" {
-			break
-		}
-		next := page.NextCursor
-		cursor = &next
+		return page.Items, page.NextCursor, nil
+	})
+	if err != nil {
+		return errors.New(Describe(err))
+	}
+	for _, t := range types {
+		conn.Types[t.Key] = t.Id
 	}
 	var missing []string
 	for _, k := range requiredTypes {

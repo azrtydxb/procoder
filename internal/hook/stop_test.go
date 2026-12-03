@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"procoder/internal/orbit/orbittest"
 )
 
 func stopRepo(t *testing.T) string {
@@ -56,7 +58,7 @@ func shortHead(t *testing.T, root string) string {
 
 func TestStopWritesTheFactsBlockWithHead(t *testing.T) {
 	root := stopRepo(t)
-	if code := Stop(strings.NewReader(`{"hook_event_name":"Stop","cwd":"`+filepath.ToSlash(root)+`"}`), root); code != 0 {
+	if code := Stop(strings.NewReader(`{"hook_event_name":"Stop","cwd":"`+filepath.ToSlash(root)+`"}`), root, noEnv); code != 0 {
 		t.Fatalf("stop exit %d — a session ending must never fail", code)
 	}
 	note := readHandoff(t, root)
@@ -73,7 +75,7 @@ func TestStopWritesTheFactsBlockWithHead(t *testing.T) {
 // An empty stdin is a host that sent nothing; the note is still written.
 func TestStopToleratesAnEmptyPayload(t *testing.T) {
 	root := stopRepo(t)
-	if code := Stop(strings.NewReader(""), root); code != 0 {
+	if code := Stop(strings.NewReader(""), root, noEnv); code != 0 {
 		t.Fatalf("stop exit %d", code)
 	}
 	if !strings.Contains(readHandoff(t, root), factsOpen) {
@@ -83,7 +85,7 @@ func TestStopToleratesAnEmptyPayload(t *testing.T) {
 
 func TestAgentNotesSurviveTheNextStopWhileFactsUpdate(t *testing.T) {
 	root := stopRepo(t)
-	Stop(strings.NewReader("{}"), root)
+	Stop(strings.NewReader("{}"), root, noEnv)
 
 	note := readHandoff(t, root)
 	mine := "I was mid-way through the parser rewrite; next is the error path."
@@ -99,7 +101,7 @@ func TestAgentNotesSurviveTheNextStopWhileFactsUpdate(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "new.txt"), []byte("x\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	Stop(strings.NewReader("{}"), root)
+	Stop(strings.NewReader("{}"), root, noEnv)
 
 	after := readHandoff(t, root)
 	if !strings.Contains(after, mine) {
@@ -126,7 +128,7 @@ func TestHandDeletedMarkersRewriteTheFileAndKeepTheNotes(t *testing.T) {
 		[]byte("# procoder handoff\n\nsome stale hand-written facts\n\n"+notesHead+"\n\n"+mine+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	Stop(strings.NewReader("{}"), root)
+	Stop(strings.NewReader("{}"), root, noEnv)
 
 	after := readHandoff(t, root)
 	if !strings.Contains(after, factsOpen) || !strings.Contains(after, factsClose) {
@@ -157,10 +159,41 @@ func TestUnwritableStateDirectoryExitsZeroSilently(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
 
-	if code := Stop(strings.NewReader("{}"), root); code != 0 {
+	if code := Stop(strings.NewReader("{}"), root, noEnv); code != 0 {
 		t.Fatalf("stop exit %d — an unwritable state directory must never break a session", code)
 	}
 	if _, err := os.Stat(handoffPath(root)); err == nil {
 		t.Fatal("a note was written into a directory that should have refused it")
+	}
+}
+
+// noEnv is a calling session with nothing set.
+func noEnv(string) string { return "" }
+
+// proved by: reading the daemon's own environment for the handoff's
+// backlog lines — the note then says the token is not set, though the
+// session that ended had one.
+func TestStopReadsTheCallersEnvironment(t *testing.T) {
+	srv := orbittest.New(t)
+	srv.WithBacklog()
+	root := t.TempDir()
+	cfg := "[backlog]\nbackend = \"orbit\"\norbit_url = \"" + srv.URL + "\"\norbit_org = \"" + orbittest.Org +
+		"\"\norbit_project = \"" + orbittest.Project + "\"\norbit_board = \"" + orbittest.Board + "\"\n"
+	if err := os.MkdirAll(filepath.Join(root, ".procoder"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".procoder", "config.toml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PROCODER_ORBIT_TOKEN", "") // the daemon has none
+	t.Setenv("PROCODER_ORBIT_URL", "")
+	caller := srv.Env()
+	Stop(strings.NewReader("{}"), root, caller)
+	raw, err := os.ReadFile(filepath.Join(root, ".procoder", "state", "handoff.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "PROCODER_ORBIT_TOKEN") {
+		t.Fatalf("the handoff read the daemon's environment:\n%s", raw)
 	}
 }

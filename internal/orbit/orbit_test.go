@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
+
 	"procoder/internal/orbit"
 	"procoder/internal/orbit/orbittest"
 )
@@ -102,6 +104,27 @@ func TestOrbitURLMustMatchEnv(t *testing.T) {
 		}
 		if n := len(other.Requests()); n != 0 {
 			t.Fatalf("the redirect was followed: the other origin saw %d request(s)", n)
+		}
+	})
+
+	// proved by: returning the 3xx as a response — an empty-bodied
+	// redirect on a write then decodes as a created, zero-valued issue.
+	t.Run("a redirected write is an error, not a success", func(t *testing.T) {
+		s := orbittest.New(t)
+		conn, err := open(t, s, s.URL, s.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.Handle("POST", "/issues", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "https://elsewhere.example/issues", http.StatusPermanentRedirect)
+		})
+		_, _, err = conn.C.CreateIssue(context.Background(),
+			orbitclient.CreateIssueParams{IdempotencyKey: "k"}, &orbitclient.IssueCreate{Summary: "x"})
+		if err == nil {
+			t.Fatal("a redirected create read as success")
+		}
+		if !orbit.Unreachable(err) || !strings.Contains(orbit.Describe(err), "not checked") {
+			t.Fatalf("a refused redirect should read as not checked, got %v", orbit.Describe(err))
 		}
 	})
 }

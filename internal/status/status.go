@@ -68,21 +68,10 @@ type Data struct {
 	Dirty int
 }
 
-// Report is the state of play as the lines a person reads.
-func Report(root string) []string {
-	lines, _ := reportData(root, Budget, os.Getenv)
-	return lines
-}
-
-// ReportData is Report plus the values behind it, for a caller that wants
-// the state as data.
-func ReportData(root string) (Data, []string) {
-	return ReportDataEnv(root, os.Getenv)
-}
-
-// ReportDataEnv is ReportData over a caller's environment rather than this
-// process's: the daemon answers for many sessions, and an Orbit-mode
-// repository's credential is the caller's, never the daemon's.
+// ReportDataEnv is the state of play — the lines a person reads, and the
+// values behind them — over the CALLER's environment. There is no variant
+// that reads this process's own: the daemon answers for many sessions, and
+// an Orbit-mode repository's credential is the caller's, never the daemon's.
 func ReportDataEnv(root string, env func(string) string) (Data, []string) {
 	lines, data := reportData(root, Budget, env)
 	return data, lines
@@ -175,9 +164,10 @@ func reportData(root string, budget time.Duration, env func(string) string) ([]s
 
 // Run prints the report. Exit 0 always — a report cannot fail; the lines say
 // what could not be read.
-func Run(root string, out func(string)) int {
+func Run(root string, env func(string) string, out func(string)) int {
 	out(Header)
-	for _, line := range Report(root) {
+	_, lines := ReportDataEnv(root, env)
+	for _, line := range lines {
 		out(line)
 	}
 	return 0

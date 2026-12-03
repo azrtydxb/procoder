@@ -32,11 +32,9 @@ func readProject(ctx context.Context, c *orbit.Conn) (*project, error) {
 	if p.issues, err = allIssues(ctx, c, orbitclient.ListIssuesParams{ProjectId: ptr(c.ProjectID)}); err != nil {
 		return nil, err
 	}
-	ms, _, err := c.C.ListMilestones(ctx, orbitclient.ListMilestonesParams{ProjectId: c.ProjectID})
-	if err != nil {
+	if p.milestones, err = milestones(ctx, c); err != nil {
 		return nil, err
 	}
-	p.milestones = ms.Items
 	sprints, err := boardSprints(ctx, c, "")
 	if err != nil {
 		return nil, err
@@ -52,18 +50,25 @@ func readProject(ctx context.Context, c *orbit.Conn) (*project, error) {
 
 // allIssues pages through listIssues until Orbit says there is no more.
 func allIssues(ctx context.Context, c *orbit.Conn, params orbitclient.ListIssuesParams) ([]orbitclient.Issue, error) {
-	var out []orbitclient.Issue
-	for {
+	return orbit.Pages(func(cur *string) ([]orbitclient.Issue, string, error) {
+		params.Cursor = cur
 		page, _, err := c.C.ListIssues(ctx, params)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		out = append(out, page.Items...)
-		if page.NextCursor == "" {
-			return out, nil
+		return page.Items, page.NextCursor, nil
+	})
+}
+
+// milestones is every milestone of the project.
+func milestones(ctx context.Context, c *orbit.Conn) ([]orbitclient.Milestone, error) {
+	return orbit.Pages(func(cur *string) ([]orbitclient.Milestone, string, error) {
+		page, _, err := c.C.ListMilestones(ctx, orbitclient.ListMilestonesParams{ProjectId: c.ProjectID, Cursor: cur})
+		if err != nil {
+			return nil, "", err
 		}
-		params.Cursor = ptr(page.NextCursor)
-	}
+		return page.Items, page.NextCursor, nil
+	})
 }
 
 // boardSprints is every sprint on the configured board, in one state when
@@ -73,18 +78,14 @@ func boardSprints(ctx context.Context, c *orbit.Conn, state string) ([]orbitclie
 	if state != "" {
 		params.State = ptr(state)
 	}
-	var out []orbitclient.Sprint
-	for {
+	return orbit.Pages(func(cur *string) ([]orbitclient.Sprint, string, error) {
+		params.Cursor = cur
 		page, _, err := c.C.ListSprints(ctx, params)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		out = append(out, page.Items...)
-		if page.NextCursor == "" {
-			return out, nil
-		}
-		params.Cursor = ptr(page.NextCursor)
-	}
+		return page.Items, page.NextCursor, nil
+	})
 }
 
 // kindOf is procoder's word for an issue: epic, story, bug, todo, or task
@@ -236,11 +237,11 @@ func (p *project) storyLine(types connTypes, s orbitclient.Issue) string {
 }
 
 // TodoList prints the procoder todos: Orbit tasks carrying TodoLabel.
-func TodoList(ctx context.Context, c *orbit.Conn, out func(string)) ([]orbitclient.Issue, int) {
+func TodoList(ctx context.Context, c *orbit.Conn, out func(string)) int {
 	issues, err := allIssues(ctx, c, orbitclient.ListIssuesParams{ProjectId: ptr(c.ProjectID),
 		Q: ptr("type = task AND labels = " + TodoLabel)})
 	if err != nil {
-		return nil, NotChecked(out, "todo list", err)
+		return NotChecked(out, "todo list", err)
 	}
 	var todos []orbitclient.Issue
 	for _, it := range issues {
@@ -250,12 +251,12 @@ func TodoList(ctx context.Context, c *orbit.Conn, out func(string)) ([]orbitclie
 	}
 	if len(todos) == 0 {
 		out("no tasks — `procoder todo add <title>` drafts one to push")
-		return todos, 0
+		return 0
 	}
 	for _, t := range todos {
 		out(fmt.Sprintf("  [%s]  %s  %s", t.StatusCategory, t.Key, t.Summary))
 	}
-	return todos, 0
+	return 0
 }
 
 // Show prints one issue the way its file would read: title, status, the
@@ -367,21 +368,21 @@ func capList(s []string, n int) []string {
 
 // sprintMembers is the sprint's current members (removed ones excluded).
 func sprintMembers(ctx context.Context, c *orbit.Conn, sprintID string) ([]orbitclient.SprintMember, error) {
-	params := orbitclient.ListSprintIssuesParams{SprintID: sprintID}
-	var out []orbitclient.SprintMember
-	for {
-		page, _, err := c.C.ListSprintIssues(ctx, params)
+	all, err := orbit.Pages(func(cur *string) ([]orbitclient.SprintMember, string, error) {
+		page, _, err := c.C.ListSprintIssues(ctx, orbitclient.ListSprintIssuesParams{SprintID: sprintID, Cursor: cur})
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		for _, m := range page.Items {
-			if m.RemovedAt == nil {
-				out = append(out, m)
-			}
-		}
-		if page.NextCursor == "" {
-			return out, nil
-		}
-		params.Cursor = ptr(page.NextCursor)
+		return page.Items, page.NextCursor, nil
+	})
+	if err != nil {
+		return nil, err
 	}
+	var out []orbitclient.SprintMember
+	for _, m := range all {
+		if m.RemovedAt == nil {
+			out = append(out, m)
+		}
+	}
+	return out, nil
 }

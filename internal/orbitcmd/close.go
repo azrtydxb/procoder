@@ -219,12 +219,12 @@ func (cl *Closer) claim(issueID string) (*orbitclient.Claim, error) {
 	if merr != nil || me.Principal == nil {
 		return nil, err
 	}
-	page, _, lerr := cl.Conn.C.ListIssueClaims(cl.Ctx, orbitclient.ListIssueClaimsParams{IssueRef: issueID})
+	claims, lerr := cl.claims(issueID)
 	if lerr != nil {
 		return nil, err
 	}
-	for i := range page.Items {
-		c := &page.Items[i]
+	for i := range claims {
+		c := &claims[i]
 		if c.State == "active" && c.Holder != nil && c.Holder.Id == me.Principal.Id {
 			return c, nil
 		}
@@ -232,12 +232,23 @@ func (cl *Closer) claim(issueID string) (*orbitclient.Claim, error) {
 	return nil, err
 }
 
+// claims is every claim on the issue, past and present.
+func (cl *Closer) claims(issueID string) ([]orbitclient.Claim, error) {
+	return orbit.Pages(func(cur *string) ([]orbitclient.Claim, string, error) {
+		page, _, err := cl.Conn.C.ListIssueClaims(cl.Ctx, orbitclient.ListIssueClaimsParams{IssueRef: issueID, Cursor: cur})
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Items, page.NextCursor, nil
+	})
+}
+
 func (cl *Closer) awaitingReview(issueID string) (bool, error) {
-	page, _, err := cl.Conn.C.ListIssueClaims(cl.Ctx, orbitclient.ListIssueClaimsParams{IssueRef: issueID})
+	claims, err := cl.claims(issueID)
 	if err != nil {
 		return false, err
 	}
-	for _, c := range page.Items {
+	for _, c := range claims {
 		if c.State == "submitted" {
 			return true, nil
 		}

@@ -231,17 +231,20 @@ func Load(root string) Config {
 	for n, line := range strings.Split(string(raw), "\n") {
 		lineNo := n + 1
 		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
+		// An Orbit credential in a tracked file is a leaked credential,
+		// in a comment too. The finding names the key and never repeats
+		// the value: the Problem text is printed by the gate, the report
+		// and CI logs. A line with no key of its own is named by number.
+		if OrbitTokenRe.MatchString(line) {
+			text := "<redacted line>"
+			if k, _, ok := strings.Cut(line, "="); ok && !OrbitTokenRe.MatchString(k) && !strings.HasPrefix(k, "#") {
+				text = strings.TrimSpace(k) + " = <redacted>"
+			}
+			cfg.Problems = append(cfg.Problems, Problem{Line: lineNo, Text: text,
+				Reason: "an Orbit token in config.toml — remove it, revoke it in Orbit, and set PROCODER_ORBIT_TOKEN instead"})
 			continue
 		}
-		// An Orbit credential in a tracked file is a leaked credential.
-		// The finding names the key and never repeats the value: the
-		// Problem text is printed by the gate, the report and CI logs.
-		if orbitTokenRe.MatchString(line) {
-			k, _, _ := strings.Cut(line, "=")
-			cfg.Problems = append(cfg.Problems, Problem{Line: lineNo,
-				Text:   strings.TrimSpace(k) + " = <redacted>",
-				Reason: "an Orbit token in config.toml — remove it, revoke it in Orbit, and set PROCODER_ORBIT_TOKEN instead"})
+		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
@@ -454,32 +457,56 @@ func Load(root string) Config {
 	return cfg
 }
 
-// orbitTokenRe is an Orbit credential: agent (orb_agt_) or personal
-// (orb_pat_) token prefixes, followed by the secret.
-var orbitTokenRe = regexp.MustCompile(`orb_(agt|pat)_[A-Za-z0-9_-]+`)
+// OrbitTokenRe is anything shaped like an Orbit credential — agent,
+// personal, external and SCIM tokens all share the orb_<kind>_ shape. It is
+// the one pattern: this package refuses it in config.toml, and package
+// orbit redacts it from every sentence it hands out.
+var OrbitTokenRe = regexp.MustCompile(`orb_[a-z]+_[A-Za-z0-9_-]+`)
 
-// orbitURLProblem says why u cannot be the Orbit the token is sent to, or
-// "" when it can. https only — plain http would put the bearer token on the
-// wire — except to a loopback address, which is what the tests serve on.
-// Userinfo, a query or a fragment have no place in a base URL, and userinfo
-// is the classic way to make one URL read as another host.
+// orbitURLProblem says why raw cannot be the Orbit the token is sent to,
+// or "" when it can. It is OrbitOrigin's refusal: config and the
+// connection judge the URL with the same code.
 func orbitURLProblem(raw string) string {
-	u, err := url.Parse(raw)
+	if _, err := OrbitOrigin(raw); err != nil {
+		return "orbit_url " + err.Error()
+	}
+	return ""
+}
+
+// OrbitOrigin is the comparable form of an Orbit base URL: scheme and host
+// lower-cased, the scheme's default port made explicit, the path without a
+// trailing slash. Userinfo, a query or a fragment refuse outright; plain
+// http is accepted only to a loopback address.
+func OrbitOrigin(raw string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" {
-		return "orbit_url is not a URL"
+		return "", fmt.Errorf("%q is not a URL", raw)
 	}
-	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return "orbit_url carries userinfo, a query or a fragment"
+	if u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return "", fmt.Errorf("%q carries userinfo, a query or a fragment", raw)
 	}
-	switch strings.ToLower(u.Scheme) {
+	scheme := strings.ToLower(u.Scheme)
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	switch scheme {
 	case "https":
-		return ""
-	case "http":
-		if IsLoopback(u.Hostname()) {
-			return ""
+		if port == "" {
+			port = "443"
 		}
+	case "http":
+		if !IsLoopback(host) {
+			return "", fmt.Errorf("%q is plain http to a host that is not this machine — use https", raw)
+		}
+		if port == "" {
+			port = "80"
+		}
+	default:
+		return "", fmt.Errorf("%q is not an http(s) URL", raw)
 	}
-	return "orbit_url must be https (plain http only to a loopback address)"
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	return scheme + "://" + host + ":" + port + strings.TrimRight(u.EscapedPath(), "/"), nil
 }
 
 // IsLoopback reports whether host names this machine.

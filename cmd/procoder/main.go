@@ -610,7 +610,7 @@ func run(args []string, s session) int {
 		case "install-git":
 			return hook.InstallGit(s.root(), s.out)
 		case "stop":
-			return hook.Stop(s.stdin, s.root())
+			return hook.Stop(s.stdin, s.root(), s.env.Read)
 		default:
 			return usageErr(s.stderr)
 		}

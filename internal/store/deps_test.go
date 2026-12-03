@@ -1,10 +1,8 @@
 package store
 
 import (
-	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -18,8 +16,6 @@ var allowedDeps = map[string]string{
 	"github.com/azrtydxb/kuvryn-orbit-go": "Orbit client, standard library only",
 }
 
-var requireLine = regexp.MustCompile(`(?m)^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]+/\S+)\s+v\S+`)
-
 // proved by: requiring any module outside allowedDeps fails this, and so
 // does an allowed module that brings one in transitively.
 //
@@ -28,17 +24,8 @@ var requireLine = regexp.MustCompile(`(?m)^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z
 // holds only while procoder's dependencies stay this short, standard-
 // library-only list, so the claim gets a test rather than a comment.
 func TestNoModuleDependencies(t *testing.T) {
-	raw, err := os.ReadFile("../../go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, m := range requireLine.FindAllStringSubmatch(string(raw), -1) {
-		if _, ok := allowedDeps[m[1]]; !ok {
-			t.Errorf("go.mod requires %s, which is not in allowedDeps — the reason the lock is a lockfile no longer holds", m[1])
-		}
-	}
-	// The whole module graph, not only the direct requires: an allowed
-	// module that grows a dependency of its own puts it here.
+	// The whole module graph — every direct require is in it, and so is
+	// anything an allowed module brings in.
 	cmd := exec.Command("go", "list", "-m", "all")
 	cmd.Dir = filepath.Join("..", "..")
 	graph, err := cmd.Output()
@@ -48,7 +35,7 @@ func TestNoModuleDependencies(t *testing.T) {
 	for _, line := range strings.Split(strings.TrimSpace(string(graph)), "\n") {
 		mod := strings.Fields(line)[0]
 		if _, ok := allowedDeps[mod]; !ok && mod != "procoder" {
-			t.Errorf("the module graph holds %s, which is not in allowedDeps", mod)
+			t.Errorf("the module graph holds %s, which is not in allowedDeps — the reason the lock is a lockfile no longer holds", mod)
 		}
 	}
 }

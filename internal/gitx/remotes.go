@@ -68,7 +68,7 @@ func HTTPSRepo(remote string) string {
 		}
 	case strings.HasPrefix(r, "ssh://"):
 		r = strings.TrimPrefix(r, "ssh://")
-		if at := strings.Index(r, "@"); at >= 0 {
+		if at := strings.Index(r, "@"); at >= 0 && at < strings.Index(r+"/", "/") {
 			r = r[at+1:]
 		}
 		host, path, ok := strings.Cut(r, "/")

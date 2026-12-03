@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -482,14 +483,22 @@ func (b *Backlog) release(w http.ResponseWriter, r *http.Request) {
 	Reply(w, 200, map[string]any{"id": c.ID, "state": c.State, "fence": c.Fence, "issueId": c.IssueID})
 }
 
+// listMilestones pages as Orbit does, 50 to a page by default, so a reader
+// that takes only the first page is caught.
 func (b *Backlog) listMilestones(w http.ResponseWriter, r *http.Request) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	from, _ := strconv.Atoi(r.URL.Query().Get("cursor"))
+	to := min(from+50, len(b.Milestones))
 	items := []any{}
-	for _, m := range b.Milestones {
+	for _, m := range b.Milestones[from:to] {
 		items = append(items, m)
 	}
-	Reply(w, 200, map[string]any{"items": items, "nextCursor": ""})
+	next := ""
+	if to < len(b.Milestones) {
+		next = strconv.Itoa(to)
+	}
+	Reply(w, 200, map[string]any{"items": items, "nextCursor": next})
 }
 
 func (b *Backlog) createMilestone(w http.ResponseWriter, r *http.Request) {
