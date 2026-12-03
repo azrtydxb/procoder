@@ -238,27 +238,51 @@ func TestMigrateUndatedMilestoneIsCreatedWithoutATarget(t *testing.T) {
 	}
 }
 
-// proved by: running against an Orbit older than the contract the migration
-// needs — the first document would be refused for a field the server does not
-// know, a long way into the run.
+// proved by: comparing versions as strings (0.10.0 is older than 0.6.0 that
+// way), letting a version it cannot read through, or running against an Orbit
+// older than the contract — the first document would be refused for a field
+// the server does not know, a long way into the run.
 func TestMigrateRefusesAnOlderOrbit(t *testing.T) {
-	r := fixture(t)
-	o := newOrbit(t)
-	o.srv.APIVersion = "0.4.0"
-	conn, err := orbit.Open(context.Background(), o.srv.Config(), o.srv.Env(), "test", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	o.conn = conn
-	before := len(o.srv.Writes())
-	if code := o.apply(r, nil); code != 1 || !o.said("API 0.4.0") || !o.said("needs 0.6.0") {
-		t.Fatalf("exit %d: %v", code, o.out)
-	}
-	if code, out := o.verify(r); code != 1 || !strings.Contains(out, "needs 0.6.0") {
-		t.Fatalf("verify exit %d: %s", code, out)
-	}
-	if len(o.srv.Writes()) != before {
-		t.Fatal("a write was sent to an older Orbit")
+	for _, c := range []struct {
+		version string
+		refused bool
+		want    string
+	}{
+		{"0.4.0", true, "API 0.4.0"},
+		{"0.5.9", true, "API 0.5.9"},
+		{"0.6.0", false, ""},
+		{"0.6.1", false, ""},
+		{"0.10.0", false, ""},
+		{"0.5", true, `"0.5"`},
+		{"0.6.0-rc.1", true, `"0.6.0-rc.1"`},
+		{"", true, `""`},
+	} {
+		t.Run("server "+c.version, func(t *testing.T) {
+			r := fixture(t)
+			o := newOrbit(t)
+			o.srv.APIVersion = c.version
+			conn, err := orbit.Open(context.Background(), o.srv.Config(), o.srv.Env(), "test", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.conn = conn
+			code := o.apply(r, nil)
+			if !c.refused {
+				if code != 0 {
+					t.Fatalf("exit %d: %v", code, o.out)
+				}
+				return
+			}
+			if code != 1 || !o.said(c.want) || !o.said("0.6.0") {
+				t.Fatalf("exit %d: %v", code, o.out)
+			}
+			if vcode, out := o.verify(r); vcode != 1 || !strings.Contains(out, c.want) {
+				t.Fatalf("verify exit %d: %s", vcode, out)
+			}
+			if n := len(o.srv.Writes()); n != 0 {
+				t.Fatalf("%d write(s) to an Orbit the migration refuses", n)
+			}
+		})
 	}
 }
 
@@ -629,9 +653,22 @@ func TestMigrateDecisionRecordProblems(t *testing.T) {
 		edit func(r *repo)
 		want string
 	}{
+		"a bare superseded": {func(r *repo) {
+			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Status: accepted", "Status: superseded", 1))
+		}, "Status: superseded"},
 		"a status with no mapping": {func(r *repo) {
-			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Status: accepted", "Status: deprecated", 1))
-		}, "Status: deprecated"},
+			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Status: accepted", "Status: withdrawn", 1))
+		}, "Status: withdrawn"},
+		"the file says superseded but the successor is only proposed": {func(r *repo) {
+			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Status: accepted", "Status: proposed", 1))
+		}, "is superseded by 0002, which is proposed"},
+		"a successor of a record that is not accepted": {func(r *repo) {
+			r.write(".procoder/adr/0001-first.md", strings.Replace(r.read(".procoder/adr/0001-first.md"), "Status: superseded-by-0002", "Status: proposed", 1))
+			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Date:", "Supersedes: 0001\nDate:", 1))
+		}, "supersedes a record that is not accepted"},
+		"two successors of one record": {func(r *repo) {
+			r.write(".procoder/adr/0003-third.md", "# 0003 — third\n\nStatus: accepted\nSupersedes: 0001\nDate: 2026-08-22\n\n## Context\n\nc3\n\n## Decision\n\nd3\n\n## Consequences\n\nq3\n")
+		}, "which .procoder/adr/0002-second.md already supersedes"},
 		"a successor dated before its predecessor": {func(r *repo) {
 			r.write(".procoder/adr/0002-second.md", strings.Replace(r.read(".procoder/adr/0002-second.md"), "Date: 2026-08-21", "Date: 2026-08-10", 1))
 		}, "before the record it supersedes"},
@@ -705,6 +742,33 @@ func TestFakeOrbitEnforcesTheDocumentContract(t *testing.T) {
 	if _, err := create("2026-01-06T00:00:00Z", succ); err != nil {
 		t.Errorf("a successor: %v", err)
 	}
+	// A record supersedes only an accepted or deprecated one: not a proposed
+	// or rejected one (409 decision_status_invalid), as Orbit answers.
+	proposedOld, err := create("2026-01-09T00:00:00Z", rec("proposed"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rejectedOld, err := create("2026-01-09T00:00:00Z", rec("rejected"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, target := range map[string]string{"proposed": proposedOld.Id, "rejected": rejectedOld.Id} {
+		bad := rec("accepted")
+		bad.Supersedes = &target
+		if _, err := create("2026-01-10T00:00:00Z", bad); code(err) != "decision_status_invalid" {
+			t.Errorf("superseding a %s record: %v", name, err)
+		}
+	}
+	// A deprecated one may be superseded, and a proposed successor names it too.
+	dep, err := create("2026-01-09T00:00:00Z", rec("deprecated"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := rec("proposed")
+	next.Supersedes = &dep.Id
+	if _, err := create("2026-01-10T00:00:00Z", next); err != nil {
+		t.Errorf("a proposed successor of a deprecated record: %v", err)
+	}
 	// An older record accepted by a person is live history: it cannot be superseded.
 	live := o.b.AddDocument("decision", "live", "", map[string]any{"key": "PROC-ADR-90", "status": "accepted", "number": 90})
 	succ2 := rec("accepted")
@@ -725,5 +789,53 @@ func TestFakeOrbitEnforcesTheDocumentContract(t *testing.T) {
 	o.b.NoHistory = true
 	if _, err := create("2026-01-08T00:00:00Z", rec("accepted")); code(err) != "forbidden" {
 		t.Errorf("a historical write without the grant: %v", err)
+	}
+}
+
+// proved by: dropping `supersedes` from a proposed successor (the chain is then
+// silently lost and verify disagrees), or mapping rejected and deprecated to
+// accepted.
+func TestMigrateCarriesProposedRejectedAndDeprecatedRecords(t *testing.T) {
+	r := fixture(t)
+	adr := func(n, status, date, extra string) string {
+		return "# " + n + " — x\n\nStatus: " + status + "\n" + extra + "Date: " + date + "\n\n## Context\n\nc\n\n## Decision\n\nd\n\n## Consequences\n\nq\n"
+	}
+	r.write(".procoder/adr/0001-first.md", adr("0001", "accepted", "2026-08-20", ""))
+	r.write(".procoder/adr/0002-second.md", adr("0002", "proposed", "2026-08-21", "Supersedes: 0001\n"))
+	r.write(".procoder/adr/0003-third.md", adr("0003", "deprecated", "2026-08-22", ""))
+	r.write(".procoder/adr/0004-fourth.md", adr("0004", "rejected", "2026-08-23", ""))
+	r.commit("2026-08-29", "records of every kind")
+	o := newOrbit(t)
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("exit %d: %v", code, o.out)
+	}
+	want := map[string]string{"adr/0001": "accepted", "adr/0002": "proposed", "adr/0003": "deprecated", "adr/0004": "rejected"}
+	var id1 string
+	for _, d := range o.b.Documents {
+		for ref, st := range want {
+			if strings.Contains(string(mustJSON(d.Record)), ref) && d.Record["status"] != st {
+				t.Errorf("%s is %v, want %s", ref, d.Record["status"], st)
+			}
+		}
+		if strings.Contains(string(mustJSON(d.Record)), "adr/0001") {
+			id1 = d.ID
+		}
+	}
+	for _, d := range o.b.Documents {
+		if strings.Contains(string(mustJSON(d.Record)), "adr/0002") {
+			if sup, _ := d.Record["supersedes"].(map[string]any); sup["id"] != id1 {
+				t.Errorf("the proposed successor supersedes %v, want 0001's ID", d.Record["supersedes"])
+			}
+			if _, has := d.Record["decidedAt"]; has {
+				t.Errorf("a proposed record carries decidedAt")
+			}
+		}
+		if strings.Contains(string(mustJSON(d.Record)), "adr/0003") && !strings.HasPrefix(d.Record["decidedAt"].(string), "2026-08-22") {
+			t.Errorf("the deprecated record decided at %v", d.Record["decidedAt"])
+		}
+	}
+	r.commit("2026-08-30", "the map")
+	if code, out := o.verify(r); code != 0 {
+		t.Fatalf("verify %d:\n%s", code, out)
 	}
 }

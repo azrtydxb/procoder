@@ -19,16 +19,23 @@ import (
 const MinAPI = "0.6.0"
 
 // CheckAPI refuses an Orbit older than MinAPI, in a sentence that says what to
-// do. A server that reports no version is not refused: the handshake already
-// accepts it, and the first write says what it cannot do.
+// do. A version it cannot read — empty, "0.5", "0.6.0-rc.1" — is refused too,
+// naming it: the migration cannot know a pre-release or an unreported server
+// has the documents and milestones it writes, and finding out a long way into
+// a run is the failure this check exists to prevent. Numbers are compared as
+// numbers, so 0.10.0 is newer than 0.6.0.
 func CheckAPI(conn *orbit.Conn) error {
 	have, ok := semver(conn.APIVersion)
-	need, _ := semver(MinAPI)
-	if !ok || !less(have, need) {
-		return nil
+	if !ok {
+		return fmt.Errorf("this Orbit reports API version %q, which procoder cannot read, and procoder backlog migrate needs %s or newer (MAJOR.MINOR.PATCH) — check the server, or use a procoder built for it",
+			conn.APIVersion, MinAPI)
 	}
-	return fmt.Errorf("this Orbit speaks API %s and procoder backlog migrate needs %s or newer (historical documents and decision records, milestones without a target date) — upgrade Orbit, or use a procoder built for that API",
-		conn.APIVersion, MinAPI)
+	need, _ := semver(MinAPI)
+	if less(have, need) {
+		return fmt.Errorf("this Orbit speaks API %s and procoder backlog migrate needs %s or newer (historical documents and decision records, milestones without a target date) — upgrade Orbit, or use a procoder built for that API",
+			conn.APIVersion, MinAPI)
+	}
+	return nil
 }
 
 func semver(v string) ([3]int, bool) {
@@ -62,42 +69,55 @@ func stampDocument(body *orbitclient.DocumentCreate, it *Item) {
 }
 
 // decisionStatus is the status a record has once the whole log is replayed,
-// which is what the dry run prints and verify expects: procoder's accepted
-// stays accepted, `superseded-by-NNNN` becomes superseded, proposed stays
-// proposed. (A record is never created superseded: see stampDecision.)
+// which is what the dry run prints and verify expects: proposed, rejected and
+// deprecated stay as they are, `superseded-by-NNNN` becomes superseded (when
+// its successor is created accepted), and everything else is accepted. A
+// record is never created superseded: see stampDecision.
 func decisionStatus(it *Item) string {
 	switch {
-	case it.Status == "proposed":
-		return "proposed"
 	case it.SupersededBy != "":
 		return "superseded"
+	case it.Status == "proposed", it.Status == "rejected", it.Status == "deprecated":
+		return it.Status
 	}
 	return "accepted"
 }
 
 // stampDecision makes an ADR's record what the file says it is. The document
-// carries the file's date as its creation time (stampDocument); a record that
-// is not proposed is created accepted, decided at its creation time (decidedAt defaults to it), and — when it
-// replaces an older one — with `supersedes`, which is what makes Orbit mark
-// the older record superseded as of this record's date. Orbit refuses a record
-// created superseded, and refuses `decidedAt` on a proposed one.
+// carries the file's date as its creation time (stampDocument). A record
+// that is proposed, rejected or deprecated is created so; any other is
+// created accepted, and decidedAt defaults to its creation time. `supersedes`
+// names the record it replaces whatever its own status: Orbit marks the
+// older record superseded, as of this record's date, when this one is accepted
+// (a proposed successor leaves it accepted until then). Orbit refuses a
+// record created superseded, and `decidedAt` on a proposed one.
 func stampDecision(body *orbitclient.DocumentCreate, rec *orbitclient.DecisionRecordCreate, it *Item, supersedesID string) {
 	stampDocument(body, it)
-	if it.Status == "proposed" {
-		rec.Status = ptr("proposed")
-		return
+	switch it.Status {
+	case "proposed", "rejected", "deprecated":
+		rec.Status = ptr(it.Status)
+	default:
+		rec.Status = ptr("accepted")
 	}
-	rec.Status = ptr("accepted")
 	if supersedesID != "" {
 		rec.Supersedes = ptr(supersedesID)
 	}
 }
 
+// createdAccepted reports whether an ADR is created accepted: its file says
+// accepted, or says it was later superseded (which Orbit does by accepting the
+// record that supersedes it).
+func createdAccepted(it *Item) bool { return it.Status == "accepted" || it.SupersededBy != "" }
+
 // checkDocuments reports what Orbit refuses about a document or a record:
-// a title over 200 characters, and a supersede chain that does not run
-// forward in time (Orbit refuses a successor decided before the record it
-// replaces last changed).
+// a title over 200 characters, and a supersede chain it cannot build. A record
+// supersedes only an accepted or deprecated one, a record is superseded only
+// once, a successor must be decided no earlier than its predecessor's latest
+// version, and an older record the file calls superseded needs a successor
+// that is accepted — a proposed one would leave it accepted in Orbit, which
+// is not what the file says.
 func (inv *Inventory) checkDocuments() {
+	successors := map[string][]*Item{}
 	for _, it := range inv.Items {
 		switch it.Kind {
 		case KADR, KSpec, KPlan:
@@ -105,13 +125,34 @@ func (inv *Inventory) checkDocuments() {
 				inv.lost(it, "the title is %d characters; Orbit's document title holds 200", n)
 			}
 		}
-		if it.Kind != KADR || it.Supersedes == "" || len(it.Events) == 0 {
+		if it.Kind != KADR {
+			continue
+		}
+		if it.SupersededBy != "" {
+			if next := inv.byRef[KADR+"/"+it.SupersededBy]; next != nil && !createdAccepted(next) {
+				inv.problem(it, "is superseded by %s, which is %s — Orbit marks a record superseded only when its successor is accepted, so it would stay accepted; accept %s first, or fix this status",
+					next.ID, next.Status, next.ID)
+			}
+		}
+		if it.Supersedes == "" {
 			continue
 		}
 		old := inv.byRef[KADR+"/"+it.Supersedes]
-		if old != nil && len(old.Events) > 0 && it.Events[0].At.Before(old.Events[0].At) {
+		if old == nil {
+			continue // a broken reference, already a problem
+		}
+		successors[old.ID] = append(successors[old.ID], it)
+		if old.Status != "deprecated" && !createdAccepted(old) {
+			inv.problem(it, "supersedes a record that is not accepted (%s is %s) — Orbit accepts a supersede only of an accepted or deprecated record", old.Path, old.Status)
+		}
+		if len(it.Events) > 0 && len(old.Events) > 0 && it.Events[0].At.Before(old.Events[0].At) {
 			inv.problem(it, "is dated %s, before the record it supersedes (%s, %s) — Orbit refuses a record decided before its predecessor's latest version",
 				it.Events[0].At.Format("2006-01-02"), old.Path, old.Events[0].At.Format("2006-01-02"))
+		}
+	}
+	for _, next := range successors {
+		for _, extra := range next[min(1, len(next)):] {
+			inv.problem(extra, "supersedes %s, which %s already supersedes — Orbit refuses a second successor", extra.Supersedes, next[0].Path)
 		}
 	}
 }
@@ -141,12 +182,6 @@ func (inv *Inventory) checkMilestones() {
 			inv.lost(it, "the milestone's outcome is %d characters; Orbit's holds 4000", n)
 		}
 	}
-}
-
-// waiting is every check that depends on what Orbit's contract allows.
-func (inv *Inventory) waiting() {
-	inv.checkMilestones()
-	inv.checkDocuments()
 }
 
 func ptr[T any](v T) *T { return &v }

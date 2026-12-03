@@ -115,7 +115,8 @@ func Read(root string) *Inventory {
 	inv.link(root)
 	inv.History(root)
 	inv.limits()
-	inv.waiting()
+	inv.checkMilestones()
+	inv.checkDocuments()
 	return inv
 }
 
@@ -325,8 +326,12 @@ func checkStatus(inv *Inventory, it *Item) {
 	}
 	switch it.Kind {
 	case KADR:
-		if st != "accepted" && st != "proposed" && supersededR.FindString(st) == "" {
-			inv.lost(it, "Status: %s — a decision record is proposed, accepted or superseded", st)
+		switch st {
+		case "accepted", "proposed", "rejected", "deprecated":
+		default:
+			if supersededR.FindString(st) == "" {
+				inv.lost(it, "Status: %s — a decision record is proposed, accepted, rejected, deprecated or superseded-by-NNNN", st)
+			}
 		}
 	case KSprint:
 		if !it.Done && st != "active" {

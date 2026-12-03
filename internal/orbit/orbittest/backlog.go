@@ -799,6 +799,12 @@ func (b *Backlog) decisionRecord(w http.ResponseWriter, d *Doc, rec map[string]a
 			Problem(w, 422, "document_invalid", "supersedes names no record")
 			return false
 		}
+		// Orbit: a record supersedes only an accepted or deprecated one
+		// (documents.ErrStatusInvalid, 409 decision_status_invalid).
+		if st, _ := old.Record["status"].(string); st != "accepted" && st != "deprecated" {
+			Problem(w, 409, "decision_status_invalid", "A record moves from proposed to accepted or rejected, from accepted to deprecated or superseded, and from deprecated to superseded. Superseding needs the record that supersedes it.")
+			return false
+		}
 		if status == "accepted" && historical {
 			// The older record gets a new version at the successor's decision
 			// time, historically: refused when it was ever written live, and

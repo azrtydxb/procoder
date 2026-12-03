@@ -252,13 +252,26 @@ Orbit must speak API 0.6.0 or newer (historical documents and decision
 records, and a milestone without a target date). Against an older Orbit the
 preview says so, and `--apply` and `--verify` refuse before anything is sent.
 A milestone file may state `Target: YYYY-MM-DD`; one that does not is created
-with no target date. An ADR is carried as a decision record decided on its
-`Date:`: `accepted` stays accepted, `proposed` stays proposed, and one marked
-`superseded-by-NNNN` is created accepted and becomes superseded when the
-record that supersedes it is created, as Orbit does it. Orbit refuses a record
-created superseded, so the migration never sends one. Any other ADR status is
-a problem the preview names, and a successor dated before the record it
-supersedes is one too.
+with no target date. An ADR is carried as a decision record dated on its
+`Date:`:
+
+| The file says        | Orbit gets                                                            |
+| -------------------- | --------------------------------------------------------------------- |
+| `accepted`           | an accepted record, decided on its date                               |
+| `proposed`           | a proposed record (it has no decision date)                           |
+| `rejected`           | a rejected record, decided on its date                                |
+| `deprecated`         | a deprecated record, decided on its date                              |
+| `superseded-by-NNNN` | an accepted record; Orbit flips it to superseded when NNNN is created |
+| anything else        | a problem the preview names (a bare `superseded` has no successor)    |
+
+A record that replaces an older one (by `Supersedes:` or the older file's
+`superseded-by-NNNN`) is created with `supersedes`, and Orbit applies it when
+the successor is accepted. Orbit refuses a record created superseded, so the
+migration never sends one. The preview reports as problems what Orbit would
+refuse: a successor dated before the record it supersedes, one that supersedes
+a record that is not accepted (or deprecated), a second successor of the same
+record, and an older file that says `superseded-by-NNNN` while NNNN is not
+accepted (it would stay accepted in Orbit).
 
 An epic whose `Spec:` fingerprint no longer matches the spec is a note, not
 a problem: the epic carries its recorded line as written, so the drift stays
