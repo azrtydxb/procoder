@@ -178,9 +178,13 @@ procoder sprint close
 Orbit starts a sprint only with an end date, so `--ends` is required.
 `carry` writes its reason under `## Carried` in the story's description.
 `close` refuses while a committed story is neither done nor carried, and
-names any that are still awaiting review. When it does close, unfinished
-work goes back to the backlog. If the sprint changed in Orbit since procoder
-read it, close refuses and asks you to rerun. A person writes the
+names any that are still awaiting review, so a sprint only closes with
+nothing unfinished in it. If a story was added in Orbit after procoder read
+the sprint, Orbit refuses the close rather than moving that story, and
+procoder asks you to rerun. `pull` judges each story on its own: a done or
+unknown one is refused by name while the rest still pull. `--ends` may be
+at most 56 days away, Orbit's limit, and is refused before anything is
+created. A person writes the
 retrospective in Orbit, and the next `sprint open` refuses while it's empty
 (`[sprint] retro = "off"` turns that off).
 
@@ -195,10 +199,11 @@ never contacts Orbit.
 
 ## Not available yet
 
-| What                                       | Why                                                                                      |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                      |
-| Epics nested under milestones on the board | The same.                                                                                |
-| Milestones without a target date           | Orbit requires one (Orbit #511).                                                         |
-| `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked. |
-| Moving an existing file-mode backlog       | `procoder backlog migrate` (spec `orbit-migration`).                                     |
+| What                                       | Why                                                                                       |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                       |
+| Epics nested under milestones on the board | The same.                                                                                 |
+| Milestones without a target date           | Orbit requires one (Orbit #511).                                                          |
+| `backlog scope`                            | It compares changed files against plan files; Orbit-mode plans are documents. It exits 2. |
+| `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.  |
+| Moving an existing file-mode backlog       | `procoder backlog migrate` (spec `orbit-migration`).                                      |

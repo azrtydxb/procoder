@@ -121,3 +121,56 @@ func TestOrbitSprintOneAtATime(t *testing.T) {
 		t.Fatal("a second sprint was created")
 	}
 }
+
+// proved by: creating the sprint before checking Orbit's 56-day limit
+// (each retry strands a future sprint), or creating a second sprint beside
+// one an earlier open left unstarted.
+func TestOrbitSprintOpenNeverStrandsASprint(t *testing.T) {
+	f := newFixture(t)
+	sp := f.sprints()
+	if code := sp.Open("ship", "2027-12-17"); code != 2 || !f.said("at most 56") {
+		t.Fatalf("a year-long sprint: exit %d, %q", code, f.out)
+	}
+	if len(f.writes()) != 0 {
+		t.Fatal("a sprint over 56 days was created")
+	}
+	f.b.AddSprint("001-ship", "future")
+	f.out = nil
+	if code := sp.Open("ship", "2026-12-17"); code != 0 {
+		t.Fatalf("open: exit %d, %q", code, f.out)
+	}
+	if n := len(f.srv.Sent("POST", "/sprints")); n != 0 || len(f.b.Sprints) != 1 || f.b.Sprints[0].State != "active" {
+		t.Fatalf("the stranded sprint was not started (%d created, %d sprints)", n, len(f.b.Sprints))
+	}
+}
+
+// proved by: refusing every key for one bad one (file mode refuses it by
+// name and pulls the rest), or appending the carry reason again on a rerun.
+func TestOrbitSprintPullEachAndCarryOnce(t *testing.T) {
+	f := newFixture(t)
+	a := f.b.AddIssue("story", "A", "", "c")
+	d := f.b.AddIssue("story", "D", "", "c")
+	d.StatusCategory = "done"
+	sp := f.sprints()
+	if sp.Open("g", "2026-12-17") != 0 {
+		t.Fatalf("open: %q", f.out)
+	}
+	f.out = nil
+	if code := sp.Pull([]string{d.Key, a.Key}); code != 1 || !f.said(d.Key+" not pulled") || a.SprintID == "" {
+		t.Fatalf("pull: exit %d, %q, A in %q", code, f.out, a.SprintID)
+	}
+
+	// The scope change fails after the reason is written; the rerun must
+	// not write the reason twice.
+	f.srv.Handle("POST", "/sprints/{id}/scope", func(w http.ResponseWriter, r *http.Request) {
+		orbittest.Problem(w, 503, "unavailable", "down")
+	})
+	sp.Carry(a.Key, "blocked")
+	f.srv.Handle("POST", "/sprints/{id}/scope", f.b.ScopeHandler())
+	if code := sp.Carry(a.Key, "blocked"); code != 0 {
+		t.Fatalf("carry rerun: exit %d, %q", code, f.out)
+	}
+	if n := strings.Count(a.Description, "blocked"); n != 1 {
+		t.Fatalf("the reason is written %d times:\n%s", n, a.Description)
+	}
+}

@@ -14,6 +14,9 @@ import (
 	"procoder/internal/textutil"
 )
 
+// maxSprintDays is the longest sprint Orbit starts (422 sprint_dates_invalid).
+const maxSprintDays = 56
+
 // Sprints is the sprint lifecycle in Orbit mode (spec orbit-backend
 // [S-9]): one active sprint on the configured board, scope changed by pull
 // and carry, a close that refuses to hide unfinished work. The
@@ -56,18 +59,32 @@ func (sp *Sprints) Open(goal, ends string) int {
 		out("Orbit starts a sprint only with an end date — pass --ends YYYY-MM-DD (procoder does not invent one)")
 		return 2
 	}
-	start := sp.today().Format("2006-01-02")
+	today := sp.today()
+	start := today.Format("2006-01-02")
 	if ends < start {
 		out("--ends " + ends + " is before today (" + start + ")")
+		return 2
+	}
+	// Orbit refuses a sprint longer than 56 days. Refused here, before
+	// anything is created: refused at start, it would leave a future
+	// sprint behind for every retry.
+	if days := int(end.Sub(time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)).Hours() / 24); days > maxSprintDays {
+		out(fmt.Sprintf("--ends %s is %d days away; Orbit runs a sprint for at most %d", ends, days, maxSprintDays))
 		return 2
 	}
 	all, err := boardSprints(sp.Ctx, sp.Conn, "")
 	if err != nil {
 		return NotChecked(out, "sprint open", err)
 	}
-	var last *orbitclient.Sprint
+	var last, stranded *orbitclient.Sprint
+	slug := textutil.Slug(goal)
 	for i := range all {
 		s := &all[i]
+		// A sprint created by an earlier open whose start failed: start it
+		// rather than strand a second one beside it.
+		if s.State == "future" && strings.HasSuffix(s.Name, "-"+slug) {
+			stranded = s
+		}
 		if s.State == "active" {
 			out("sprint " + s.Name + " is still active — one sprint at a time; close it with `procoder sprint close` first")
 			return 1
@@ -81,13 +98,19 @@ func (sp *Sprints) Open(goal, ends string) int {
 			"(procoder never writes it; [sprint] retro = \"off\" turns this gate off)")
 		return 1
 	}
-	name := fmt.Sprintf("%03d-%s", len(all)+1, textutil.Slug(goal))
-	created, _, err := sp.Conn.C.CreateSprint(sp.Ctx,
-		orbitclient.CreateSprintParams{IdempotencyKey: orbit.Key(sp.Conn.BoardID, "sprint", name)},
-		&orbitclient.SprintCreate{BoardId: sp.Conn.BoardID, Name: name, Goal: ptr(goal)})
-	if err != nil {
-		out("sprint not created: " + orbit.Describe(err))
-		return 1
+	created := stranded
+	name := ""
+	if created != nil {
+		name = created.Name
+	} else {
+		name = fmt.Sprintf("%03d-%s", len(all)+1, slug)
+		created, _, err = sp.Conn.C.CreateSprint(sp.Ctx,
+			orbitclient.CreateSprintParams{IdempotencyKey: orbit.Key(sp.Conn.BoardID, "sprint", name)},
+			&orbitclient.SprintCreate{BoardId: sp.Conn.BoardID, Name: name, Goal: ptr(goal)})
+		if err != nil {
+			out("sprint not created: " + orbit.Describe(err))
+			return 1
+		}
 	}
 	_, resp, err := sp.Conn.C.GetSprint(sp.Ctx, orbitclient.GetSprintParams{SprintID: created.Id})
 	if err != nil {
@@ -129,24 +152,34 @@ func (sp *Sprints) Pull(keys []string) int {
 		out("no active sprint — `procoder sprint open <goal> --ends YYYY-MM-DD` starts one")
 		return 1
 	}
-	var ids []string
+	// Each story is judged on its own, as in file mode: a bad key is
+	// refused by name and the rest still pull.
+	var ids, pulled []string
+	code := 0
 	for _, k := range keys {
 		it, _, err := sp.Conn.C.GetIssue(sp.Ctx, orbitclient.GetIssueParams{IssueRef: k})
-		if err != nil {
-			out(k + ": " + orbit.Describe(err))
-			return 1
+		switch {
+		case err != nil:
+			out(k + " not pulled: " + orbit.Describe(err))
+			code = 1
+		case done(*it):
+			out(k + " not pulled: already done — nothing to commit to")
+			code = 1
+		case it.SprintId != nil && *it.SprintId == active.Id:
+			out(k + " is already in sprint " + active.Name)
+		default:
+			ids = append(ids, it.Id)
+			pulled = append(pulled, k)
 		}
-		if done(*it) {
-			out(k + " is already done — nothing to commit to")
-			return 1
-		}
-		ids = append(ids, it.Id)
+	}
+	if len(ids) == 0 {
+		return code
 	}
 	if err := sp.scope(active, ids, nil); err != nil {
 		return sp.scopeRefused(err)
 	}
-	out(fmt.Sprintf("pulled %s into sprint %s", strings.Join(keys, ", "), active.Name))
-	return 0
+	out(fmt.Sprintf("pulled %s into sprint %s", strings.Join(pulled, ", "), active.Name))
+	return code
 }
 
 func (sp *Sprints) scopeRefused(err error) int {
@@ -219,6 +252,9 @@ func withCarried(doc *orbitclient.RichTextDoc, line string) *orbitclient.RichTex
 	for _, n := range out.Content {
 		if n.Type == "heading" && nodeText(n) == "Carried" {
 			has = true
+		}
+		if has && n.Type == "paragraph" && nodeText(n) == line {
+			return out // a rerun after the scope change failed: already written
 		}
 	}
 	if !has {

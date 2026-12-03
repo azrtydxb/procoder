@@ -210,8 +210,11 @@ func ADRCheck(ctx context.Context, c *orbit.Conn, out func(string)) int {
 			findings = append(findings, label+": "+g)
 		}
 		if r.Supersedes != nil {
-			if _, _, err := c.C.GetDocument(ctx, orbitclient.GetDocumentParams{DocumentID: r.Supersedes.Id}); err != nil {
-				findings = append(findings, label+": supersedes "+nonEmpty(r.Supersedes.Key, r.Supersedes.Id)+", which does not exist")
+			target := nonEmpty(r.Supersedes.Key, r.Supersedes.Id)
+			if _, _, err := c.C.GetDocument(ctx, orbitclient.GetDocumentParams{DocumentID: r.Supersedes.Id}); orbit.Code(err) == "not_found" {
+				findings = append(findings, label+": supersedes "+target+", which does not exist")
+			} else if err != nil {
+				findings = append(findings, label+": supersedes "+target+", which is unreadable — "+orbit.Describe(err))
 			}
 		}
 	}

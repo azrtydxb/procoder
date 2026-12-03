@@ -38,6 +38,9 @@ type Issue struct {
 	Criteria                                                                []*Criterion
 	ChecklistVersion                                                        int64
 	Evidence                                                                []map[string]any
+	// Rich is the description document as last written, node for node:
+	// Orbit keeps rich text, so the fake must not flatten it either.
+	Rich json.RawMessage
 }
 
 // Criterion is one acceptance criterion.
@@ -187,6 +190,9 @@ func (it *Issue) view() map[string]any {
 		"labels": it.Labels, "version": it.Version, "descriptionMarkdown": it.Description,
 		"description": map[string]any{"schema": "orbit.doc/1", "content": []any{map[string]any{"type": "paragraph",
 			"content": []any{map[string]any{"type": "text", "text": it.Description}}}}}}
+	if len(it.Rich) > 0 {
+		v["description"] = it.Rich
+	}
 	if it.SprintID != "" {
 		v["sprintId"] = it.SprintID
 	}
@@ -246,7 +252,7 @@ func (b *Backlog) getIssue(w http.ResponseWriter, r *http.Request) {
 func (b *Backlog) patchIssue(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		DescriptionMarkdown *string
-		Description         *statement
+		Description         json.RawMessage
 	}
 	decode(r, &in)
 	b.mu.Lock()
@@ -263,8 +269,10 @@ func (b *Backlog) patchIssue(w http.ResponseWriter, r *http.Request) {
 	if in.DescriptionMarkdown != nil {
 		it.Description = *in.DescriptionMarkdown
 	}
-	if in.Description != nil {
-		it.Description = in.Description.text()
+	if len(in.Description) > 0 {
+		var st statement
+		_ = json.Unmarshal(in.Description, &st)
+		it.Description, it.Rich = st.text(), in.Description
 	}
 	it.Version++
 	w.Header().Set("ETag", fmt.Sprintf(`"v%d"`, it.Version))
@@ -856,3 +864,7 @@ func (b *Backlog) milestoneIssues(w http.ResponseWriter, r *http.Request) {
 // PatchCriterionHandler is Orbit's criterion update, for a test that
 // replaced it and wants it back.
 func (b *Backlog) PatchCriterionHandler() http.HandlerFunc { return b.patchCriterion }
+
+// ScopeHandler is Orbit's sprint scope change, for a test that replaced it
+// and wants it back.
+func (b *Backlog) ScopeHandler() http.HandlerFunc { return b.idempotent(b.sprintStep("scope")) }

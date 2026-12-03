@@ -129,7 +129,12 @@ func done(it orbitclient.Issue) bool { return it.StatusCategory == "done" }
 
 // NotChecked prints the line an unreadable Orbit gets and returns 1.
 func NotChecked(out func(string), what string, err error) int {
-	out(what + " NOT checked — " + strings.TrimPrefix(orbit.Describe(err), "Orbit: "))
+	d := orbit.Describe(err)
+	if rest, ok := strings.CutPrefix(d, "Orbit: not checked "); ok {
+		out(what + " NOT checked " + rest) // "(timeout)", not "— not checked (timeout)"
+	} else {
+		out(what + " NOT checked — " + strings.TrimPrefix(d, "Orbit: "))
+	}
 	return 1
 }
 

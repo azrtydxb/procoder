@@ -317,14 +317,17 @@ procoder cannot read is reported as unread, never as nothing waiting.
 - `push <draft>` — Orbit mode only: validate a draft with the file-mode
   checks and create it in Orbit, refusing a duplicate by kind, title and
   parent. See [Run the backlog in Kuvryn Orbit](orbit-backend.md).
-- `criterion <KEY> [<n> met|not_applicable|open [--commit <sha>]
-[--url <url>] [--note <text>]...]` — Orbit mode only: list a story's
-  criteria, or link evidence to criterion `n` and set its state; `met`
-  without linked evidence is refused.
+- `criterion <KEY>` / `criterion <KEY> <n> met|not_applicable|open`
+  with any of `--commit <sha>`, `--url <url>`, `--note <text>` — Orbit
+  mode only: list a story's criteria, or link evidence to criterion `n`
+  and set its state; `met` without linked evidence is refused.
 
-With `[backlog] backend = "orbit"` every subcommand above reads and writes
-Kuvryn Orbit instead of `.procoder/backlog/`, with the same refusals; see
-[Run the backlog in Kuvryn Orbit](orbit-backend.md).
+With `[backlog] backend = "orbit"` these subcommands read and write
+Kuvryn Orbit instead of `.procoder/backlog/`, with the same refusals.
+Creates print a draft for `push`; `stalled` and `close milestone` report
+NOT checked there, and `scope` is not available yet; see
+[Run the backlog in Kuvryn Orbit](orbit-backend.md), which lists what is
+not available yet.
 
 **`backlog scope`** — did the change stay where the plans said it would?
 
