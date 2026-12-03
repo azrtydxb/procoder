@@ -26,11 +26,12 @@ type Evidence struct {
 // issueView is an issue with its checklist and the evidence linked to each
 // criterion — what `backlog criterion`, `todo show` and the close judge.
 type issueView struct {
-	issue    *orbitclient.Issue
-	criteria []orbitclient.AcceptanceCriterion
-	etag     string                               // the checklist's, for If-Match
-	evidence map[string][]orbitclient.EvidenceRef // criterion ID → refs
-	unlinked []orbitclient.EvidenceRef            // refs on the issue, not a criterion
+	issue            *orbitclient.Issue
+	criteria         []orbitclient.AcceptanceCriterion
+	etag             string                               // the checklist's, for If-Match
+	checklistVersion int64                                // the checklist version the submission answers
+	evidence         map[string][]orbitclient.EvidenceRef // criterion ID → refs
+	unlinked         []orbitclient.EvidenceRef            // refs on the issue, not a criterion
 }
 
 func readIssue(ctx context.Context, c *orbit.Conn, key string) (*issueView, error) {
@@ -42,7 +43,8 @@ func readIssue(ctx context.Context, c *orbit.Conn, key string) (*issueView, erro
 	if err != nil {
 		return nil, err
 	}
-	v := &issueView{issue: it, criteria: list.Items, etag: resp.ETag, evidence: map[string][]orbitclient.EvidenceRef{}}
+	v := &issueView{issue: it, criteria: list.Items, etag: resp.ETag, checklistVersion: list.ChecklistVersion,
+		evidence: map[string][]orbitclient.EvidenceRef{}}
 	params := orbitclient.ListEvidenceRefsParams{IssueRef: it.Id}
 	for {
 		page, _, err := c.C.ListEvidenceRefs(ctx, params)

@@ -21,8 +21,11 @@ type Backlog struct {
 	Submissions []map[string]any
 	Claims      map[string]*Claim // claim ID → claim
 	Sprints     []*Sprint
-	replays     map[string][]byte // Idempotency-Key → response body
-	seq         int
+	// Submit is the submissions handler, so a test that wraps the route
+	// can still reach Orbit's behaviour behind it.
+	Submit  http.HandlerFunc
+	replays map[string][]byte // Idempotency-Key → response body
+	seq     int
 }
 
 // Issue is one fake issue.
@@ -68,7 +71,9 @@ func (s *Server) WithBacklog() *Backlog {
 	s.Handle("GET", "/issues/{ref}/evidence-refs", b.listEvidence)
 	s.Handle("POST", "/issues/{ref}/evidence-refs", b.idempotent(b.createEvidence))
 	s.Handle("POST", "/issues/{ref}/claims", b.idempotent(b.claim))
-	s.Handle("POST", "/issues/{ref}/submissions", b.idempotent(b.submit))
+	s.Handle("GET", "/issues/{ref}/claims", b.listClaims)
+	b.Submit = b.idempotent(b.submit)
+	s.Handle("POST", "/issues/{ref}/submissions", b.Submit)
 	s.Handle("GET", "/issues/{ref}/submissions", b.listSubmissions)
 	s.Handle("POST", "/claims/{id}/release", b.release)
 	s.Handle("GET", "/sprints", b.listSprints)
@@ -645,6 +650,19 @@ func (b *Backlog) sprintIssues(w http.ResponseWriter, r *http.Request) {
 		if it := b.Find(id); it != nil {
 			items = append(items, map[string]any{"issueId": it.ID, "issueKey": it.Key,
 				"statusCategory": it.StatusCategory, "addedAt": "2026-12-03T00:00:00Z", "addedReason": "planned"})
+		}
+	}
+	Reply(w, 200, map[string]any{"items": items, "nextCursor": ""})
+}
+
+func (b *Backlog) listClaims(w http.ResponseWriter, r *http.Request) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	it := b.Find(r.PathValue("ref"))
+	items := []any{}
+	for _, c := range b.Claims {
+		if it != nil && c.IssueID == it.ID {
+			items = append(items, map[string]any{"id": c.ID, "issueId": c.IssueID, "fence": c.Fence, "state": c.State})
 		}
 	}
 	Reply(w, 200, map[string]any{"items": items, "nextCursor": ""})

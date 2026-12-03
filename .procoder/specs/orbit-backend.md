@@ -93,7 +93,11 @@ the gate, the suite) while the backlog lives in Orbit.
   "not applicable", never as `pass`, so the reviewer sees exactly what was
   claimed.
 - [S-8] Epic and milestone close in Orbit mode refuse while a child issue's
-  status category is not `done`, same as file mode.
+  status category is not `done`, same as file mode. When every child is
+  done they say so and leave the epic or milestone to a person in Orbit:
+  procoder transitions nothing. A milestone's issues cannot be read
+  through Orbit's API (Orbit #516), so until that lands a milestone close
+  prints NOT checked and exits 1, never "all done".
 - [S-9] Sprints in Orbit mode: `sprint open` creates and starts an Orbit
   sprint on `orbit_board`; `pull` and `carry` change sprint scope; `status`
   reads it; `close` closes it with the same refusals as file mode. Because

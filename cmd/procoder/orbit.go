@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"io"
 	"strconv"
 	"strings"
 
 	"procoder/internal/adr"
 	"procoder/internal/backlog"
 	"procoder/internal/config"
+	"procoder/internal/gate"
 	"procoder/internal/orbit"
 	"procoder/internal/orbitcmd"
 	"procoder/internal/plan"
@@ -56,6 +58,8 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 		return orbitcmd.Board(ctx, conn, s.out), true
 	case "backlog criterion":
 		return s.orbitCriterion(ctx, root, conn, args[1:]), true
+	case "backlog close", "todo close":
+		return s.orbitClose(ctx, root, conn, group, args[1:]), true
 	case "todo list":
 		_, code := orbitcmd.TodoList(ctx, conn, s.out)
 		return code, true
@@ -189,4 +193,40 @@ func (s session) orbitCriterion(ctx context.Context, root string, conn *orbit.Co
 		i++
 	}
 	return orbitcmd.Criterion(ctx, conn, root, key, n, args[2], ev, s.out)
+}
+
+// orbitClose is `backlog close story|epic|milestone <id>...` and `todo close
+// <KEY>` in Orbit mode. Story and todo closes share one controller: in
+// Orbit both are issues judged by their criteria and evidence.
+func (s session) orbitClose(ctx context.Context, root string, conn *orbit.Conn, group string, args []string) int {
+	closer := func(keys []string) int {
+		cl := &orbitcmd.Closer{Ctx: ctx, Conn: conn, Root: root, Out: s.out,
+			GateClean: func() bool { return gate.Run(nil, root, io.Discard) == 0 },
+			Suite:     s.suiteCheck(root)}
+		return cl.CloseStories(keys)
+	}
+	if group == "todo" {
+		if len(args) != 1 {
+			return usageErr(s.stderr)
+		}
+		return closer(args)
+	}
+	if len(args) < 2 {
+		return usageErr(s.stderr)
+	}
+	switch args[0] {
+	case "story":
+		return closer(args[1:])
+	case "epic":
+		if len(args) != 2 {
+			return usageErr(s.stderr)
+		}
+		return orbitcmd.CloseEpic(ctx, conn, args[1], s.out)
+	case "milestone":
+		if len(args) != 2 {
+			return usageErr(s.stderr)
+		}
+		return orbitcmd.CloseMilestone(s.out, args[1])
+	}
+	return usageErr(s.stderr)
 }
