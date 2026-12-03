@@ -652,6 +652,9 @@ func run(args []string, s session) int {
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("adr", args[1:]); ok {
+			return code
+		}
 		return s.adrCmd(args[1:])
 	case "bench":
 		root := s.root()
@@ -688,10 +691,16 @@ func run(args []string, s session) int {
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("backlog", args[1:]); ok {
+			return code
+		}
 		return s.backlogCmd(args[1:])
 	case "sprint":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if code, ok := s.orbitRoute("sprint", args[1:]); ok {
+			return code
 		}
 		return s.sprintCmd(args[1:])
 	case "check":
@@ -859,15 +868,24 @@ func run(args []string, s session) int {
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("todo", args[1:]); ok {
+			return code
+		}
 		return s.todoCmd(args[1:])
 	case "spec":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("spec", args[1:]); ok {
+			return code
+		}
 		return s.specCmd(args[1:])
 	case "plan":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if code, ok := s.orbitRoute("plan", args[1:]); ok {
+			return code
 		}
 		return s.planCmd(args[1:])
 	case "debt":

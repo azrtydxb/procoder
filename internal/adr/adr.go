@@ -276,3 +276,13 @@ func SectionGaps(text string) []string {
 	}
 	return out
 }
+
+// OrbitTemplate is Template for Orbit mode, where the record is an Orbit
+// decision record: Orbit numbers it and dates the decision when a person
+// accepts it, so the draft carries neither, and Supersedes: names the
+// record (PROJ-ADR-n) this one replaces, if any.
+func OrbitTemplate(title string) string {
+	body := fmt.Sprintf(Template, "0000", title, "-")
+	body = strings.Replace(body, "# 0000 — ", "# ", 1)
+	return strings.Replace(body, "Status: proposed\nDate: -\n", "Supersedes:\n", 1)
+}

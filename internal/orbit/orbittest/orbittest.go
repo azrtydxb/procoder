@@ -92,8 +92,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.requests = append(s.requests, Request{Method: r.Method, Path: path, Query: r.URL.RawQuery,
 		Header: r.Header.Clone(), Body: body})
-	h := s.routes[r.Method+" "+path]
+	h, params := s.match(r.Method, path)
 	s.mu.Unlock()
+	for k, v := range params {
+		r.SetPathValue(k, v)
+	}
 	if path == "/instance" && r.Method == "GET" && h == nil {
 		Reply(w, 200, map[string]any{"apiVersion": s.APIVersion, "name": "fake"})
 		return
@@ -104,6 +107,42 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = io.NopCloser(strings.NewReader(string(body)))
 	h(w, r)
+}
+
+// match finds the route for method and path. An exact route wins; a
+// pattern segment written {name} matches any one segment, and its value is
+// available to the handler as r.PathValue(name).
+func (s *Server) match(method, path string) (http.HandlerFunc, map[string]string) {
+	if h := s.routes[method+" "+path]; h != nil {
+		return h, nil
+	}
+	got := strings.Split(path, "/")
+	for key, h := range s.routes {
+		m, pattern, _ := strings.Cut(key, " ")
+		if m != method {
+			continue
+		}
+		want := strings.Split(pattern, "/")
+		if len(want) != len(got) {
+			continue
+		}
+		params := map[string]string{}
+		ok := true
+		for i := range want {
+			if strings.HasPrefix(want[i], "{") && strings.HasSuffix(want[i], "}") {
+				params[want[i][1:len(want[i])-1]] = got[i]
+				continue
+			}
+			if want[i] != got[i] {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			return h, params
+		}
+	}
+	return nil, nil
 }
 
 // Requests is every request received so far.
