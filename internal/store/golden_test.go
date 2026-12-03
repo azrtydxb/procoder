@@ -119,7 +119,7 @@ func underClaudeHost(run func() string) string {
 var captures = map[string]func(root string) string{
 	"status": func(root string) string {
 		var b strings.Builder
-		status.Run(root, func(s string) { b.WriteString(s + "\n") })
+		status.Run(root, host.ProcessEnv().Read, func(s string) { b.WriteString(s + "\n") })
 		return b.String()
 	},
 	"principles-hook": func(root string) string {
@@ -130,7 +130,7 @@ var captures = map[string]func(root string) string{
 		})
 	},
 	"handoff": func(root string) string {
-		hook.Stop(strings.NewReader("{}"), root)
+		hook.Stop(strings.NewReader("{}"), root, host.ProcessEnv().Read)
 		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(".procoder/state/handoff.md")))
 		if err != nil {
 			return "NO HANDOFF: " + err.Error()

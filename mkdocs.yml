@@ -51,6 +51,7 @@ nav:
       - Ship a change: workflow.md
       - Onboard an existing codebase: how-to-onboard.md
       - Install without the plugin: how-to-install-manually.md
+      - Run the backlog in Kuvryn Orbit: orbit-backend.md
   - Reference:
       - Commands: commands.md
       - Configuration: configuration.md

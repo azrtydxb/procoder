@@ -94,7 +94,9 @@ specs and worked in scope-boxed **sprints** (one active sprint, explicit
 carry-over, closes that refuse), and a **todo** list tracks standalone
 work (`todo close` refuses until every acceptance criterion is checked,
 evidence is recorded, and the gate is clean — story closes carry the
-same rigor).
+same rigor). The backlog lives in `.procoder/` by default, or in
+[Kuvryn Orbit](docs/orbit-backend.md), where a story closes by submitting
+its per-criterion evidence for a person to review.
 
 **The self-learning loop** — a pre-PR self-review catches
 reviewer-class findings before a PR exists; anything that still escapes

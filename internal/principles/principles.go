@@ -230,13 +230,14 @@ func Effective(root string) (string, bool) {
 // principles are constant, the state is today's, and the last thing read is
 // the thing acted on. status.Report carries its own 3-second budget, so a
 // slow repository costs the session a note, never a wait.
-func hookText(root string) string {
+func hookText(root string, env func(string) string) string {
 	text, _ := Effective(root)
 	var b strings.Builder
 	b.WriteString(receiptNotice)
 	b.WriteString(strings.TrimRight(stripMarker(text), "\n"))
 	b.WriteString("\n\n" + status.Header + "\n")
-	for _, line := range status.Report(root) {
+	_, lines := status.ReportDataEnv(root, env)
+	for _, line := range lines {
 		b.WriteString(line + "\n")
 	}
 	b.WriteString("\n" + endMarker + "\n")
@@ -322,7 +323,7 @@ func RunHook(root string, env host.Env, stdin io.Reader, out func(string)) int {
 	// the full text. Saying too much costs tokens; saying too little leaves
 	// a session governed by rules nobody sent, and only one of those is
 	// recoverable by the reader.
-	text := hookText(root)
+	text := hookText(root, env.Read)
 	if host.Resumed(host.SessionSource(stdin)) {
 		text = resumeReminder
 	}

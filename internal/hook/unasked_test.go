@@ -41,7 +41,7 @@ func runStop(t *testing.T, root, message string) (int, string) {
 	prev := Stderr
 	Stderr = &errOut
 	defer func() { Stderr = prev }()
-	return Stop(bytes.NewReader(payload), root), errOut.String()
+	return Stop(bytes.NewReader(payload), root, noEnv), errOut.String()
 }
 
 // S-1, S-2: the failure this exists for. The rule shipped in 3.2.0 and was

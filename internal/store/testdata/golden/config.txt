@@ -1,5 +1,6 @@
 setting                     value        source
 ask.policy                  report       .procoder/config.toml:2
+backlog.backend             files        default
 bench.threshold             10           default
 git.commit_gate             block        default
 git.max_file_mb             5            default

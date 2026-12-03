@@ -17,7 +17,7 @@ the one path the issue named.
 
 ## Setting up
 
-The CLI is a single Go module (Go 1.23, see `go.mod`), no build system
+The CLI is a single Go module (Go 1.27, see `go.mod`), no build system
 beyond the toolchain:
 
 ```sh

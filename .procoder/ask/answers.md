@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-02 17:54 UTC. procoder reads this
+Written 2026-12-03 06:32 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -227,6 +227,26 @@ Key: 3e59374380b3
 Question: Scope of v3.1.1: does it wait for #186 and #188?
 
 Answer: yes — do #186 and #188 too. The maintainer tags, not me.
+
+## [decision] decisions.md
+
+Key: 4418a2a0ea9b
+Question: Does Orbit #512 still block merging the Orbit backend?
+
+The spec makes #512 (info.version not bumped for documents and historical
+writes) a merge precondition. Since then #508 shipped: kuvryn-orbit-go
+v0.2.0 is published from Orbit 1de7751, which has documents, decision
+records and note bodies, and production runs that build. procoder requires
+that tag. The remaining risk is a different Orbit server that also reports
+0.2.0 but predates them: there, document commands say "this Orbit has no
+document store" and a note body is refused by Orbit with its reason.
+Nothing fails silently.
+
+- Drop it as a merge precondition; keep #512 open as a follow-up in the
+  spec. (recommended)
+- Keep it: open the PR now, merge only after #512 lands.
+
+Answer: drop #512 as a merge precondition; it stays open in the spec as a follow-up. (Pascal, 2026-12-03)
 
 ## [decision] decisions.md
 
@@ -634,6 +654,22 @@ Question: Which sections of this spec's Criteria table are release blockers and 
 
 Answer: Keep open, deliberately. The spec is not gating this release, so the
 
+## [decision] decisions.md
+
+Key: e23243cc144e
+Question: Orbit backend: start building now, or wait for the client tag (Orbit #508)?
+
+Orbit #489, #490 and #491 are closed (PRs #493 and #494). The only blocker
+left is that `kuvryn-orbit-go` has never been published: its CI job skips
+itself on every run (filed Orbit #508).
+
+- start now: reconcile the specs with the shipped #493/#494 API, seed the
+  backlog, and build against Orbit's `pkg/orbitclient` through a temporary
+  `replace`. Swap to the tag before the PR merges. (recommended)
+- wait: do nothing until #508 is fixed and the first tag exists.
+
+Answer: start now: reconcile the specs with the shipped #493/#494 API, seed the backlog, and build against pkg/orbitclient through a temporary replace; swap to the tag before the PR merges.
+
 ## [spec] auto-copilot-leak
 
 Key: e3a6495c7e4b
@@ -654,6 +690,23 @@ Key: e721d4e97e3f
 Question: Do #210 now, before #193?
 
 Answer: no — #193 as planned
+
+## [decision] decisions.md
+
+Key: ee8e5ac92626
+Question: Orbit sprints: where does the end date come from?
+
+procoder sprints are scope-boxed: `sprint open <goal>` has no dates, and
+close is decided by the committed stories. Orbit's `startSprint` requires
+`startDate` and `endDate`.
+
+- `sprint open <goal> --ends YYYY-MM-DD`, required in Orbit mode; no date
+  is invented, the same rule as a milestone's Target:. (recommended)
+- a default length (e.g. 14 days) unless `--ends` is given.
+- file an Orbit issue for open-ended (scope-boxed) sprints, and refuse
+  `sprint open` in Orbit mode until it lands.
+
+Answer: require --ends: `sprint open <goal> --ends YYYY-MM-DD` is required in Orbit mode; no date is invented, the same rule as a milestone's Target:. (Pascal, 2026-12-03)
 
 ## [decision] decisions.md
 
@@ -749,3 +802,25 @@ backdate, and cannot recreate a sprint that closed months ago.
   history, and needs the `transition` grant.
 
 Answer: API replay, but keep backdated created/closed dates and history: Orbit must support historical writes through the API (filed Orbit #490). Decisions must be first-class in Orbit, not files (filed Orbit #491). (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: fc50169aaa4f
+Question: Orbit close: where do criterion results and evidence come from?
+
+In file mode the agent checks boxes and writes `## Evidence` in the story
+file, and close judges that. In Orbit mode the spec ([S-7]) says close needs
+"every required criterion met" and evidence, but not how the agent records
+either. Orbit criteria carry `open | met | not_applicable`, settable by an
+agent with `edit`.
+
+- a close note: the agent writes a local draft shaped like a file-mode
+  story (checked criteria + `## Evidence`) and runs
+  `procoder backlog close story PROC-12 --note <file>`. procoder matches
+  checked boxes to Orbit criteria by text, PATCHes each to `met`, runs the
+  rigor and submits. One command, nothing new to learn, nothing stored.
+  (recommended)
+- separate steps: a new `procoder backlog criterion PROC-12 <n> met`
+  marks criteria in Orbit, and close takes only `--evidence <file>`.
+
+Answer: separate steps, but evidence is really linked to each criterion, not a note: `procoder backlog criterion <KEY> <n> met|not_applicable|open` with evidence (--commit/--url/--note) recorded as Orbit evidence refs carrying that criterion's ID; close takes no evidence file and requires every met criterion to carry at least one linked evidence ref. (Pascal, 2026-12-03)

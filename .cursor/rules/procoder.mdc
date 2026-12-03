@@ -83,6 +83,9 @@ until its own gap is closed.
   task N".
 - `procoder backlog <sub>` — the project layer in `.procoder/backlog/`:
   `milestone | epic | story | bug | seed <spec> | list | board | close`.
+  With `[backlog] backend = "orbit"` it lives in Kuvryn Orbit instead:
+  creates print a draft for `backlog push <draft>`, and evidence is linked
+  per criterion with `backlog criterion` (docs/orbit-backend.md).
   Seed decomposes a COMPLETE spec into an epic and its stories. Story
   closes carry todo rigor; epic and milestone closes refuse while a
   child is open.

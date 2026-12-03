@@ -52,7 +52,10 @@ type stopPayload struct {
 // compaction) and says nothing: a session ending must never be noisy, and a
 // failed handoff must never be the reason a session breaks. Exit is 0 on
 // every path, including the ones where nothing could be written.
-func Stop(stdin io.Reader, root string) int {
+//
+// env is the calling session's environment: the note reads the backlog,
+// and in Orbit mode that takes the caller's credential, never the daemon's.
+func Stop(stdin io.Reader, root string, env func(string) string) int {
 	raw, _ := readAll(stdin) // tolerant: any JSON, or none at all
 	// The payload's cwd is where the host's session runs. The root the
 	// caller computed is where the binary itself was started — for the
@@ -66,7 +69,7 @@ func Stop(stdin io.Reader, root string) int {
 
 	old, _ := store.LoadHandoff(root) // absent is the first handoff, not an error
 	// a note that could not be written is a lost note, never a broken session
-	_ = store.SaveHandoff(root, []byte(handoff(root, string(old))))
+	_ = store.SaveHandoff(root, []byte(handoff(root, string(old), env)))
 
 	// The note is written first, on every path including this one: a
 	// blocked turn must not also lose its handoff.
@@ -104,12 +107,13 @@ func payloadRoot(raw []byte) string {
 // handoff renders the note: a freshly computed facts block, then whatever
 // notes the previous note carried, verbatim. Facts only — what the session
 // was trying to do is the agent's line to write, never the binary's guess.
-func handoff(root, old string) string {
+func handoff(root, old string, env func(string) string) string {
 	var b strings.Builder
 	b.WriteString("# procoder handoff\n\n")
 	b.WriteString(factsOpen + "\n")
 	b.WriteString("generated: " + time.Now().UTC().Format(time.RFC3339) + "\n")
-	for _, line := range status.Report(root) {
+	_, lines := status.ReportDataEnv(root, env)
+	for _, line := range lines {
 		b.WriteString(line + "\n")
 	}
 	b.WriteString(factsClose + "\n\n")

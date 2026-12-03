@@ -51,6 +51,20 @@ func TestCleanGoIsClean(t *testing.T) {
 	}
 }
 
+// proved by: forgiving every trailing newline rather than one — a Go file
+// ending in a blank line then reads clean here and fails gofmt -l in CI.
+func TestTrailingBlankLineIsUnformatted(t *testing.T) {
+	needs(t, "gofmt")
+	dir := t.TempDir()
+	if res := Check(write(t, dir, "a.go", "package main\n\nfunc main() {}\n\n")); res.Verdict != Unformatted {
+		t.Fatalf("a trailing blank line: verdict = %v, want Unformatted", res.Verdict)
+	}
+	// The one difference that carries no information is still forgiven.
+	if res := Check(write(t, dir, "b.go", "package main\n\nfunc main() {}")); res.Verdict != Clean {
+		t.Fatalf("a missing final newline: verdict = %v, want Clean (reason %q)", res.Verdict, res.Reason)
+	}
+}
+
 func TestFileTypeWithoutFormatterIsOutOfScopeNotClean(t *testing.T) {
 	dir := t.TempDir()
 	p := write(t, dir, "notes.txt", "hello\n")

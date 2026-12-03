@@ -610,7 +610,7 @@ func run(args []string, s session) int {
 		case "install-git":
 			return hook.InstallGit(s.root(), s.out)
 		case "stop":
-			return hook.Stop(s.stdin, s.root())
+			return hook.Stop(s.stdin, s.root(), s.env.Read)
 		default:
 			return usageErr(s.stderr)
 		}
@@ -629,7 +629,7 @@ func run(args []string, s session) int {
 		return s.serveCmd(args[1:])
 	case "status":
 		root := s.root()
-		data, lines := status.ReportData(root)
+		data, lines := status.ReportDataEnv(root, s.env.Read)
 		s.col.setStatus(&api.Status{Branch: data.Branch, Default: data.Default, Dirty: data.Dirty})
 		s.out(status.Header)
 		for _, line := range lines {
@@ -651,6 +651,9 @@ func run(args []string, s session) int {
 	case "adr":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if code, ok := s.orbitRoute("adr", args[1:]); ok {
+			return code
 		}
 		return s.adrCmd(args[1:])
 	case "bench":
@@ -688,10 +691,16 @@ func run(args []string, s session) int {
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("backlog", args[1:]); ok {
+			return code
+		}
 		return s.backlogCmd(args[1:])
 	case "sprint":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if code, ok := s.orbitRoute("sprint", args[1:]); ok {
+			return code
 		}
 		return s.sprintCmd(args[1:])
 	case "check":
@@ -859,15 +868,24 @@ func run(args []string, s session) int {
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("todo", args[1:]); ok {
+			return code
+		}
 		return s.todoCmd(args[1:])
 	case "spec":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("spec", args[1:]); ok {
+			return code
+		}
 		return s.specCmd(args[1:])
 	case "plan":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if code, ok := s.orbitRoute("plan", args[1:]); ok {
+			return code
 		}
 		return s.planCmd(args[1:])
 	case "debt":
