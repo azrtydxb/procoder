@@ -163,9 +163,12 @@ the gate, the suite) while the backlog lives in Orbit.
   Met: Orbit #476 (bearer auth on sprints, milestones and boards), #477
   (agent comments), #478 (public Go client) and #479 (sprint
   retrospective), all on 2026-12-02; #489 (documents) and #491 (decision
-  records) on 2026-12-02 (Orbit PR #494). Still open, and needed before
-  this merges: #512, because `info.version` was not bumped for #494.
-  #508 closed on 2026-12-03 and `kuvryn-orbit-go` `v0.2.0` is published
+  records) on 2026-12-02 (Orbit PR #494). Nothing open blocks the merge.
+  **Decided 2026-12-03:** #512 (`info.version` not
+  bumped for #494) is no longer a merge precondition but a follow-up: on
+  a server that reports 0.2.0 without documents or note bodies, procoder
+  says "no document store" or shows Orbit's refusal, never a silent
+  result. #508 closed on 2026-12-03 and `kuvryn-orbit-go` `v0.2.0` is published
   from Orbit 1de7751 (documents, decision records and note bodies
   included); procoder requires it by that tag. **Decided 2026-12-03:** the
   build started against a vendored copy and moved to the tag before the

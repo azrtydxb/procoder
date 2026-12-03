@@ -710,3 +710,18 @@ close is decided by the committed stories. Orbit's `startSprint` requires
 - a default length (e.g. 14 days) unless `--ends` is given.
 - file an Orbit issue for open-ended (scope-boxed) sprints, and refuse
   `sprint open` in Orbit mode until it lands.
+
+## Does Orbit #512 still block merging the Orbit backend?
+
+The spec makes #512 (info.version not bumped for documents and historical
+writes) a merge precondition. Since then #508 shipped: kuvryn-orbit-go
+v0.2.0 is published from Orbit 1de7751, which has documents, decision
+records and note bodies, and production runs that build. procoder requires
+that tag. The remaining risk is a different Orbit server that also reports
+0.2.0 but predates them: there, document commands say "this Orbit has no
+document store" and a note body is refused by Orbit with its reason.
+Nothing fails silently.
+
+- Drop it as a merge precondition; keep #512 open as a follow-up in the
+  spec. (recommended)
+- Keep it: open the PR now, merge only after #512 lands.

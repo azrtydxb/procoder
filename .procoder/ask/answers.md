@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-03 06:10 UTC. procoder reads this
+Written 2026-12-03 06:32 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -227,6 +227,26 @@ Key: 3e59374380b3
 Question: Scope of v3.1.1: does it wait for #186 and #188?
 
 Answer: yes — do #186 and #188 too. The maintainer tags, not me.
+
+## [decision] decisions.md
+
+Key: 4418a2a0ea9b
+Question: Does Orbit #512 still block merging the Orbit backend?
+
+The spec makes #512 (info.version not bumped for documents and historical
+writes) a merge precondition. Since then #508 shipped: kuvryn-orbit-go
+v0.2.0 is published from Orbit 1de7751, which has documents, decision
+records and note bodies, and production runs that build. procoder requires
+that tag. The remaining risk is a different Orbit server that also reports
+0.2.0 but predates them: there, document commands say "this Orbit has no
+document store" and a note body is refused by Orbit with its reason.
+Nothing fails silently.
+
+- Drop it as a merge precondition; keep #512 open as a follow-up in the
+  spec. (recommended)
+- Keep it: open the PR now, merge only after #512 lands.
+
+Answer: drop #512 as a merge precondition; it stays open in the spec as a follow-up. (Pascal, 2026-12-03)
 
 ## [decision] decisions.md
 
