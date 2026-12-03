@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -13,6 +14,9 @@ import (
 	"procoder/internal/orbit"
 	"procoder/internal/textutil"
 )
+
+// strandedName is the name sprint open gives a sprint: NNN-<slug>.
+var strandedName = regexp.MustCompile(`^\d{3}-`)
 
 // maxSprintDays is the longest sprint Orbit starts (422 sprint_dates_invalid).
 const maxSprintDays = 56
@@ -82,7 +86,8 @@ func (sp *Sprints) Open(goal, ends string) int {
 		s := &all[i]
 		// A sprint created by an earlier open whose start failed: start it
 		// rather than strand a second one beside it.
-		if s.State == "future" && strings.HasSuffix(s.Name, "-"+slug) {
+		if s.State == "future" && s.Goal == goal && strandedName.MatchString(s.Name) &&
+			strings.TrimLeft(s.Name, "0123456789") == "-"+slug {
 			stranded = s
 		}
 		if s.State == "active" {

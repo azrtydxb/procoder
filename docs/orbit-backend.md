@@ -199,11 +199,11 @@ never contacts Orbit.
 
 ## Not available yet
 
-| What                                       | Why                                                                                       |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                       |
-| Epics nested under milestones on the board | The same.                                                                                 |
-| Milestones without a target date           | Orbit requires one (Orbit #511).                                                          |
-| `backlog scope`                            | It compares changed files against plan files; Orbit-mode plans are documents. It exits 2. |
-| `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.  |
-| Moving an existing file-mode backlog       | `procoder backlog migrate` (spec `orbit-migration`).                                      |
+| What                                       | Why                                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                                   |
+| Epics nested under milestones on the board | The same.                                                                                             |
+| Milestones without a target date           | Orbit requires one (Orbit #511).                                                                      |
+| `backlog scope`                            | It compares changed files against plan files; Orbit-mode plans are documents. It says so and exits 2. |
+| `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.              |
+| Moving an existing file-mode backlog       | `procoder backlog migrate` (spec `orbit-migration`).                                                  |

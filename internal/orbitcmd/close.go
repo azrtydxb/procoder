@@ -140,7 +140,7 @@ func (cl *Closer) closeOne(key string, gate func() bool, suite func() (bool, str
 		// Orbit may already hold.
 		_, _, err = c.C.CreateSubmission(ctx, params, sub)
 		if err != nil && orbit.Unreachable(err) {
-			out(key + ": the submission's fate is unknown (" + orbit.Describe(err) + ") — rerun the close: it finds this agent's claim, and the same key replays the submission if it landed")
+			out(key + ": the submission's fate is unknown (" + orbit.Describe(err) + ") — rerun the close: it reports the story awaiting review if the submission landed, and otherwise reuses this agent's claim")
 			return 1, true
 		}
 	}
@@ -197,14 +197,13 @@ func (cl *Closer) evidence(v *issueView) *orbitclient.Evidence {
 	return ev
 }
 
-// awaitingReview reports whether the issue holds a claim in state
-// submitted: work handed to a reviewer and not yet decided.
 // claim takes the issue's claim. A claim whose answer was lost is asked
 // again under the same key, which replays it if it landed. When the issue
-// is already claimed by this agent — an earlier close that claimed and
-// then lost its submission's answer — that live claim is reused, so the
-// submission's key (issue, claim) is the same and replays too; a claim
-// held by anyone else stays a refusal.
+// is already claimed by this agent and still active — an earlier close
+// whose submission never landed — that claim is reused rather than
+// waiting out its lease. (A submission that did land left the claim
+// submitted, and closeOne reports it awaiting review before claiming.) A
+// claim held by anyone else stays a refusal.
 func (cl *Closer) claim(issueID string) (*orbitclient.Claim, error) {
 	params := orbitclient.ClaimIssueParams{IssueRef: issueID, IdempotencyKey: orbit.Key(issueID, "claim", cl.run)}
 	req := &orbitclient.ClaimRequest{LeaseSeconds: ptr(int64(claimLease))}
@@ -243,6 +242,8 @@ func (cl *Closer) claims(issueID string) ([]orbitclient.Claim, error) {
 	})
 }
 
+// awaitingReview reports whether the issue holds a claim in state
+// submitted: work handed to a reviewer and not yet decided.
 func (cl *Closer) awaitingReview(issueID string) (bool, error) {
 	claims, err := cl.claims(issueID)
 	if err != nil {

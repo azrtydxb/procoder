@@ -134,13 +134,17 @@ func TestOrbitSprintOpenNeverStrandsASprint(t *testing.T) {
 	if len(f.writes()) != 0 {
 		t.Fatal("a sprint over 56 days was created")
 	}
-	f.b.AddSprint("001-ship", "future")
+	// A decoy whose name merely ends in the slug, and the real stranded one.
+	stranded := f.b.AddSprint("001-ship", "future")
+	stranded.Goal = "ship"
+	decoy := f.b.AddSprint("002-big-ship", "future")
+	decoy.Goal = "big ship"
 	f.out = nil
 	if code := sp.Open("ship", "2026-12-17"); code != 0 {
 		t.Fatalf("open: exit %d, %q", code, f.out)
 	}
-	if n := len(f.srv.Sent("POST", "/sprints")); n != 0 || len(f.b.Sprints) != 1 || f.b.Sprints[0].State != "active" {
-		t.Fatalf("the stranded sprint was not started (%d created, %d sprints)", n, len(f.b.Sprints))
+	if n := len(f.srv.Sent("POST", "/sprints")); n != 0 || stranded.State != "active" || decoy.State != "future" {
+		t.Fatalf("want 001-ship started and 002-big-ship left alone: %d created, stranded %s, decoy %s", n, stranded.State, decoy.State)
 	}
 }
 

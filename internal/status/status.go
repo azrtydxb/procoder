@@ -85,7 +85,7 @@ func ReportDataEnv(root string, env func(string) string) (Data, []string) {
 // assert git's speed on a loaded CI runner as well, which is not what any
 // of them was written to check.
 func report(root string, budget time.Duration) []string {
-	lines, _ := reportData(root, budget, os.Getenv)
+	lines, _ := reportData(root, budget, func(string) string { return "" })
 	return lines
 }
 

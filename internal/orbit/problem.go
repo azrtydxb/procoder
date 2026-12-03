@@ -9,12 +9,8 @@ import (
 	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
 )
 
-// tokenRe is anything shaped like an Orbit credential (config owns the
-// pattern). Redact runs it over every sentence this package hands out.
-var tokenRe = config.OrbitTokenRe
-
 // Redact removes anything shaped like an Orbit token from s.
-func Redact(s string) string { return tokenRe.ReplaceAllString(s, "<redacted>") }
+func Redact(s string) string { return config.OrbitTokenRe.ReplaceAllString(s, "<redacted>") }
 
 // Describe is the one sentence a refusal or a NOT checked line carries.
 // An unreachable Orbit reads "not checked", never as an empty answer.
