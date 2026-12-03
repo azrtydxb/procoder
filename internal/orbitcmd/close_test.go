@@ -237,3 +237,34 @@ func firstClaim(f *fixture) string {
 	}
 	return ""
 }
+
+// proved by: refusing a live claim this agent already holds (a rerun
+// after a lost submission then reads "claimed by someone else"), or
+// reusing a claim somebody else holds.
+func TestOrbitCloseReusesItsOwnClaim(t *testing.T) {
+	f := newFixture(t)
+	gitRepo(t, f.root)
+	s := f.readyStory()
+	f.b.Claims["mine"] = &orbittest.Claim{ID: "mine", IssueID: s.ID, State: "active", Fence: 3, Holder: orbittest.Agent}
+	if code := f.closer(true).CloseStories([]string{s.Key}); code != 0 {
+		t.Fatalf("own claim: exit %d, %q", code, f.out)
+	}
+	var body struct {
+		ClaimId string
+		Fence   int64
+	}
+	f.srv.Sent("POST", "/issues/"+s.ID+"/submissions")[0].JSON(t, &body)
+	if body.ClaimId != "mine" || body.Fence != 3 {
+		t.Fatalf("submitted under %+v, not the agent's own claim", body)
+	}
+
+	o := f.readyStory()
+	f.b.Claims["theirs"] = &orbittest.Claim{ID: "theirs", IssueID: o.ID, State: "active", Fence: 4, Holder: "someone-else"}
+	f.out = nil
+	if code := f.closer(true).CloseStories([]string{o.Key}); code != 1 || !f.said("claimed by someone else") {
+		t.Fatalf("their claim: exit %d, %q", code, f.out)
+	}
+	if n := len(f.srv.Sent("POST", "/issues/"+o.ID+"/submissions")); n != 0 {
+		t.Fatal("submitted under somebody else's claim")
+	}
+}

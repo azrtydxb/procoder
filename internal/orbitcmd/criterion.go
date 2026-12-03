@@ -133,8 +133,15 @@ func Criterion(ctx context.Context, c *orbit.Conn, root, key string, n int, stat
 		return 1
 	}
 
-	for _, ref := range refs {
-		r := ref
+	for _, r := range refs {
+		// A rerun after a failed state change sends the same evidence
+		// again: what is already linked is not sent twice. Its key would
+		// replay with a different collectedAt (409 idempotency_conflict)
+		// within 24 hours, and create a duplicate after.
+		if linked(v.evidence[cr.Id], r) {
+			out(fmt.Sprintf("  %s %s is already linked to criterion %d", r.Kind, nonEmpty(deref(r.Url), r.Source), n))
+			continue
+		}
 		key := orbit.Key(v.issue.Id, cr.Id, r.Kind, r.Source, deref(r.Url), deref(r.Text))
 		if _, _, err := c.C.CreateEvidenceRef(ctx, orbitclient.CreateEvidenceRefParams{IssueRef: v.issue.Id, IdempotencyKey: key}, &r); err != nil {
 			out("evidence not recorded: " + orbit.Describe(err))
@@ -211,4 +218,14 @@ func deref(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// linked reports whether r is already among a criterion's evidence refs.
+func linked(have []orbitclient.EvidenceRef, r orbitclient.EvidenceRefCreate) bool {
+	for _, e := range have {
+		if e.Kind == r.Kind && e.Source == r.Source && deref(e.Url) == deref(r.Url) && deref(e.Text) == deref(r.Text) {
+			return true
+		}
+	}
+	return false
 }

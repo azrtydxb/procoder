@@ -57,7 +57,11 @@ type Doc struct {
 type Claim struct {
 	ID, IssueID, State string
 	Fence              int64
+	Holder             string // principal ID; Agent unless a test says otherwise
 }
+
+// Agent is the principal the test credential authenticates as.
+const Agent = "agent-procoder"
 
 // WithBacklog installs the backlog's routes on s and returns it.
 func (s *Server) WithBacklog() *Backlog {
@@ -78,6 +82,9 @@ func (s *Server) WithBacklog() *Backlog {
 	s.Handle("GET", "/issues/{ref}/submissions", b.listSubmissions)
 	s.Handle("POST", "/claims/{id}/release", b.release)
 	s.Handle("GET", "/sprints", b.listSprints)
+	s.Handle("GET", "/me", func(w http.ResponseWriter, r *http.Request) {
+		Reply(w, 200, map[string]any{"principal": map[string]any{"id": Agent, "kind": "agent", "displayName": "procoder"}})
+	})
 	s.Handle("POST", "/sprints", b.idempotent(b.createSprint))
 	s.Handle("POST", "/sprints/{id}/start", b.idempotent(b.sprintStep("start")))
 	s.Handle("POST", "/sprints/{id}/scope", b.idempotent(b.sprintStep("scope")))
@@ -418,7 +425,13 @@ func (b *Backlog) claim(w http.ResponseWriter, r *http.Request) {
 		Problem(w, 404, "not_found", "no issue")
 		return
 	}
-	c := &Claim{ID: b.next("claim"), IssueID: it.ID, State: "active", Fence: 7}
+	for _, c := range b.Claims {
+		if c.IssueID == it.ID && c.State == "active" {
+			Problem(w, 409, "issue_already_claimed", "the issue has a live claim")
+			return
+		}
+	}
+	c := &Claim{ID: b.next("claim"), IssueID: it.ID, State: "active", Fence: 7, Holder: Agent}
 	b.Claims[c.ID] = c
 	Reply(w, 201, map[string]any{"id": c.ID, "issueId": it.ID, "fence": c.Fence, "state": c.State,
 		"leaseExpiresAt": "2026-12-03T00:05:00Z"})
@@ -690,7 +703,8 @@ func (b *Backlog) listClaims(w http.ResponseWriter, r *http.Request) {
 	items := []any{}
 	for _, c := range b.Claims {
 		if it != nil && c.IssueID == it.ID {
-			items = append(items, map[string]any{"id": c.ID, "issueId": c.IssueID, "fence": c.Fence, "state": c.State})
+			items = append(items, map[string]any{"id": c.ID, "issueId": c.IssueID, "fence": c.Fence, "state": c.State,
+				"holder": map[string]any{"id": c.Holder, "kind": "agent", "displayName": c.Holder}})
 		}
 	}
 	Reply(w, 200, map[string]any{"items": items, "nextCursor": ""})
@@ -829,3 +843,7 @@ func (b *Backlog) milestoneIssues(w http.ResponseWriter, r *http.Request) {
 	m["issues"] = append(ids, in.Add...)
 	Reply(w, 200, m)
 }
+
+// PatchCriterionHandler is Orbit's criterion update, for a test that
+// replaced it and wants it back.
+func (b *Backlog) PatchCriterionHandler() http.HandlerFunc { return b.patchCriterion }

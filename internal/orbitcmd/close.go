@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
@@ -45,10 +46,10 @@ func (cl *Closer) CloseStories(keys []string) int {
 		cl.Sleep = time.Sleep
 	}
 	cl.run = strconv.FormatInt(time.Now().UnixNano(), 10)
-	gate := once(cl.GateClean)
+	gate := sync.OnceValue(cl.GateClean)
 	suite := cl.Suite
 	if suite != nil {
-		suite = onceSuite(suite)
+		suite = sync.OnceValues(suite)
 	}
 	worst := 0
 	claims := 0
@@ -118,9 +119,7 @@ func (cl *Closer) closeOne(key string, gate func() bool, suite func() (bool, str
 		return 1, false
 	}
 
-	claim, _, err := c.C.ClaimIssue(ctx,
-		orbitclient.ClaimIssueParams{IssueRef: v.issue.Id, IdempotencyKey: orbit.Key(v.issue.Id, "claim", cl.run)},
-		&orbitclient.ClaimRequest{LeaseSeconds: ptr(int64(claimLease))})
+	claim, err := cl.claim(v.issue.Id)
 	if err != nil {
 		if orbit.Code(err) == "issue_already_claimed" {
 			out(key + " is claimed by someone else — " + orbit.Describe(err))
@@ -141,7 +140,7 @@ func (cl *Closer) closeOne(key string, gate func() bool, suite func() (bool, str
 		// Orbit may already hold.
 		_, _, err = c.C.CreateSubmission(ctx, params, sub)
 		if err != nil && orbit.Unreachable(err) {
-			out(key + ": the submission's fate is unknown (" + orbit.Describe(err) + ") — rerun the close; the same key replays it if it landed")
+			out(key + ": the submission's fate is unknown (" + orbit.Describe(err) + ") — rerun the close: it finds this agent's claim, and the same key replays the submission if it landed")
 			return 1, true
 		}
 	}
@@ -200,6 +199,39 @@ func (cl *Closer) evidence(v *issueView) *orbitclient.Evidence {
 
 // awaitingReview reports whether the issue holds a claim in state
 // submitted: work handed to a reviewer and not yet decided.
+// claim takes the issue's claim. A claim whose answer was lost is asked
+// again under the same key, which replays it if it landed. When the issue
+// is already claimed by this agent — an earlier close that claimed and
+// then lost its submission's answer — that live claim is reused, so the
+// submission's key (issue, claim) is the same and replays too; a claim
+// held by anyone else stays a refusal.
+func (cl *Closer) claim(issueID string) (*orbitclient.Claim, error) {
+	params := orbitclient.ClaimIssueParams{IssueRef: issueID, IdempotencyKey: orbit.Key(issueID, "claim", cl.run)}
+	req := &orbitclient.ClaimRequest{LeaseSeconds: ptr(int64(claimLease))}
+	claim, _, err := cl.Conn.C.ClaimIssue(cl.Ctx, params, req)
+	if err != nil && orbit.Unreachable(err) {
+		claim, _, err = cl.Conn.C.ClaimIssue(cl.Ctx, params, req)
+	}
+	if orbit.Code(err) != "issue_already_claimed" {
+		return claim, err
+	}
+	me, _, merr := cl.Conn.C.GetMe(cl.Ctx)
+	if merr != nil || me.Principal == nil {
+		return nil, err
+	}
+	page, _, lerr := cl.Conn.C.ListIssueClaims(cl.Ctx, orbitclient.ListIssueClaimsParams{IssueRef: issueID})
+	if lerr != nil {
+		return nil, err
+	}
+	for i := range page.Items {
+		c := &page.Items[i]
+		if c.State == "active" && c.Holder != nil && c.Holder.Id == me.Principal.Id {
+			return c, nil
+		}
+	}
+	return nil, err
+}
+
 func (cl *Closer) awaitingReview(issueID string) (bool, error) {
 	page, _, err := cl.Conn.C.ListIssueClaims(cl.Ctx, orbitclient.ListIssueClaimsParams{IssueRef: issueID})
 	if err != nil {
@@ -261,26 +293,4 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return string(r[:n-1]) + "…"
-}
-
-func once(f func() bool) func() bool {
-	var done, ok bool
-	return func() bool {
-		if !done {
-			ok, done = f(), true
-		}
-		return ok
-	}
-}
-
-func onceSuite(f func() (bool, string)) func() (bool, string) {
-	var done, ok bool
-	var summary string
-	return func() (bool, string) {
-		if !done {
-			ok, summary = f()
-			done = true
-		}
-		return ok, summary
-	}
 }

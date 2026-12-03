@@ -111,3 +111,13 @@ func TestTemplateAddsKind(t *testing.T) {
 		t.Fatalf("got %+v", d)
 	}
 }
+
+// proved by: stripping every line-start Kind: rather than the header's —
+// a spec that quotes one in a section would lose it on push.
+func TestDraftBodyKeepsQuotedKindLines(t *testing.T) {
+	d := Draft{Text: "# t\n\nKind: spec\n\n## Problem\n\nKind: example, quoted\n"}
+	got := d.body()
+	if strings.Contains(got, "Kind: spec") || !strings.Contains(got, "Kind: example, quoted") {
+		t.Fatalf("body %q", got)
+	}
+}

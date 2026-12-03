@@ -74,10 +74,16 @@ func (p pusher) refuse(err error) int {
 // body is the draft without its Kind: header: the text a file would hold,
 // so a document read back is judged exactly like the file it came from.
 func (d Draft) body() string {
-	return kindLineRe.ReplaceAllString(d.Text, "")
+	// Only the header's Kind: line: a section that quotes one keeps it.
+	head, rest, cut := strings.Cut(d.Text, "\n## ")
+	head = kindLineRe.ReplaceAllLiteralString(head, "")
+	if cut {
+		return head + "\n## " + rest
+	}
+	return head
 }
 
-var kindLineRe = regexp.MustCompile(`(?m)^Kind:[^\n]*\n`)
+var kindLineRe = regexp.MustCompile(`(?m)^Kind:[^\n]*(\n|$)`)
 
 // issueType maps a draft kind to Orbit's issue-type key.
 func issueType(kind string) string {
@@ -198,7 +204,8 @@ func (p pusher) issue(d Draft) int {
 		if _, _, err := p.c.C.ChangeDocumentLinks(p.ctx,
 			orbitclient.ChangeDocumentLinksParams{DocumentID: specDoc, IdempotencyKey: orbit.Key(specDoc, "link", created.Id)},
 			&orbitclient.DocumentLinksChange{Add: []orbitclient.DocumentLinkRef{{Type: "issue", Id: created.Id, Relation: ptr("relates")}}}); err != nil {
-			p.out("created " + created.Key + " but did not link it to its spec: " + orbit.Describe(err))
+			p.out("created " + created.Key + " but did not link it to its spec: " + orbit.Describe(err) +
+				" — a rerun finds the epic and refuses as a duplicate, so link the spec document to " + created.Key + " in Orbit")
 			return 1
 		}
 	}
@@ -211,7 +218,8 @@ func (p pusher) issue(d Draft) int {
 				&orbitclient.ScopeChange{Add: []string{created.Id}})
 		}
 		if err != nil {
-			p.out("created " + created.Key + " but did not add it to milestone " + milestone.Name + ": " + orbit.Describe(err))
+			p.out("created " + created.Key + " but did not add it to milestone " + milestone.Name + ": " + orbit.Describe(err) +
+				" — a rerun finds the epic and refuses as a duplicate, so add " + created.Key + " to the milestone in Orbit")
 			return 1
 		}
 	}
@@ -324,15 +332,13 @@ func (p pusher) findDocument(kind, title string) (*orbitclient.DocumentSummary, 
 func (p pusher) milestone(d Draft) int {
 	body := &orbitclient.MilestoneCreate{ProjectId: p.c.ProjectID, Name: d.Title,
 		Outcome: ptr(d.Section("Goal")), TargetDate: d.Header("Target")}
-	page, _, err := p.c.C.ListMilestones(p.ctx, orbitclient.ListMilestonesParams{ProjectId: p.c.ProjectID})
+	existing, err := p.findMilestone(d.Title)
 	if err != nil {
 		return p.refuse(err)
 	}
-	for _, m := range page.Items {
-		if m.Name == d.Title {
-			p.out(fmt.Sprintf("%s already has a milestone named %q — rename the draft, or use it", p.c.ProjectKey, d.Title))
-			return 1
-		}
+	if existing != nil {
+		p.out(fmt.Sprintf("%s already has a milestone named %q — rename the draft, or use it", p.c.ProjectKey, d.Title))
+		return 1
 	}
 	created, _, err := p.c.C.CreateMilestone(p.ctx,
 		orbitclient.CreateMilestoneParams{IdempotencyKey: orbit.Key(p.c.ProjectID, "milestone", d.Title)}, body)

@@ -3,10 +3,13 @@ package orbitcmd
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os/exec"
 	"strings"
 	"testing"
 	"time"
+
+	"procoder/internal/orbit/orbittest"
 )
 
 // proved by: printing an empty board (or exiting 0) when the read fails —
@@ -168,5 +171,30 @@ func TestOrbitLongNoteCarriesItsBody(t *testing.T) {
 	ev := story.Evidence[0]
 	if ev["source"] != "suite green on darwin and linux" || ev["text"] != strings.TrimSpace(body) {
 		t.Fatalf("note sent as source %q, text %d bytes", ev["source"], len(fmt.Sprint(ev["text"])))
+	}
+}
+
+// proved by: resending evidence that is already linked — Orbit answers
+// the replayed key with idempotency_conflict, since collectedAt moved.
+func TestOrbitCriterionRerunSkipsLinkedEvidence(t *testing.T) {
+	f := newFixture(t)
+	story := f.b.AddIssue("story", "S", "", "c1")
+	// The first run links the note, then its state change is refused.
+	f.srv.Handle("PATCH", "/issues/{ref}/acceptance-criteria/{cid}", func(w http.ResponseWriter, r *http.Request) {
+		orbittest.Problem(w, 412, "precondition_failed", "stale")
+	})
+	if code := Criterion(context.Background(), f.conn, f.root, story.Key, 1, "met", []Evidence{{"note", "suite green"}}, f.print); code != 1 {
+		t.Fatalf("first run: exit %d, %q", code, f.out)
+	}
+	f.srv.Handle("PATCH", "/issues/{ref}/acceptance-criteria/{cid}", f.b.PatchCriterionHandler())
+	f.out = nil
+	if code := Criterion(context.Background(), f.conn, f.root, story.Key, 1, "met", []Evidence{{"note", "suite green"}}, f.print); code != 0 {
+		t.Fatalf("rerun: exit %d, %q", code, f.out)
+	}
+	if n := len(f.srv.Sent("POST", "/issues/"+story.ID+"/evidence-refs")); n != 1 || len(story.Evidence) != 1 {
+		t.Fatalf("the note was sent %d times, %d linked", n, len(story.Evidence))
+	}
+	if story.Criteria[0].State != "met" {
+		t.Fatal("the rerun did not set the state")
 	}
 }

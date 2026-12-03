@@ -8,6 +8,7 @@ package orbitcmd
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -54,7 +55,6 @@ func (d Draft) Section(name string) string {
 var (
 	headerRe    = regexp.MustCompile(`^([A-Z][A-Za-z-]*):\s*(.*?)\s*$`)
 	criterionRe = regexp.MustCompile(`(?m)^\s*- \[[ xX]\]\s+(.+?)\s*$`)
-	dateOnlyRe  = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 )
 
 // Template turns a file-mode template into an Orbit-mode draft: the same
@@ -90,11 +90,7 @@ func ParseDraft(text string) (Draft, []string) {
 	if d.Title == "" {
 		gaps = append(gaps, "no `# title` line — a draft needs a title")
 	}
-	known := false
-	for _, k := range kinds {
-		known = known || d.Kind == k
-	}
-	if !known {
+	if !slices.Contains(kinds, d.Kind) {
 		return d, append(gaps, fmt.Sprintf("no Kind: header (or an unknown one, %q) — it is one of %s",
 			d.Headers["Kind"], strings.Join(kinds, ", ")))
 	}
@@ -106,7 +102,7 @@ func ParseDraft(text string) (Draft, []string) {
 		target := d.Header("Target")
 		if target == "" {
 			gaps = append(gaps, "no Target: YYYY-MM-DD — Orbit requires a milestone target date (until Orbit #511)")
-		} else if _, err := time.Parse("2006-01-02", target); err != nil || !dateOnlyRe.MatchString(target) {
+		} else if _, err := time.Parse("2006-01-02", target); err != nil {
 			gaps = append(gaps, "Target: "+target+" is not a date — write YYYY-MM-DD")
 		}
 	case KindEpic:
