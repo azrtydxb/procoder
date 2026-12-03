@@ -43,4 +43,3 @@ produce byte-identical `refs.json`.
 - [ ] `procoder check` is clean.
 
 ## Evidence
-

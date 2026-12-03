@@ -75,4 +75,3 @@ say only when they parse. TestNewbornLockIsNotStolen pins the case
 directly rather than leaving it to surface as a lost append somewhere
 downstream. Fixed in 3ff036d; the spec and plan were corrected rather
 than left reading as though the first attempt had been right.
-

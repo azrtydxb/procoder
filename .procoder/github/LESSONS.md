@@ -514,3 +514,21 @@ check` had passed both of them, as had `procoder format`, which called
   forgives exactly one newline, and `TestTrailingBlankLineIsUnformatted`
   pins both halves: a trailing blank line is unformatted, and a missing
   final newline is still clean. The test fails against the old trim.
+
+## 2026-12-03 orbit backend (self) — a stricter check, run only over the branch's own files
+
+- Class: judgment
+
+- Adaptation: the fix for the previous lesson made the formatter comparison
+  stricter: it now forgives one trailing newline, where it used to forgive
+  any number. Before the PR, the new binary was run over every file the
+  branch changed, and all of them came out clean. After the merge, CI's
+  `gate over the tracked tree` failed on main with 8 Markdown files under
+  `.procoder/` that end in a blank line. The branch had never touched any
+  of them, and the PR's checks don't run the tracked-tree gate.
+
+  A change to what a check judges moves the verdict on every file in the
+  tree, not only on the files the change edits. REVIEW.md now asks for
+  `git ls-files | procoder check --paths-from -` before the PR whenever a
+  check's rule changes. The 8 files are reformatted; each loses one
+  trailing blank line and nothing else.

@@ -25,6 +25,11 @@ Check every hunk for:
   can satisfy.
 - A benchmark that does not assert its work happened — an early return
   times at nanoseconds and reads as fast.
+- A change to WHAT A CHECK JUDGES (a formatter comparison, a lint rule, a
+  gate threshold) is run over the whole tracked tree before the PR —
+  `git ls-files | procoder check --paths-from -` — not only over the
+  branch's files. Files the branch never touched are exactly the ones the
+  new rule newly fails, and CI's tracked-tree gate runs only after merge.
 - A check whose question is about a CHANGE ("does a doc mention what you
   touched") reused over a whole-tree sweep, where it answers about
   everything and buries the real findings.
