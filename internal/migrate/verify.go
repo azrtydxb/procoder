@@ -1,0 +1,423 @@
+package migrate
+
+import (
+	"context"
+	"fmt"
+	"regexp"
+	"slices"
+	"sort"
+	"strings"
+
+	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
+
+	"procoder/internal/orbit"
+)
+
+// Verifier proves what --apply recorded is what Orbit holds. It reads; it
+// never writes the map or Orbit.
+type Verifier struct {
+	Ctx  context.Context
+	Conn *orbit.Conn
+	Inv  *Inventory
+	Map  *Map
+
+	mismatches []string
+}
+
+func (v *Verifier) bad(ref, field, format string, a ...any) {
+	v.mismatches = append(v.mismatches, fmt.Sprintf("%s: %s: %s", ref, field, fmt.Sprintf(format, a...)))
+}
+
+// Mismatches is every difference found, in the order found.
+func (v *Verifier) Mismatches() []string { return v.mismatches }
+
+var (
+	blankRuns = regexp.MustCompile(`\n{3,}`)
+	trailing  = regexp.MustCompile(`[ \t]+\n`)
+)
+
+// NormaliseMarkdown is the comparison form of Markdown text: line endings,
+// trailing spaces and runs of blank lines are not content, and neither is
+// the whitespace around the whole. The same function is applied to the file
+// side and to what Orbit's markdown export returns.
+func NormaliseMarkdown(s string) string {
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	s = trailing.ReplaceAllString(s+"\n", "\n")
+	s = blankRuns.ReplaceAllString(s, "\n\n")
+	return strings.TrimSpace(s)
+}
+
+func short(s string) string {
+	s = strings.ReplaceAll(strings.TrimSpace(s), "\n", "⏎")
+	if r := []rune(s); len(r) > 70 {
+		return string(r[:70]) + "…"
+	}
+	return fmt.Sprintf("%q", s)
+}
+
+// Local is the inventory and freshness checks: files only, no Orbit.
+func (v *Verifier) Local() {
+	byPath := map[string]*Item{}
+	for _, it := range v.Inv.Items {
+		byPath[it.Path] = it
+	}
+	for _, f := range v.Inv.Files {
+		it := byPath[f]
+		if it == nil {
+			v.mismatches = append(v.mismatches, f+": a file under the migrated directories that was not migrated")
+			continue
+		}
+		e := v.Map.Items[it.Ref()]
+		switch {
+		case e == nil || e.State != StateComplete:
+			v.mismatches = append(v.mismatches, f+": not migrated — no complete entry for "+it.Ref()+" in "+MapFile+"; run --apply")
+		case e.SourceSHA256 != it.SHA:
+			v.mismatches = append(v.mismatches, f+": changed since it was applied (its SHA-256 differs from the one in "+MapFile+"); run --apply to replay the change")
+		}
+	}
+	paths := map[string]bool{}
+	for _, f := range v.Inv.Files {
+		paths[f] = true
+	}
+	known := map[string]bool{}
+	for _, it := range v.Inv.Items {
+		known[it.Ref()] = true
+	}
+	for _, ref := range v.Map.Refs() {
+		if e := v.Map.Items[ref]; e.State == StateComplete && !known[ref] {
+			v.mismatches = append(v.mismatches, ref+": complete in "+MapFile+" but its file is gone")
+		}
+	}
+}
+
+// Orbit is the content check: each complete item is read back and every
+// carried field compared with its file.
+func (v *Verifier) Orbit() {
+	for _, it := range v.Inv.Items {
+		e := v.Map.Items[it.Ref()]
+		if e == nil || e.State != StateComplete || e.ID == nil || len(it.Events) == 0 {
+			continue // an item with no date is already a problem
+		}
+		switch it.Kind {
+		case KStory, KTodo, KEpic:
+			v.issue(it, e)
+		case KSprint:
+			v.sprint(it, e)
+		case KMilestone:
+			v.milestone(it, e)
+		default:
+			v.document(it, e)
+		}
+	}
+}
+
+func (v *Verifier) readFail(it *Item, what string, err error) {
+	v.bad(it.Ref(), what, "not read: %s", orbit.Describe(err))
+}
+
+// export is a rich-text description as Markdown, by Orbit's own export.
+func (v *Verifier) export(it *Item, doc *orbitclient.RichTextDoc) (string, error) {
+	if doc == nil {
+		return "", nil
+	}
+	conv, _, err := v.Conn.C.ExportMarkdown(v.Ctx,
+		orbitclient.ExportMarkdownParams{IdempotencyKey: orbit.Key("verify", it.Ref(), plain(doc))},
+		&orbitclient.MarkdownExport{Document: doc, Target: "description"})
+	if err != nil {
+		return "", err
+	}
+	return conv.Markdown, nil
+}
+
+// text compares Markdown after normalisation, with the marker stripped.
+func (v *Verifier) text(it *Item, field, want, got string) {
+	if NormaliseMarkdown(want) != NormaliseMarkdown(stripMarker(got)) {
+		v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(stripMarker(got)))
+	}
+}
+
+func (v *Verifier) issue(it *Item, e *Entry) {
+	ref, c := it.Ref(), v.Conn
+	iss, _, err := c.C.GetIssue(v.Ctx, orbitclient.GetIssueParams{IssueRef: *e.ID})
+	if err != nil {
+		v.readFail(it, "issue", err)
+		return
+	}
+	if iss.Summary != IssueSummary(it) {
+		v.bad(ref, "title", "the file has %s, Orbit has %s", short(IssueSummary(it)), short(iss.Summary))
+	}
+	if want := c.Types[IssueType(it)]; iss.IssueTypeId != want {
+		v.bad(ref, "type", "the file is a %s, Orbit's type differs", IssueType(it))
+	}
+	if it.Kind == KStory {
+		var wantParent string
+		if it.Parent != "" {
+			wantParent, _ = v.Map.idOf(it.Parent)
+		}
+		if got := deref(iss.ParentId); got != wantParent {
+			v.bad(ref, "parent", "the file names %s (%s), Orbit has %q", it.Parent, wantParent, got)
+		}
+	}
+	if wantDone := it.Done; (iss.StatusCategory == "done") != wantDone {
+		v.bad(ref, "status category", "the file is %s, Orbit's is %s", statusName(wantDone), iss.StatusCategory)
+	}
+	want, have := slices.Clone(Labels(it)), slices.Clone(iss.Labels)
+	sort.Strings(want)
+	sort.Strings(have)
+	if !slices.Equal(want, have) {
+		v.bad(ref, "labels", "the file has %v, Orbit has %v", want, have)
+	}
+	md, err := v.export(it, iss.Description)
+	if err != nil {
+		v.readFail(it, "description", err)
+	} else {
+		v.text(it, "description", Description(it), md)
+		if got := MarkerOf(md); got != ref {
+			v.bad(ref, "marker", "the description ends with %q, not the procoder-id marker", got)
+		}
+	}
+	if it.Kind != KEpic {
+		v.criteria(it, e)
+		v.evidence(it, e)
+	}
+	v.history(it, e)
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func (m *Map) idOf(ref string) (string, bool) {
+	if e := m.Items[ref]; e != nil && e.ID != nil {
+		return *e.ID, true
+	}
+	return "", false
+}
+
+func (v *Verifier) criteria(it *Item, e *Entry) {
+	list, _, err := v.Conn.C.GetAcceptanceCriteria(v.Ctx, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+	if err != nil {
+		v.readFail(it, "criteria", err)
+		return
+	}
+	if len(list.Items) != len(it.Criteria) {
+		v.bad(it.Ref(), "criteria", "the file has %d, Orbit has %d", len(it.Criteria), len(list.Items))
+		return
+	}
+	for i, c := range list.Items {
+		if got := plain(c.Statement); got != plain(plainDoc(it.Criteria[i].Text)) {
+			v.bad(it.Ref(), fmt.Sprintf("criterion %d text", i+1), "the file has %s, Orbit has %s", short(it.Criteria[i].Text), short(got))
+		}
+		want := "open"
+		if it.Criteria[i].Checked {
+			want = "met"
+		}
+		if c.State != want {
+			v.bad(it.Ref(), fmt.Sprintf("criterion %d state", i+1), "the file has %s, Orbit has %s", want, c.State)
+		}
+	}
+}
+
+func (v *Verifier) evidence(it *Item, e *Entry) {
+	refs, err := orbit.Pages(func(cur *string) ([]orbitclient.EvidenceRef, string, error) {
+		page, _, err := v.Conn.C.ListEvidenceRefs(v.Ctx, orbitclient.ListEvidenceRefsParams{IssueRef: *e.ID, Cursor: cur})
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Items, page.NextCursor, nil
+	})
+	if err != nil {
+		v.readFail(it, "evidence", err)
+		return
+	}
+	var notes []string
+	for _, r := range refs {
+		if r.Kind == "note" {
+			notes = append(notes, deref(r.Text))
+		}
+	}
+	switch {
+	case it.Evidence == "" && len(notes) > 0:
+		v.bad(it.Ref(), "evidence", "the file has none, Orbit has %d note(s)", len(notes))
+	case it.Evidence != "" && len(notes) != 1:
+		v.bad(it.Ref(), "evidence", "the file has one Evidence section, Orbit has %d note(s)", len(notes))
+	case it.Evidence != "" && notes[0] != it.Evidence:
+		v.bad(it.Ref(), "evidence", "the file has %s, Orbit has %s", short(it.Evidence), short(notes[0]))
+	}
+}
+
+// history checks each dated step of the file is an entry in the issue's
+// history, with the time the file gave.
+func (v *Verifier) history(it *Item, e *Entry) {
+	entries, err := orbit.Pages(func(cur *string) ([]orbitclient.HistoryEntry, string, error) {
+		page, _, err := v.Conn.C.ListIssueHistory(v.Ctx, orbitclient.ListIssueHistoryParams{IssueRef: *e.ID, Cursor: cur})
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Items, page.NextCursor, nil
+	})
+	if err != nil {
+		v.readFail(it, "history", err)
+		return
+	}
+	at := map[string]bool{}
+	for _, h := range entries {
+		at[h.OccurredAt] = true
+	}
+	tl := TimelineOf(it)
+	want := []struct {
+		name string
+		at   string
+	}{{"creation", rfc(tl.Create)}}
+	for k, t := range tl.Transitions {
+		want = append(want, struct{ name, at string }{fmt.Sprintf("status change %d", k+1), rfc(t)})
+	}
+	for _, w := range want {
+		if !at[w.at] {
+			v.bad(it.Ref(), "history", "no entry for the %s at %s", w.name, w.at)
+		}
+	}
+}
+
+func (v *Verifier) sprint(it *Item, e *Entry) {
+	ref := it.Ref()
+	sp, _, err := v.Conn.C.GetSprint(v.Ctx, orbitclient.GetSprintParams{SprintID: *e.ID})
+	if err != nil {
+		v.readFail(it, "sprint", err)
+		return
+	}
+	if sp.Name != SprintName(it) {
+		v.bad(ref, "name", "the file has %s, Orbit has %s", short(SprintName(it)), short(sp.Name))
+	}
+	v.text(it, "goal", stripMarker(SprintGoal(it)), sp.Goal)
+	want := "active"
+	if it.Done {
+		want = "closed"
+	}
+	if sp.State != want {
+		v.bad(ref, "state", "the file is %s, Orbit's is %s", want, sp.State)
+	}
+	if got := deref(sp.StartedAt); got != rfc(it.Events[0].At.Add(gap)) {
+		v.bad(ref, "start", "the file dates it %s, Orbit has %s", rfc(it.Events[0].At.Add(gap)), got)
+	}
+	if it.Done {
+		if got := deref(sp.ClosedAt); got != rfc(it.Closed) {
+			v.bad(ref, "close", "the file dates it %s, Orbit has %s", rfc(it.Closed), got)
+		}
+	}
+	members, err := orbit.Pages(func(cur *string) ([]orbitclient.SprintMember, string, error) {
+		page, _, err := v.Conn.C.ListSprintIssues(v.Ctx, orbitclient.ListSprintIssuesParams{SprintID: *e.ID, Cursor: cur})
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Items, page.NextCursor, nil
+	})
+	if err != nil {
+		v.readFail(it, "scope", err)
+	} else {
+		var wantIDs, haveIDs []string
+		for _, r := range append(slices.Clone(it.Committed), it.CarriedOut...) {
+			id, _ := v.Map.idOf(r)
+			wantIDs = append(wantIDs, id)
+		}
+		for _, m := range members {
+			haveIDs = append(haveIDs, m.IssueId)
+		}
+		sort.Strings(wantIDs)
+		sort.Strings(haveIDs)
+		if !slices.Equal(wantIDs, haveIDs) {
+			v.bad(ref, "scope", "the file commits %d stories, Orbit's scope holds %d", len(wantIDs), len(haveIDs))
+		}
+	}
+	if it.Done {
+		md, err := v.export(it, sp.Retrospective)
+		if err != nil {
+			v.readFail(it, "retrospective", err)
+		} else {
+			v.text(it, "retrospective", SprintRetro(it), md)
+		}
+	}
+}
+
+func (v *Verifier) milestone(it *Item, e *Entry) {
+	ref := it.Ref()
+	m, _, err := v.Conn.C.GetMilestone(v.Ctx, orbitclient.GetMilestoneParams{MilestoneID: *e.ID})
+	if err != nil {
+		v.readFail(it, "milestone", err)
+		return
+	}
+	if m.Name != it.Title {
+		v.bad(ref, "name", "the file has %s, Orbit has %s", short(it.Title), short(m.Name))
+	}
+	v.text(it, "outcome", stripMarker(MilestoneOutcome(it)), m.Outcome)
+	if t, ok := milestoneTarget(it); ok && m.TargetDate != t {
+		v.bad(ref, "target date", "the file has %s, Orbit has %s", t, m.TargetDate)
+	}
+	r := &Runner{Inv: v.Inv}
+	if reached, _ := r.reached(it); reached != (m.State == "reached") {
+		v.bad(ref, "state", "expected reached=%v, Orbit's state is %s", reached, m.State)
+	}
+}
+
+func (v *Verifier) document(it *Item, e *Entry) {
+	ref := it.Ref()
+	d, _, err := v.Conn.C.GetDocument(v.Ctx, orbitclient.GetDocumentParams{DocumentID: *e.ID})
+	if err != nil {
+		v.readFail(it, "document", err)
+		return
+	}
+	if d.Title != it.Title {
+		v.bad(ref, "title", "the file has %s, Orbit has %s", short(it.Title), short(d.Title))
+	}
+	if it.Kind != KADR {
+		v.text(it, "body", it.Text, d.BodyMarkdown)
+		return
+	}
+	rec := DecisionOf(d)
+	v.text(it, "context", it.Section("Context"), rec.ContextMarkdown)
+	v.text(it, "decision", it.Section("Decision"), rec.DecisionMarkdown)
+	v.text(it, "consequences", it.Section("Consequences"), rec.ConsequencesMarkdown)
+	var wantSup string
+	if it.Supersedes != "" {
+		wantSup, _ = v.Map.idOf(KADR + "/" + it.Supersedes)
+	}
+	gotSup := ""
+	if rec.Supersedes != nil {
+		gotSup = rec.Supersedes.Id
+	}
+	if gotSup != wantSup {
+		v.bad(ref, "supersedes", "the file supersedes %q, Orbit's record supersedes %q", wantSup, gotSup)
+	}
+	v.decisionHistory(it, rec)
+}
+
+// Verify runs the three checks and prints every mismatch. It returns 0
+// when there is none.
+func Verify(ctx context.Context, conn *orbit.Conn, root string, out func(string)) int {
+	inv := Read(root)
+	m, err := LoadMap(root)
+	if err != nil {
+		out(err.Error())
+		return 1
+	}
+	v := &Verifier{Ctx: ctx, Conn: conn, Inv: inv, Map: m}
+	v.Local()
+	if len(v.mismatches) == 0 {
+		v.Orbit()
+	}
+	for _, p := range inv.Problems {
+		v.mismatches = append(v.mismatches, p)
+	}
+	if len(v.mismatches) == 0 {
+		out(fmt.Sprintf("verified: %d items match their files in %s", len(inv.Items), conn.ProjectKey))
+		return 0
+	}
+	out(fmt.Sprintf("%d mismatch(es):", len(v.mismatches)))
+	for _, mm := range v.mismatches {
+		out("  - " + mm)
+	}
+	return 1
+}

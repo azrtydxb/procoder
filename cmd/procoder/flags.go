@@ -24,7 +24,7 @@ import (
 var knownFlags = map[string][]string{
 	"ask":          {"--file"},
 	"check":        {"--paths-from"},
-	"backlog":      {"--epic", "--milestone", "--severity"},
+	"backlog":      append([]string{"--epic", "--milestone", "--severity"}, migrateFlags...),
 	"bench":        {"--save"},
 	"ci":           {"--runs"},
 	"copilot-leak": {"--since", "--quiet", "--from-copilot"},

@@ -10,6 +10,7 @@ import (
 	"procoder/internal/backlog"
 	"procoder/internal/config"
 	"procoder/internal/gate"
+	"procoder/internal/migrate"
 	"procoder/internal/orbit"
 	"procoder/internal/orbitcmd"
 	"procoder/internal/plan"
@@ -45,6 +46,7 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 	if group == "backlog" && args[0] == "stalled" {
 		return orbitcmd.Stalled(s.out), true
 	}
+	args = s.orbitOldIDs(root, group, args)
 	conn, ctx, code := s.orbitOpen(cfg)
 	if conn == nil {
 		return code, true
@@ -273,4 +275,47 @@ func (s session) orbitSprint(sp *orbitcmd.Sprints, args []string) int {
 		return sp.Status()
 	}
 	return sp.Close()
+}
+
+// orbitOldIDs rewrites the procoder IDs a command was given — a story's
+// file name, a todo's, an epic's — to the Orbit keys .procoder/orbit-map.json
+// records for them (spec orbit-migration [S-7]). A name the map does not know
+// is left alone: it may already be a key, and Orbit says if it is nothing.
+func (s session) orbitOldIDs(root, group string, args []string) []string {
+	kinds := map[string][]string{} // argument position → kinds to try
+	switch group + " " + args[0] {
+	case "backlog close":
+		if len(args) >= 3 {
+			for i := 2; i < len(args); i++ {
+				kinds[strconv.Itoa(i)] = []string{args[1]}
+			}
+		}
+	case "todo close", "todo show":
+		kinds["1"] = []string{migrate.KTodo}
+	case "backlog criterion":
+		kinds["1"] = []string{migrate.KStory, migrate.KTodo}
+	case "sprint pull":
+		for i := 1; i < len(args); i++ {
+			kinds[strconv.Itoa(i)] = []string{migrate.KStory}
+		}
+	case "sprint carry":
+		kinds["1"] = []string{migrate.KStory}
+	default:
+		return args
+	}
+	out := append([]string(nil), args...)
+	for pos, ks := range kinds {
+		i, _ := strconv.Atoi(pos)
+		if i >= len(out) {
+			continue
+		}
+		for _, k := range ks {
+			if key, ok := migrate.Resolve(root, k, out[i]); ok {
+				s.out(out[i] + " is " + key + " in Orbit (from " + migrate.MapFile + ")")
+				out[i] = key
+				break
+			}
+		}
+	}
+	return out
 }
