@@ -153,10 +153,25 @@ func (v *Verifier) text(it *Item, field, want, got string) {
 	if NormaliseMarkdown(want) == NormaliseMarkdown(got) {
 		return
 	}
-	if canon, err := v.canonical(it, field, want); err == nil && NormaliseMarkdown(canon) == NormaliseMarkdown(got) {
+	canon, err := v.canonical(it, field, want)
+	if err != nil {
+		// Not a verdict on the content: say why it could not be compared.
+		v.bad(it.Ref(), field, "not compared — Orbit could not convert the file's text for comparison: %s", orbit.Describe(err))
+		return
+	}
+	if NormaliseMarkdown(canon) == NormaliseMarkdown(got) {
 		return
 	}
 	v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(got))
+}
+
+// plain compares a plain-text field (a sprint goal, a milestone outcome):
+// Orbit stores those as sent, so no conversion is forgiven.
+func (v *Verifier) plain(it *Item, field, want, got string) {
+	got = stripMarker(got)
+	if NormaliseMarkdown(want) != NormaliseMarkdown(got) {
+		v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(got))
+	}
 }
 
 // canonical is md as Orbit spells it: imported into a rich-text document
@@ -350,7 +365,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 	if sp.Name != SprintName(it) {
 		v.bad(ref, "name", "the file has %s, Orbit has %s", short(SprintName(it)), short(sp.Name))
 	}
-	v.text(it, "goal", stripMarker(SprintGoal(it)), sp.Goal)
+	v.plain(it, "goal", stripMarker(SprintGoal(it)), sp.Goal)
 	want := "active"
 	if it.Done {
 		want = "closed"
@@ -417,7 +432,7 @@ func (v *Verifier) milestone(it *Item, e *Entry) {
 	if m.Name != it.Title {
 		v.bad(ref, "name", "the file has %s, Orbit has %s", short(it.Title), short(m.Name))
 	}
-	v.text(it, "outcome", stripMarker(MilestoneOutcome(it)), m.Outcome)
+	v.plain(it, "outcome", stripMarker(MilestoneOutcome(it)), m.Outcome)
 	want, _ := milestoneTarget(it)
 	if got := deref(m.TargetDate); got != want {
 		v.bad(ref, "target date", "the file has %q, Orbit has %q", want, got)

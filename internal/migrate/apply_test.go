@@ -583,6 +583,17 @@ func TestMigrateStopsOnARowThatStaysBusy(t *testing.T) {
 	if code := Apply(context.Background(), o.conn, r.root, opt, o.print); code != 1 || !o.said("lock_timeout") {
 		t.Fatalf("exit %d: %v", code, o.out)
 	}
+	// The first send and busyRetries resends, then the stop: a lower cap
+	// would give up on a row Orbit frees within the minute.
+	n := 0
+	for _, q := range o.srv.Requests() {
+		if q.Method == "PUT" && strings.HasSuffix(q.Path, "/acceptance-criteria") {
+			n++
+		}
+	}
+	if n != busyRetries+1 {
+		t.Fatalf("%d criteria writes before stopping, want %d", n, busyRetries+1)
+	}
 }
 
 // proved by: removing the pacing window — a long run would exceed the

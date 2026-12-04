@@ -101,15 +101,14 @@ func (r *Runner) send(fn func() error) error {
 			continue
 		}
 		// 409 lock_timeout: the row was held by another transaction past
-		// Orbit's lock wait, and Orbit says to retry shortly. Every write
-		// carries an Idempotency-Key, so sending it again is safe. Doubling
-		// from one second, a held row gets about a minute before the run
-		// stops and says so.
+		// Orbit's lock wait, so this statement did not run, and Orbit says
+		// to retry shortly. Each write is keyed or If-Match guarded and its
+		// body is built before send, so resending it is safe; if the holder
+		// changed the row meanwhile, the retry gets 412 and the run stops,
+		// resumable. Doubling from one second, a held row gets about a
+		// minute before the run stops and says so.
 		if errors.As(err, &p) && p.Status == 409 && p.Code == "lock_timeout" && busy < busyRetries {
-			wait := time.Second << busy
-			if wait > 16*time.Second {
-				wait = 16 * time.Second
-			}
+			wait := min(time.Second<<busy, 16*time.Second)
 			busy++
 			r.Out(fmt.Sprintf("  Orbit was busy with the same object — retrying in %s", wait))
 			r.sleep(wait)

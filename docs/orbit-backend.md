@@ -333,7 +333,9 @@ by field with its file. Orbit stores rich text as a document and hands back
 its own spelling of it: a soft line break comes back as a space, and `&` or a
 leading `--` comes back escaped. When a field differs, the file's text is put
 through Orbit's own Markdown import and export and compared again, so only a
-change in content counts. Exit 1 on any mismatch.
+change in content counts. That comparison trusts Orbit's conversion: text the
+conversion itself would drop is dropped on both sides. A field Orbit could not
+convert is reported as not compared, never as a match. Exit 1 on any mismatch.
 
 ### 4. Clean up
 

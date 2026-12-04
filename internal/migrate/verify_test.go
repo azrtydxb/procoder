@@ -118,6 +118,21 @@ func TestMigrateVerifyAcceptsOrbitsSpelling(t *testing.T) {
 	if code, out := o.verify(r); code != 0 {
 		t.Fatalf("Orbit's spelling of unchanged text was reported (exit %d):\n%s", code, out)
 	}
+	// An import Orbit refuses is not a verdict on the content.
+	for _, it := range o.b.Issues {
+		if strings.Contains(it.Description, "second line") {
+			it.Description = strings.Replace(it.Description, "an &", "one &", 1)
+		}
+	}
+	o.srv.Refuse("POST", "/documents/markdown:import", 1)
+	if code, out := o.verify(r); code != 1 || !strings.Contains(out, "not compared") || strings.Contains(out, "the file has") {
+		t.Fatalf("a failed conversion read as a content mismatch (exit %d):\n%s", code, out)
+	}
+	for _, it := range o.b.Issues {
+		if strings.Contains(it.Description, "second line") {
+			it.Description = strings.Replace(it.Description, "one &", "an &", 1)
+		}
+	}
 	// A real edit is still a mismatch.
 	for _, it := range o.b.Issues {
 		if strings.Contains(it.Description, "second line") {

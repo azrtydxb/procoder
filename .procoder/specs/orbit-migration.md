@@ -274,8 +274,8 @@ Orbit owns everything after cleanup. procoder keeps only
 - 429: pause for `Retry-After`, then continue; it never counts as a
   failure.
 - 409 `lock_timeout`: another change held the same object. Retry the
-  write with its same Idempotency-Key, backing off 1s, 2s, 4s up to 16s;
-  after six tries stop with the problem code, resumable.
+  write as built (keyed or If-Match guarded), backing off 1s, 2s, 4s up to
+  16s; after six tries stop with the problem code, resumable.
 - `git rm` fails partway through cleanup: report which files were removed
   and stop; `git checkout HEAD -- <paths>` restores them, and the output
   prints that command.
