@@ -69,7 +69,9 @@ Acceptance-criterion evidence is linked per criterion with
 still refuses without met criteria, linked evidence, and a clean gate. File
 mode is unchanged and still the default. docs/orbit-backend.md covers the
 setup, the credential grants, and what each command does in Orbit mode.
-procoder needs Orbit API 0.6.0 or newer and speaks 0.7.0.
+procoder needs Orbit API 0.6.0 or newer and speaks 0.7.0. The agent contract stays at
+version 3: the rules text gains only the description of this backend,
+which governs nothing until a repository sets `backend = "orbit"`.
 
 **Added — `procoder backlog migrate` moves a file backlog into Orbit.**
 ([#354](https://github.com/azrtydxb/procoder/pull/354), [#357](https://github.com/azrtydxb/procoder/pull/357), [#358](https://github.com/azrtydxb/procoder/pull/358)) Four steps: a dry run
