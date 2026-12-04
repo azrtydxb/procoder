@@ -115,7 +115,7 @@ func ParseDraft(text string) (Draft, []string) {
 		}
 		gaps = append(gaps, backlog.StoryTextGaps(text)...)
 		if len(d.Criteria()) == 0 {
-			gaps = append(gaps, "Acceptance criteria carry no `- [ ]` line — a story needs a testable criterion")
+			gaps = append(gaps, "Acceptance criteria carry no `- [ ]` line — "+withArticle(d.Kind)+" needs a testable criterion")
 		}
 		if d.Kind == KindStory && d.Header("Epic") == "" {
 			gaps = append(gaps, "a story belongs to an epic — add Epic: <KEY>")

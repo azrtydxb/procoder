@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"io"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -59,7 +61,7 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 		if len(args) != 2 {
 			return usageErr(s.stderr), true
 		}
-		return orbitcmd.Push(ctx, root, conn, args[1], s.out), true
+		return orbitcmd.Push(ctx, root, conn, resolveDraft(s.cwd, root, args[1]), s.out), true
 	case "backlog list":
 		return orbitcmd.List(ctx, conn, s.out), true
 	case "backlog board":
@@ -72,8 +74,11 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 		sp := &orbitcmd.Sprints{Ctx: ctx, Conn: conn, Out: s.out, RetroOff: cfg.SprintRetroOff}
 		return s.orbitSprint(sp, args), true
 	case "backlog seed":
+		// The spec is named by its Orbit title, which usually has spaces
+		// ("Spec: Multi-Marketplace Strategy"): the words are the title, as
+		// they are for every other Orbit-mode create.
 		ms, pos := flagIn(args[1:], "--milestone")
-		if pos == "" || strings.Contains(pos, " ") {
+		if pos == "" {
 			return usageErr(s.stderr), true
 		}
 		return orbitcmd.Seed(ctx, conn, root, pos, ms, s.out), true
@@ -345,4 +350,25 @@ func (s session) orbitOldIDs(root, group string, args []string) ([]string, bool)
 		}
 	}
 	return out, true
+}
+
+// resolveDraft is where `backlog push` reads a draft from. An absolute
+// path is the author's choice. A relative one is the caller's first — the
+// directory the command runs in, as any path a person types — and the
+// repository's when nothing is there, so `backlog push .procoder/x.md`
+// still finds the file from a subdirectory. A draft found in neither
+// keeps the caller's reading, which is the path the refusal then names.
+func resolveDraft(cwd, root, arg string) string {
+	if filepath.IsAbs(arg) {
+		return arg
+	}
+	here := filepath.Join(cwd, arg)
+	if _, err := os.Stat(here); err == nil {
+		return here
+	}
+	fromRoot := filepath.Join(root, arg)
+	if _, err := os.Stat(fromRoot); err == nil {
+		return fromRoot
+	}
+	return here
 }

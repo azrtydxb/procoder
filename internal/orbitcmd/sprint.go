@@ -227,6 +227,16 @@ func (sp *Sprints) Carry(key, reason string) int {
 		out(key + " is not in sprint " + active.Name)
 		return 1
 	}
+	// A submitted story is Orbit's to hold until its reviewer decides: every
+	// agent write to it is refused (fence_required, or claim_not_current
+	// with the fence), and Orbit has no way to take a submission back.
+	// Say so, instead of relaying the refusal of the first write.
+	if pending, err := (&Closer{Ctx: sp.Ctx, Conn: sp.Conn}).awaitingReview(it.Id); err != nil {
+		return NotChecked(out, key, err)
+	} else if pending {
+		out(key + " is submitted and awaiting review — Orbit holds it until a reviewer approves or requests changes, so it cannot be carried before then; " + reviewerNote)
+		return 1
+	}
 	// The reason first: a carry whose reason was lost is the silent kind
 	// this command exists to prevent. If the scope change then fails, the
 	// reason is still true and the rerun finds it already written.
@@ -330,6 +340,7 @@ func (sp *Sprints) Close() int {
 		return NotChecked(out, "sprint close", err)
 	}
 	var unfinished []string
+	waiting := false
 	cl := &Closer{Ctx: sp.Ctx, Conn: sp.Conn}
 	for _, m := range members {
 		if m.StatusCategory == "done" {
@@ -338,6 +349,7 @@ func (sp *Sprints) Close() int {
 		why := "neither done nor carried"
 		if pending, err := cl.awaitingReview(m.IssueId); err == nil && pending {
 			why = "submitted, awaiting review in Orbit"
+			waiting = true
 		}
 		unfinished = append(unfinished, m.IssueKey+" — "+why)
 	}
@@ -347,6 +359,9 @@ func (sp *Sprints) Close() int {
 			out("  - " + u)
 		}
 		out("  finish each, or `procoder sprint carry <KEY> <reason>` it back to the backlog")
+		if waiting {
+			out("  a story awaiting review is decided by its reviewer in Orbit and cannot be carried while it waits; " + reviewerNote)
+		}
 		return 1
 	}
 	_, resp, err := sp.Conn.C.GetSprint(sp.Ctx, orbitclient.GetSprintParams{SprintID: active.Id})
@@ -368,3 +383,8 @@ func (sp *Sprints) Close() int {
 	out(fmt.Sprintf("sprint %s closed — %d stories done. Write its retrospective in Orbit: the next `sprint open` reads it", active.Name, len(members)))
 	return 0
 }
+
+// reviewerNote is the one thing about Orbit's review a person needs before
+// waiting on it: the agent's operator is not an independent reviewer, so
+// someone else must decide.
+const reviewerNote = "Orbit refuses a review from the person who operates the agent that submitted it"

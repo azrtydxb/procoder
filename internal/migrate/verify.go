@@ -149,7 +149,7 @@ func (v *Verifier) export(it *Item, doc *orbitclient.RichTextDoc) (string, error
 // Orbit's own import and export and compared again, so only a difference
 // in content is reported.
 func (v *Verifier) text(it *Item, field, want, got string) {
-	got = stripMarker(got)
+	got = StripMarker(got)
 	if NormaliseMarkdown(want) == NormaliseMarkdown(got) {
 		return
 	}
@@ -168,7 +168,7 @@ func (v *Verifier) text(it *Item, field, want, got string) {
 // plain compares a plain-text field (a sprint goal, a milestone outcome):
 // Orbit stores those as sent, so no conversion is forgiven.
 func (v *Verifier) plain(it *Item, field, want, got string) {
-	got = stripMarker(got)
+	got = StripMarker(got)
 	if NormaliseMarkdown(want) != NormaliseMarkdown(got) {
 		v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(got))
 	}
@@ -365,7 +365,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 	if sp.Name != SprintName(it) {
 		v.bad(ref, "name", "the file has %s, Orbit has %s", short(SprintName(it)), short(sp.Name))
 	}
-	v.plain(it, "goal", stripMarker(SprintGoal(it)), sp.Goal)
+	v.plain(it, "goal", StripMarker(SprintGoal(it)), sp.Goal)
 	want := "active"
 	if it.Done {
 		want = "closed"
@@ -432,7 +432,7 @@ func (v *Verifier) milestone(it *Item, e *Entry) {
 	if m.Name != it.Title {
 		v.bad(ref, "name", "the file has %s, Orbit has %s", short(it.Title), short(m.Name))
 	}
-	v.plain(it, "outcome", stripMarker(MilestoneOutcome(it)), m.Outcome)
+	v.plain(it, "outcome", StripMarker(MilestoneOutcome(it)), m.Outcome)
 	want, _ := milestoneTarget(it)
 	if got := deref(m.TargetDate); got != want {
 		v.bad(ref, "target date", "the file has %q, Orbit has %q", want, got)

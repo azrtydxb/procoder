@@ -39,7 +39,7 @@ func (f *fixture) draft(name, text string) string {
 	if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
 		f.t.Fatal(err)
 	}
-	return name
+	return p
 }
 
 func (f *fixture) print(line string) { f.out = append(f.out, line) }
@@ -206,10 +206,16 @@ func TestOrbitADRSupersedePush(t *testing.T) {
 	}
 }
 
+// The refusal carries the controller's own reasons: in Orbit mode `spec
+// check` reads a document in the project, not the draft, so a refusal that
+// only pointed there left no way to learn what was missing.
+//
+// proved by: discarding the controller's lines — "section missing: Users"
+// is never said.
 func TestPushSpecRunsTheController(t *testing.T) {
 	f := newFixture(t)
 	d := "# half-spec\n\nKind: spec\n\nStatus: draft\n\n## Problem\n\n"
-	if code := f.push(f.draft("spec.md", d)); code != 1 || !f.said("spec controller refuses") {
+	if code := f.push(f.draft("spec.md", d)); code != 1 || !f.said("the spec controller: section missing: Users") {
 		t.Fatalf("exit %d, %q", code, f.out)
 	}
 	if len(f.writes()) != 0 {

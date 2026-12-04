@@ -34,8 +34,8 @@ func MarkerOf(text string) string {
 	return ""
 }
 
-// stripMarker is text without its trailing marker line.
-func stripMarker(text string) string {
+// StripMarker is text without its trailing marker line.
+func StripMarker(text string) string {
 	text = strings.TrimRight(text, "\n \t")
 	lines := strings.Split(text, "\n")
 	if strings.HasPrefix(strings.TrimSpace(lines[len(lines)-1]), markerPrefix) {

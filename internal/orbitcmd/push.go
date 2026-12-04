@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -12,7 +14,6 @@ import (
 	"procoder/internal/orbit"
 	"procoder/internal/plan"
 	"procoder/internal/spec"
-	"procoder/internal/store"
 )
 
 // Push validates a draft and creates it in Orbit (spec orbit-backend
@@ -20,24 +21,35 @@ import (
 // and parent already exist in the project is refused with that key, so a
 // push run twice never creates two of anything.
 func Push(ctx context.Context, root string, c *orbit.Conn, path string, out func(string)) int {
-	raw, err := store.LoadDoc(root, path)
+	// A draft lives wherever its author keeps it (docs/orbit-backend.md,
+	// "Creating work"); the command layer resolves where (resolveDraft).
+	// It is read, parsed and judged before anything is sent, and the
+	// controllers are what stand between a file and Orbit — the store's
+	// containment guards what procoder writes, not what a person asks it
+	// to read.
+	raw, err := os.ReadFile(path)
 	if err != nil {
-		out("cannot read " + path + ": " + err.Error())
+		out("cannot read " + filepath.ToSlash(path) + ": " + err.Error())
 		return 2
 	}
 	d, gaps := ParseDraft(string(raw))
 	switch d.Kind {
+	// The controllers' own reasons are the refusal. In Orbit mode `spec
+	// check` and `plan check` read a document in the project, not a draft
+	// file, so pointing at them instead would leave no way to see why.
 	case KindSpec:
-		if code, _ := spec.CheckText(root, d.Title, d.body(), func(string) {}); code != 0 {
-			gaps = append(gaps, "the spec controller refuses it — `procoder spec check` on the file lists why")
+		var why []string
+		if code, _ := spec.CheckText(root, d.Title, d.body(), func(l string) { why = append(why, l) }); code != 0 {
+			gaps = append(gaps, controllerReasons("the spec controller", why)...)
 		}
 	case KindPlan:
-		if plan.CheckText(d.Title, d.body(), func(string) {}) != 0 {
-			gaps = append(gaps, "the plan controller refuses it — `procoder plan check` on the file lists why")
+		var why []string
+		if plan.CheckText(d.Title, d.body(), func(l string) { why = append(why, l) }) != 0 {
+			gaps = append(gaps, controllerReasons("the plan controller", why)...)
 		}
 	}
 	if len(gaps) > 0 {
-		out(path + " is not ready to push — nothing was sent:")
+		out(filepath.ToSlash(path) + " is not ready to push — nothing was sent:")
 		for _, g := range gaps {
 			out("  - " + g)
 		}
@@ -159,8 +171,8 @@ func (p pusher) issue(d Draft) int {
 			return p.refuse(err)
 		}
 		if len(criteria) == 0 || len(list.Items) > 0 {
-			p.out(fmt.Sprintf("%s already has a %s titled %q%s — rename the draft, or use %s",
-				p.c.ProjectKey, typeKey, d.Title, under(d.Header("Epic")), existing.Key))
+			p.out(fmt.Sprintf("%s already has %s titled %q%s — rename the draft, or use %s",
+				p.c.ProjectKey, withArticle(typeKey), d.Title, under(d.Header("Epic")), existing.Key))
 			return 1
 		}
 		if code := p.replaceCriteria(existing, criteria, resp.ETag); code != 0 {
@@ -385,7 +397,7 @@ func (p pusher) document(d Draft) int {
 	if doc, err := p.findDocument(d.Kind, d.Title); err != nil {
 		return p.refuse(err)
 	} else if doc != nil {
-		p.out(fmt.Sprintf("%s already has a %s titled %q (%s) — edit it in Orbit", p.c.ProjectKey, d.Kind, d.Title, doc.Id))
+		p.out(fmt.Sprintf("%s already has %s titled %q (%s) — edit it in Orbit", p.c.ProjectKey, withArticle(d.Kind), d.Title, doc.Id))
 		return 1
 	}
 	created, _, err := p.c.C.CreateDocument(p.ctx,
@@ -449,4 +461,34 @@ func recordOf(d *orbitclient.Document) record {
 		_ = json.Unmarshal(d.Record, &r)
 	}
 	return r
+}
+
+// controllerReasons turns a controller's finding lines — its "- "
+// bullets — into gaps, each naming the controller, and drops its
+// headline, which names a file the draft is not. A controller that refused
+// without a bullet still refuses: then every line it printed is a gap.
+func controllerReasons(who string, lines []string) []string {
+	var bullets, all []string
+	for _, l := range lines {
+		t := strings.TrimSpace(l)
+		if t == "" {
+			continue
+		}
+		all = append(all, who+": "+t)
+		if rest, ok := strings.CutPrefix(t, "- "); ok {
+			bullets = append(bullets, who+": "+rest)
+		}
+	}
+	if len(bullets) > 0 {
+		return bullets
+	}
+	return all
+}
+
+// withArticle is word with its indefinite article: "an epic", "a story".
+func withArticle(word string) string {
+	if word != "" && strings.ContainsRune("aeiou", rune(word[0])) {
+		return "an " + word
+	}
+	return "a " + word
 }

@@ -70,7 +70,12 @@ func readIssue(ctx context.Context, c *orbit.Conn, key string) (*issueView, erro
 }
 
 func describeRef(e orbitclient.EvidenceRef) string {
-	s := e.Kind + " " + e.Source
+	// The source label procoder writes already opens with the kind
+	// ("commit d867f644f10a"); repeating it printed "commit commit …".
+	s := e.Source
+	if !strings.HasPrefix(s, e.Kind+" ") {
+		s = e.Kind + " " + s
+	}
 	if e.Url != nil && *e.Url != "" {
 		s += " " + *e.Url
 	}

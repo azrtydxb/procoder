@@ -592,3 +592,21 @@ check` had passed both of them, as had `procoder format`, which called
   `TestEveryJobThatRunsGoInstallsTheGoModToolchain` reads `ci.yml` and
   fails for any job that runs Go without that step, so a job only a tag
   reaches is checked on every pull request.
+
+## 2026-12-04 orbit e2e (self) — the fake served documents as they were sent
+
+- Class: mechanical
+
+- Adaptation: the first live run of Orbit mode on PROC found every
+  migrated spec read NOT ready by `spec check`, although each had passed
+  as a file. Orbit hands a stored document back with backslash escapes
+  (`\[S-1\]`, `\<!-- --\>`), migration appends a `procoder-id:` line, and
+  the answers are keyed by the file name, not the Orbit title. The fake
+  Orbit returned documents byte for byte, so the suite never saw any of
+  it. `orbitText` and `docName` now read Orbit's spelling, and
+  `TestOrbitSpecCheckReadsOrbitsSpelling` serves the spec the way the
+  live server does and requires the same verdict as the file. The same
+  run found `backlog push` unable to read a draft outside the repository
+  root and `backlog seed` refusing any title with a space; both have
+  command-level tests now. A fake that only echoes is a test of the
+  client, not of the server it stands in for.
