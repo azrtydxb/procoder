@@ -174,7 +174,6 @@ removes the files so there is only one source of truth.
       "story/20260826-with-an-unanswered-decision": {
         "key": "PROC-212",
         "id": "<uuid>",
-        "idempotencyKey": "<sha256>",
         "sourceSha256": "<sha256 of the file when applied>",
         "state": "complete",
         "done": ["create", "criteria", "transitions", "evidence"]
@@ -195,7 +194,12 @@ removes the files so there is only one source of truth.
   (identity known, operations left) or `complete`. A decision record's
   `key` is Orbit's `PROC-ADR-<n>`. ADRs are created in number order, so
   the Orbit numbers follow procoder's, and the map is what ties them
-  together if they do not.
+  together if they do not. `idempotencyKey` is kept only while an item is
+  in flight. A complete entry drops it, since it sends nothing more and the
+  key is derived again from the repository, project and ref. A hex value
+  under a "key" name reads to the secret scan as a credential, and the map
+  has to be committable. Short arrays are written on one line, as Prettier
+  formats JSON.
 
 - Config, written by `--cleanup`: `[backlog] backend = "orbit"` plus
   `orbit_url` (from `PROCODER_ORBIT_URL`), `orbit_org`, `orbit_project` and
