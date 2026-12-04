@@ -547,3 +547,20 @@ check` had passed both of them, as had `procoder format`, which called
   now refuses exactly what Orbit refuses (422 `sprint_dates_invalid`), and
   `TestOrbitSprintOpenLimitCountsBothDates` pins the 55/56 boundary. The
   fake follows Orbit's rule, not procoder's copy of it.
+
+## 2026-12-04 orbit migration (self) — a fake that is kinder than the server
+
+- Class: mechanical
+
+- Adaptation: the first real migration, into PROC on orbit.azrty.com, found
+  two things the fake Orbit had hidden. Orbit answered one evidence write
+  with `409 lock_timeout` ("retry shortly"), and the run stopped because it
+  waited out only 429. Then `--verify` reported 246 mismatches on unchanged
+  text, because Orbit hands Markdown back in its own spelling and the fake
+  echoed it verbatim. The fake now does both: `Busy` answers 409
+  `lock_timeout`, and `Respell` spells exported Markdown and document bodies
+  the way Orbit does. `TestMigrateWaitsOutABusyRow`,
+  `TestMigrateStopsOnARowThatStaysBusy` and
+  `TestMigrateVerifyAcceptsOrbitsSpelling` pin the behaviour. The run now
+  backs off on `lock_timeout`, and verify compares against Orbit's own
+  round-trip of the file's text. Against PROC: 418 of 418 items verified.

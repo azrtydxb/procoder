@@ -29,6 +29,13 @@ type Backlog struct {
 	// Submit is the submissions handler, so a test that wraps the route
 	// can still reach Orbit's behaviour behind it.
 	Submit http.HandlerFunc
+	// Respell, when set, is how Orbit spells Markdown it hands back: real
+	// Orbit keeps rich text as a document, so an export or a document's
+	// bodyMarkdown is its own rendering (a soft line break as a space, `&`
+	// as `\&`), not the text it was sent. Issue descriptions are stored as
+	// sent and respelled on export; document bodies are respelled when
+	// stored. Nil keeps the text as sent.
+	Respell func(string) string
 	// NoHistory withholds the history.write grant: a historical write is
 	// answered 403, as Orbit answers a credential without it (ADR 0087).
 	NoHistory bool
@@ -146,6 +153,7 @@ func (s *Server) WithBacklog() *Backlog {
 	s.Handle("POST", "/milestones", b.idempotent(b.createMilestone))
 	s.Handle("PATCH", "/milestones/{id}", b.patchMilestone)
 	s.Handle("POST", "/documents/markdown:export", b.exportMarkdown)
+	s.Handle("POST", "/documents/markdown:import", b.importMarkdown)
 	s.Handle("GET", "/documents", b.listDocuments)
 	s.Handle("POST", "/documents", b.idempotent(b.createDocument))
 	s.Handle("GET", "/documents/{id}", b.getDocument)
@@ -727,7 +735,7 @@ func (b *Backlog) createDocument(w http.ResponseWriter, r *http.Request) {
 		d.Live, d.LatestAt = true, b.now().UTC()
 	}
 	if in.BodyMarkdown != nil {
-		d.Body = *in.BodyMarkdown
+		d.Body = b.respell(*in.BodyMarkdown)
 	}
 	if in.Kind == "decision" {
 		if !b.decisionRecord(w, d, in.Record, historical, at) {
@@ -1416,7 +1424,24 @@ func (b *Backlog) exportMarkdown(w http.ResponseWriter, r *http.Request) {
 		}
 		lines = append(lines, sb.String())
 	}
-	Reply(w, 200, map[string]any{"markdown": strings.Join(lines, "\n")})
+	Reply(w, 200, map[string]any{"markdown": b.respell(strings.Join(lines, "\n"))})
+}
+
+// importMarkdown is the document a Markdown text becomes: one paragraph
+// holding it, which exportMarkdown spells back through Respell.
+func (b *Backlog) importMarkdown(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Markdown string }
+	decode(r, &in)
+	Reply(w, 200, map[string]any{"document": map[string]any{"schema": "orbit.doc/1", "content": []any{
+		map[string]any{"type": "paragraph", "content": []any{map[string]any{"type": "text", "text": in.Markdown}}}}}})
+}
+
+// respell is md as Orbit would store it.
+func (b *Backlog) respell(md string) string {
+	if b.Respell == nil {
+		return md
+	}
+	return b.Respell(md)
 }
 
 func (b *Backlog) listHistory(w http.ResponseWriter, r *http.Request) {
@@ -1467,7 +1492,7 @@ func (b *Backlog) patchDocument(w http.ResponseWriter, r *http.Request) {
 		d.Title = *in.Title
 	}
 	if in.BodyMarkdown != nil {
-		d.Body = *in.BodyMarkdown
+		d.Body = b.respell(*in.BodyMarkdown)
 	}
 	d.Version++
 	w.Header().Set("ETag", fmt.Sprintf(`"d%d"`, d.Version))

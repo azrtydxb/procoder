@@ -142,10 +142,58 @@ func (v *Verifier) export(it *Item, doc *orbitclient.RichTextDoc) (string, error
 }
 
 // text compares Markdown after normalisation, with the marker stripped.
+// Orbit keeps rich text as a document, not as the Markdown it was sent, so
+// what comes back is its own spelling of the same content: a soft line
+// break becomes a space and punctuation such as & or a leading -- is
+// backslash-escaped. When the texts differ, the file's side is put through
+// Orbit's own import and export and compared again, so only a difference
+// in content is reported.
 func (v *Verifier) text(it *Item, field, want, got string) {
-	if NormaliseMarkdown(want) != NormaliseMarkdown(stripMarker(got)) {
-		v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(stripMarker(got)))
+	got = stripMarker(got)
+	if NormaliseMarkdown(want) == NormaliseMarkdown(got) {
+		return
 	}
+	canon, err := v.canonical(it, field, want)
+	if err != nil {
+		// Not a verdict on the content: say why it could not be compared.
+		v.bad(it.Ref(), field, "not compared — Orbit could not convert the file's text for comparison: %s", orbit.Describe(err))
+		return
+	}
+	if NormaliseMarkdown(canon) == NormaliseMarkdown(got) {
+		return
+	}
+	v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(got))
+}
+
+// plain compares a plain-text field (a sprint goal, a milestone outcome):
+// Orbit stores those as sent, so no conversion is forgiven.
+func (v *Verifier) plain(it *Item, field, want, got string) {
+	got = stripMarker(got)
+	if NormaliseMarkdown(want) != NormaliseMarkdown(got) {
+		v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(got))
+	}
+}
+
+// canonical is md as Orbit spells it: imported into a rich-text document
+// and exported again, by the server's own conversion.
+func (v *Verifier) canonical(it *Item, field, md string) (string, error) {
+	var conv *orbitclient.DocumentConversion
+	var err error
+	for attempt := 0; ; attempt++ {
+		conv, _, err = v.Conn.C.ImportMarkdown(v.Ctx,
+			orbitclient.ImportMarkdownParams{IdempotencyKey: orbit.Key("verify-import", it.Ref(), field, md)},
+			&orbitclient.MarkdownImport{Markdown: md, Target: "description"})
+		var pr *orbitclient.Problem
+		if errors.As(err, &pr) && pr.Status == 429 && attempt < 40 {
+			time.Sleep(max(pr.RetryAfter, time.Second))
+			continue
+		}
+		break
+	}
+	if err != nil {
+		return "", err
+	}
+	return v.export(it, conv.Document)
 }
 
 func (v *Verifier) issue(it *Item, e *Entry) {
@@ -317,7 +365,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 	if sp.Name != SprintName(it) {
 		v.bad(ref, "name", "the file has %s, Orbit has %s", short(SprintName(it)), short(sp.Name))
 	}
-	v.text(it, "goal", stripMarker(SprintGoal(it)), sp.Goal)
+	v.plain(it, "goal", stripMarker(SprintGoal(it)), sp.Goal)
 	want := "active"
 	if it.Done {
 		want = "closed"
@@ -384,7 +432,7 @@ func (v *Verifier) milestone(it *Item, e *Entry) {
 	if m.Name != it.Title {
 		v.bad(ref, "name", "the file has %s, Orbit has %s", short(it.Title), short(m.Name))
 	}
-	v.text(it, "outcome", stripMarker(MilestoneOutcome(it)), m.Outcome)
+	v.plain(it, "outcome", stripMarker(MilestoneOutcome(it)), m.Outcome)
 	want, _ := milestoneTarget(it)
 	if got := deref(m.TargetDate); got != want {
 		v.bad(ref, "target date", "the file has %q, Orbit has %q", want, got)
