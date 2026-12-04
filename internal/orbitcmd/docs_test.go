@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -57,6 +58,41 @@ func TestOrbitSpecSeed(t *testing.T) {
 	}
 	if len(f.writes()) != 0 {
 		t.Fatal("seed wrote to Orbit; it only prints drafts")
+	}
+}
+
+// A spec read back from the live Orbit came with `\[S-1\]` escapes, its
+// comments as escaped text, a `procoder-id:` line from migration, and an
+// Orbit title that is not the name its answers are recorded under. Every
+// migrated spec then read NOT ready although each passed as a file.
+//
+// proved by: dropping orbitText from DocCheck, or keying by full.Title —
+// the verdicts disagree.
+func TestOrbitSpecCheckReadsOrbitsSpelling(t *testing.T) {
+	f := newFixture(t)
+	raw := string(orbitBackendSpec(t))
+	served := regexp.MustCompile(`\[([A-Z]+-\d+)\]`).ReplaceAllString(raw, `\[$1\]`)
+	served = strings.NewReplacer("<!--", `\<!--`, "-->", `--\>`).Replace(served)
+	served += "\nprocoder-id: spec/orbit-backend\n"
+	if served == raw {
+		t.Fatal("the fixture carries nothing Orbit escapes — this test checks nothing")
+	}
+	f.b.AddDocument("spec", "Spec: Orbit backend", served, nil)
+	repo, _ := filepath.Abs(filepath.Join("..", ".."))
+
+	var fileOut, docOut []string
+	fileCode, _ := spec.CheckText(repo, "orbit-backend", raw, func(l string) { fileOut = append(fileOut, l) })
+	docCode := DocCheck(context.Background(), f.conn, repo, KindSpec, "Spec: Orbit backend", func(l string) { docOut = append(docOut, l) })
+	if fileCode != docCode || strings.Join(fileOut, "\n") != strings.Join(docOut, "\n") {
+		t.Fatalf("file and Orbit's spelling disagree:\nfile (%d):\n%s\ndocument (%d):\n%s",
+			fileCode, strings.Join(fileOut, "\n"), docCode, strings.Join(docOut, "\n"))
+	}
+	f.out = nil
+	if code := Seed(context.Background(), f.conn, repo, "Spec: Orbit backend", "", f.print); code != 0 {
+		t.Fatalf("seed: exit %d, %q", code, f.out)
+	}
+	if f.said(`\[S-`) {
+		t.Fatalf("a seeded draft carries Orbit's escapes:\n%s", strings.Join(f.out, "\n"))
 	}
 }
 

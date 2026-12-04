@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -88,6 +89,62 @@ func TestOrbitTokenNeverPrinted(t *testing.T) {
 func TestFileModeRefusesOrbitOnlyCommands(t *testing.T) {
 	dir := t.TempDir()
 	if code, out := runOrbit(t, dir, host.Env{}, "backlog", "push", "x.md"); code != 2 || !strings.Contains(out, "Orbit mode only") {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+}
+
+// A draft lives wherever its author keeps it: an absolute path outside the
+// repository, or a path relative to the directory the command runs in.
+// Both were joined onto the repository root, so the live run on PROC could
+// not read a draft at all.
+//
+// proved by: passing args[1] to Push unresolved — both cases say "cannot
+// read".
+func TestOrbitPushReadsTheDraftWhereItIs(t *testing.T) {
+	srv := orbittest.New(t)
+	srv.WithBacklog()
+	dir := orbitRepo(t, srv)
+	env := host.Env{"PROCODER_ORBIT_TOKEN": orbittest.Token, "PROCODER_ORBIT_URL": srv.URL}
+	draft := "# half\n\nKind: spec\n\n## Problem\n\n"
+
+	outside := filepath.Join(t.TempDir(), "spec.md")
+	if err := os.WriteFile(outside, []byte(draft), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := runOrbit(t, dir, env, "backlog", "push", outside); code != 1 || !strings.Contains(out, "not ready to push") {
+		t.Fatalf("absolute: exit %d\n%s", code, out)
+	}
+
+	// From a subdirectory: the repository root is found through git.
+	if err := exec.Command("git", "init", "-q", dir).Run(); err != nil {
+		t.Skip("git is not available")
+	}
+	sub := filepath.Join(dir, "sub")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sub, "spec.md"), []byte(draft), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errs bytes.Buffer
+	code := run([]string{"backlog", "push", "spec.md"}, session{stdin: strings.NewReader(""), stdout: &out, stderr: &errs, cwd: sub, env: env})
+	if code != 1 || !strings.Contains(out.String()+errs.String(), "not ready to push") {
+		t.Fatalf("relative to a subdirectory: exit %d\n%s%s", code, out.String(), errs.String())
+	}
+}
+
+// An Orbit spec is named by its title, and titles have spaces. seed refused
+// every such name with its usage text.
+//
+// proved by: restoring the `strings.Contains(pos, " ")` refusal — the
+// output is the usage, not the lookup.
+func TestOrbitSeedTakesATitleWithSpaces(t *testing.T) {
+	srv := orbittest.New(t)
+	srv.WithBacklog()
+	dir := orbitRepo(t, srv)
+	env := host.Env{"PROCODER_ORBIT_TOKEN": orbittest.Token, "PROCODER_ORBIT_URL": srv.URL}
+	code, out := runOrbit(t, dir, env, "backlog", "seed", "Spec: Two Words")
+	if strings.Contains(out, "usage:") || !strings.Contains(out, "no spec Spec: Two Words in") {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
 }

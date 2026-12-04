@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"io"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -59,7 +60,11 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 		if len(args) != 2 {
 			return usageErr(s.stderr), true
 		}
-		return orbitcmd.Push(ctx, root, conn, args[1], s.out), true
+		draft := args[1]
+		if !filepath.IsAbs(draft) {
+			draft = filepath.Join(s.cwd, draft) // the caller's directory, not the repository root
+		}
+		return orbitcmd.Push(ctx, root, conn, draft, s.out), true
 	case "backlog list":
 		return orbitcmd.List(ctx, conn, s.out), true
 	case "backlog board":
@@ -72,8 +77,11 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 		sp := &orbitcmd.Sprints{Ctx: ctx, Conn: conn, Out: s.out, RetroOff: cfg.SprintRetroOff}
 		return s.orbitSprint(sp, args), true
 	case "backlog seed":
+		// The spec is named by its Orbit title, which usually has spaces
+		// ("Spec: Multi-Marketplace Strategy"): the words are the title, as
+		// they are for every other Orbit-mode create.
 		ms, pos := flagIn(args[1:], "--milestone")
-		if pos == "" || strings.Contains(pos, " ") {
+		if pos == "" {
 			return usageErr(s.stderr), true
 		}
 		return orbitcmd.Seed(ctx, conn, root, pos, ms, s.out), true

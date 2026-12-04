@@ -97,9 +97,9 @@ func DocCheck(ctx context.Context, c *orbit.Conn, root, kind, name string, out f
 		}
 		var code int
 		if kind == KindSpec {
-			code, _ = spec.CheckText(root, full.Title, full.BodyMarkdown, out)
+			code, _ = spec.CheckText(root, docName(full.Title, full.BodyMarkdown), orbitText(full.BodyMarkdown), out)
 		} else {
-			code = plan.CheckText(full.Title, full.BodyMarkdown, out)
+			code = plan.CheckText(full.Title, orbitText(full.BodyMarkdown), out)
 		}
 		if code > worst {
 			worst = code
@@ -122,14 +122,14 @@ func Seed(ctx context.Context, c *orbit.Conn, root, name, milestone string, out 
 		return 2
 	}
 	var gaps []string
-	if code, _ := spec.CheckText(root, doc.Title, doc.BodyMarkdown, func(l string) { gaps = append(gaps, l) }); code != 0 {
+	if code, _ := spec.CheckText(root, docName(doc.Title, doc.BodyMarkdown), orbitText(doc.BodyMarkdown), func(l string) { gaps = append(gaps, l) }); code != 0 {
 		out("spec " + name + " is not COMPLETE — the backlog is built from finished specs:")
 		for _, g := range gaps {
 			out(g)
 		}
 		return code
 	}
-	text := []byte(doc.BodyMarkdown)
+	text := []byte(orbitText(doc.BodyMarkdown))
 	crits := backlog.SpecCriteria(text)
 	if len(crits) == 0 {
 		out("an epic with no stories is not a decomposition — the spec needs acceptance criteria")

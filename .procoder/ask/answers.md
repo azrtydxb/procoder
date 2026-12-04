@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-04 08:26 UTC. procoder reads this
+Written 2026-12-04 09:46 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -89,14 +89,14 @@ file and the agent writes it. In Orbit mode something has to call the API.
 
 Answer: draft-then-push: the command prints the template, the agent fills a draft, `procoder backlog push <draft>` validates and creates the issue. (Pascal, 2026-12-02)
 
-## [spec] marketplace-strategy
+## (no longer asked)
 
 Key: 2719610abe64
 Question: Which version of the Agent Plugins specification is current? (Research indicates v1.0.0 at agent-plugins.org)
 
 Answer: Keep open, deliberately. Not researched now, and the recorded "v1.0.0"
 
-## [spec] marketplace-strategy
+## (no longer asked)
 
 Key: 27d0beff60e8
 Question: What is the timeline for each marketplace review cycle?
@@ -110,7 +110,7 @@ Question: The tracked-tree gate is 787 gitleaks process startups — batch it?
 
 Answer: Batch above a threshold — one whole-tree gitleaks scan when the path set is large, per-file below it, so a three-file commit does not scan a monorepo.
 
-## [spec] auto-copilot-leak
+## (no longer asked)
 
 Key: 2e68c781af56
 Question: or automatic (hook/post-tool-use/merge)? -- A: Manual by default, automatic in merge flow only. A periodic background poll is Part B if the user wants it.
@@ -255,14 +255,10 @@ Nothing fails silently.
 
 Answer: drop #512 as a merge precondition; it stays open in the spec as a follow-up. (Pascal, 2026-12-03)
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 4492374ff766
 Question: File the two Orbit activity-feed problems?
-
-- File both (recommended): agents appear as "Someone" because names come from the member list only; imported history is shown as live activity with no "imported" marker.
-- File only the "Someone" one.
-- Don't file.
 
 Answer: File both (Pascal, 2026-12-04)
 
@@ -436,6 +432,16 @@ Answer: Fix the command, the first option. Given as an instruction rather than a
 
 ## [decision] decisions.md
 
+Key: 8cf06ee18e2c
+Question: Run a live end-to-end check of procoder's Orbit mode on PROC?
+
+- Run it now (recommended): seed a small spec into an epic and stories, open a sprint, pull a story, link evidence, close the story and the sprint, plus one refusal per step; fix or file what breaks, and remove the test items afterwards.
+- Not now: leave Orbit mode verified for migration and reads only.
+
+Answer: Run it now (Pascal, 2026-12-04)
+
+## [decision] decisions.md
+
 Key: 958528a7c9e7
 Question: Which OpenTofu fix lands for #286: contributor PR #288 or our PR #294?
 
@@ -452,7 +458,7 @@ instead of falling back to terraform. #294 only reads the lockfile. #295
 
 Answer: Merge #288 (after review and rebase), close #294, and build #295 on top of #288. Chosen by Pascal on 2026-09-23.
 
-## [spec] auto-copilot-leak
+## (no longer asked)
 
 Key: 96707612e6f5
 Question: Q2: How often should auto-copilot checks run? Manual (`copilot-leak`)
@@ -722,7 +728,7 @@ interface; `[planning] method = "bmad"` is the only seam and it is read-only.
 
 Answer: backend mode: [backlog] backend = "orbit"; backlog, sprint and todo commands read and write Orbit, no local files in that mode. (Pascal, 2026-12-02)
 
-## [spec] marketplace-strategy
+## (no longer asked)
 
 Key: d7c3720d2ad7
 Question: Does the Claude Code marketplace offer a "curated" tier beyond community that requires approval?
@@ -736,28 +742,24 @@ Question: `procoder wizard` (#192): what shape may it take?
 
 Answer: Copy the `procoder run` shape — print by default, execute under an explicit flag, refuse rather than guess. Shipped in #228 as declarative markdown that executes nothing.
 
-## [spec] auto-copilot-leak
+## (no longer asked)
 
 Key: da2ab5da8026
 Question: Q1: Should COPILOT-LEAKS.md be merged into LESSONS.md, or kept separate? Keeping it separate means two files to check; merging means the lessons check sees raw Copilot findings that need classification first. -- A: Keep separate. Raw Copilot notes need a human step to become a real lesson (classify the class: mechanical/judgment/taste, name the adaptation). Merging skips that step.
 
 Answer: Keep separate. Raw Copilot notes need a human step to become a real lesson (classify the class: mechanical/judgment/taste, name the adaptation). Merging skips that step.
 
-## [spec] marketplace-strategy
+## (no longer asked)
 
 Key: de6d0d01265d
 Question: Which sections of this spec's Criteria table are release blockers and which are follow-ups? [C-07] cannot be met on our own schedule — it depends on other people's review queues.
 
 Answer: Keep open, deliberately. The spec is not gating this release, so the
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: de9cf4b2fb97
 Question: When to merge the backlog cutover to Orbit?
-
-- Release first (recommended): cut a procoder release carrying the Orbit backend (main is 10 commits past v3.9.5), update the plugin, then merge the cutover — the released 3.9.5 blocks on the new [backlog] keys and sees an empty backlog.
-- Merge now: CI builds from source and passes; sessions on the 3.9.5 plugin are blocked until the next release.
-- Hold the cutover: keep the files as the backlog for now; PROC stays a verified copy.
 
 Answer: Release first (Pascal, 2026-12-04)
 
@@ -777,7 +779,7 @@ itself on every run (filed Orbit #508).
 
 Answer: start now: reconcile the specs with the shipped #493/#494 API, seed the backlog, and build against pkg/orbitclient through a temporary replace; swap to the tag before the PR merges.
 
-## [spec] auto-copilot-leak
+## (no longer asked)
 
 Key: e3a6495c7e4b
 Question: Q3: The `copilot[bot]` — should we also check for `copilot[bot]` as issue author? Some instances use `copilot-preview[bot]`. -- A: Check for authors matching `copilot.*\[bot\]` regex. Cover both variants.

@@ -83,7 +83,7 @@ func (r *Runner) replayIssue(it *Item, e *Entry) error {
 	v := &Verifier{Ctx: r.Ctx, Conn: r.Conn}
 	if md, err := v.export(it, iss.Description); err != nil {
 		return r.fail(it, "replay", err)
-	} else if NormaliseMarkdown(stripMarker(md)) != NormaliseMarkdown(Description(it)) {
+	} else if NormaliseMarkdown(StripMarker(md)) != NormaliseMarkdown(Description(it)) {
 		patch.DescriptionMarkdown, dirty = ptr(IssueDescription(it)), true
 	}
 	if want := Labels(it); !slices.Equal(sorted(want), sorted(iss.Labels)) {
@@ -252,7 +252,7 @@ func (r *Runner) replayDocument(it *Item, e *Entry) error {
 	if err != nil {
 		return r.fail(it, "replay", err)
 	}
-	if NormaliseMarkdown(stripMarker(d.BodyMarkdown)) == NormaliseMarkdown(it.Text) && d.Title == it.Title {
+	if NormaliseMarkdown(StripMarker(d.BodyMarkdown)) == NormaliseMarkdown(it.Text) && d.Title == it.Title {
 		return nil
 	}
 	err = r.send(func() error {

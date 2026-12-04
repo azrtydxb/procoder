@@ -198,6 +198,14 @@ can't be read, they print NOT checked, never an empty board. `procoder
 status` reads Orbit within its 3-second budget. `procoder check`, the gate,
 never contacts Orbit.
 
+Orbit stores a spec or plan as a document and hands its Markdown back with
+backslash escapes added: `[S-1]` comes back as `\[S-1\]`. `spec check`,
+`plan check` and `backlog seed` remove those escapes outside code before
+the controllers read the text, so a spec that passed when you pushed it
+still passes. A migrated document ends in a `procoder-id:` line; it is
+dropped before checking, and the name in it is the name the spec's
+recorded answers are found under.
+
 ## Migrating an existing repository
 
 A repository that already has a file backlog moves into Orbit with
