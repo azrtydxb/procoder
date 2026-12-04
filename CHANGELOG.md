@@ -51,6 +51,20 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.10.2 — 2026-12-04
+
+_3.10.0 and 3.10.1 were tagged but never published. This release carries
+everything in them, the Orbit backlog backend and
+`procoder backlog migrate`, and is the one to install._
+
+**Fixed — the release job builds with the Go that `go.mod` names.**
+([#361](https://github.com/azrtydxb/procoder/pull/361)) The job that builds
+and publishes the binaries used the runner's preinstalled Go. Once `go.mod`
+required Go 1.27, the 3.10.1 tag passed every test and then built nothing,
+because the job doesn't fetch a different compiler (`GOTOOLCHAIN=local`). It
+now installs the version `go.mod` names, as every test job does. A test fails
+if any CI job runs Go without installing it.
+
 ## 3.10.1 — 2026-12-04
 
 _3.10.0 was tagged but never published: two of its tests could not run on
