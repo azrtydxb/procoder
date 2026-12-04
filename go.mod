@@ -15,6 +15,6 @@ go 1.27
 // the lowest version procoder's one dependency allows (kuvryn-orbit-go
 // declares 1.27) — this pins the compiler, not the language the code may
 // use, and keeping the bar low for who can build procoder costs nothing.
-toolchain go1.27.2
+toolchain go1.27.4
 
 require github.com/azrtydxb/kuvryn-orbit-go v0.7.0
