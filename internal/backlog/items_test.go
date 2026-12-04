@@ -1,6 +1,7 @@
 package backlog
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -122,39 +123,44 @@ func TestItemFileGuardsTraversal(t *testing.T) {
 	}
 }
 
-// The ids already on disk were generated before Slug stopped welding words
-// together, and `Sprint:` fields, closed-story evidence and commit messages
-// all reference them. This is a change to how NEW names are made: a rename
-// pass would break every one of those references. So the guard runs each
-// name on disk back through the resolver a command uses — `backlog close
-// story <id>` and `sprint pull <id>` reach a file this way and no other —
-// and asserts the file is there.
+// The story ids generated before Slug stopped welding words together are
+// still referenced: by `Sprint:` fields and evidence in Orbit, by commit
+// messages, and by .procoder/orbit-map.json, through which an old id
+// resolves in Orbit mode. This is a change to how NEW names are made: a
+// rename pass would break every one of those references. So the guard runs
+// every story id the committed map holds back through the resolver a
+// command uses, and asserts it reaches the file name the id was made from.
 // proved by: made ItemFile re-slug the id it is given — every story seeded
-// before this change then resolves to a path that does not exist, which is
+// before this change then resolves to a different file name, which is
 // exactly what a rename pass would do to the references.
 func TestIdsOnDiskStillResolveThroughItemFile(t *testing.T) {
 	root := filepath.Join("..", "..")
-	dir := filepath.Join(root, Dir, KindStory)
-	entries, err := os.ReadDir(dir)
+	raw, err := os.ReadFile(filepath.Join(root, ".procoder", "orbit-map.json"))
 	if err != nil {
-		// Not a skip: an unreadable directory means this guard checked
-		// nothing, and a green run that checked nothing is the failure it
-		// exists to prevent.
-		t.Fatalf("the seeded stories must be readable for this guard to mean anything: %v", err)
+		// Not a skip: an unreadable map means this guard checked nothing,
+		// and a green run that checked nothing is the failure it exists to
+		// prevent.
+		t.Fatalf("the migration map must be readable for this guard to mean anything: %v", err)
+	}
+	var m struct {
+		Items map[string]json.RawMessage `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
 	}
 	checked := 0
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
+	for ref := range m.Items {
+		id, ok := strings.CutPrefix(ref, "story/") // the map names kinds in the singular
+		if !ok {
 			continue
 		}
-		id := strings.TrimSuffix(e.Name(), ".md")
 		path, err := ItemFile(root, KindStory, id)
 		if err != nil {
-			t.Errorf("%s is on disk but ItemFile refuses it: %v", id, err)
+			t.Errorf("%s is a migrated story but ItemFile refuses it: %v", id, err)
 			continue
 		}
-		if _, err := os.Stat(path); err != nil {
-			t.Errorf("%s no longer resolves to a file: %v", id, err)
+		if filepath.Base(path) != id+".md" {
+			t.Errorf("%s resolves to %s, not the file it was made from", id, filepath.Base(path))
 		}
 		checked++
 	}

@@ -16,7 +16,9 @@ import (
 // something worth checking.
 func orbitBackendSpec(t *testing.T) []byte {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", ".procoder", "specs", "orbit-backend.md"))
+	// A copy of the spec as it was when procoder's own backlog moved to
+	// Orbit: the repository no longer keeps specs as files.
+	raw, err := os.ReadFile(filepath.Join("testdata", "orbit-backend.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
