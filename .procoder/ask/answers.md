@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-04 07:20 UTC. procoder reads this
+Written 2026-12-04 08:05 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -257,6 +257,17 @@ Answer: drop #512 as a merge precondition; it stays open in the spec as a follow
 
 ## [decision] decisions.md
 
+Key: 4492374ff766
+Question: File the two Orbit activity-feed problems?
+
+- File both (recommended): agents appear as "Someone" because names come from the member list only; imported history is shown as live activity with no "imported" marker.
+- File only the "Someone" one.
+- Don't file.
+
+Answer: File both (Pascal, 2026-12-04)
+
+## [decision] decisions.md
+
 Key: 51e30d05938a
 Question: Contributor PR #304 (uv.lock scanning, AdamMagued)
 
@@ -350,13 +361,10 @@ Question: Label #209 and #211 roadmap alongside #194?
 
 Answer: yes, label both
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 64c8f442aa14
 Question: File the delegation-scope bug in Orbit?
-
-- File it (recommended): migration 0128 widened built-in roles but not agent_delegations.scope, so agents registered before it can never hold history.write.
-- Don't file it.
 
 Answer: Don't file it (Pascal, 2026-12-04)
 
@@ -451,13 +459,10 @@ Question: Q2: How often should auto-copilot checks run? Manual (`copilot-leak`)
 
 Answer: Follow best practice, which for this command means: no scheduler and no
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 9c4955832543
 Question: Which agent runs the procoder migration?
-
-- Register a new agent "Claude Code (procoder)" (recommended): its delegation is created now, so it carries history.write; grant it all seven actions on PROC and issue it an orbit-api credential.
-- Fix Orbit first: a migration that adds history.write to existing agent delegations, then rerun with the pilot.
 
 Answer: Register a new agent "Claude Code (procoder)" (Pascal, 2026-12-04)
 

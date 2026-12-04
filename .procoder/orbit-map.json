@@ -1,0 +1,3351 @@
+{
+  "schema": 1,
+  "orbit": "https://orbit.azrty.com",
+  "project": "PROC",
+  "items": {
+    "adr/0001": {
+      "key": "PROC-ADR-1",
+      "id": "43c94099-449e-4c69-9717-ca2ea6961995",
+      "sourceSha256": "48734db73b401c09fcfffdd391960e88ce8929cbbdf18833d6cf6ee5bc2a130d",
+      "state": "complete",
+      "done": ["create"],
+      "sentAt": "2026-12-04T07:33:55Z"
+    },
+    "adr/0002": {
+      "key": "PROC-ADR-2",
+      "id": "3bbc736b-72ac-40c5-b45b-949ca0893c35",
+      "sourceSha256": "f1dd1176ef7f15f662b92659446708f19cbb8f75a84fc99a8f88b103f1bbe59a",
+      "state": "complete",
+      "done": ["create"],
+      "sentAt": "2026-12-04T07:33:55Z"
+    },
+    "adr/0003": {
+      "key": "PROC-ADR-3",
+      "id": "3fd09d07-4b60-4679-87dc-9f668b7c419a",
+      "sourceSha256": "0139f5304a23ff4102a19cdeec23785032c98cb5b97b5aea074fd30193c52e0b",
+      "state": "complete",
+      "done": ["create"],
+      "sentAt": "2026-12-04T07:33:55Z"
+    },
+    "adr/0004": {
+      "key": "PROC-ADR-4",
+      "id": "ac826d69-2c58-4ec4-bb3b-2ec2ff12d409",
+      "sourceSha256": "5826ad17f2bc28e17af24ebc240819e20a199bca007a44f6eb45423a53076c68",
+      "state": "complete",
+      "done": ["create"],
+      "sentAt": "2026-12-04T07:33:56Z"
+    },
+    "adr/0005": {
+      "key": "PROC-ADR-5",
+      "id": "ef9b8927-9e61-443c-aa85-19d77bce482b",
+      "sourceSha256": "eee9343e08edab6bd93d40d574af4999f9ea7d3eb01fd10b107108f9f4e3deeb",
+      "state": "complete",
+      "done": ["create"],
+      "sentAt": "2026-12-04T07:33:56Z"
+    },
+    "epic/adoption-aware-gate": {
+      "key": "PROC-1",
+      "id": "affbbbbf-41b2-4b1f-ad5a-5d35e4ed3f34",
+      "sourceSha256": "8e7b0a66f2ef8e6535c1f9df7921cdaa902df8da456b147b58867a23ddc3b6c7",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:17:51Z"
+    },
+    "epic/adr": {
+      "key": "PROC-2",
+      "id": "3e485eae-837b-4e72-9256-8c8a0c957c70",
+      "sourceSha256": "6ce6ee2d6371d1ebef3a1aab8baa58f03b3ab44e9b8d8ba02610efc2ebca1f0d",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:05Z"
+    },
+    "epic/an-unasked-decision-does-not-end-the-turn": {
+      "key": "PROC-3",
+      "id": "419ad55a-54ac-4670-83f1-75ed58b6a1b1",
+      "sourceSha256": "dfc3aece112f0e67ca45d3d34144be27964a195dc9eac7da712310cdc2b186a1",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:05Z"
+    },
+    "epic/auto-copilot-leak": {
+      "key": "PROC-4",
+      "id": "c2dc915f-1397-4070-8977-a1e78f651682",
+      "sourceSha256": "f4ba5c366d4a4cd4be26fa5eec0415f69a4f8d6e7fd2026ffa0a789d1f78c40c",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:05Z"
+    },
+    "epic/backlog-extensions": {
+      "key": "PROC-5",
+      "id": "81c0856a-c285-433b-9be5-ed87d3958049",
+      "sourceSha256": "bb12d3cb5d69c9852f6c5662e9d97d65e19a11044389ac97c849a6aaff248377",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:05Z"
+    },
+    "epic/batch-verification": {
+      "key": "PROC-6",
+      "id": "5ac18e0b-954b-4890-b130-48c6e3c3728f",
+      "sourceSha256": "85e223cbc06d038aefa2f49665bb2954e2338cc5d9dab36a29bd347ef2937575",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:05Z"
+    },
+    "epic/checks-that-run-themselves": {
+      "key": "PROC-7",
+      "id": "1cb6fb60-d101-4561-9b4a-68c6b41faa3b",
+      "sourceSha256": "032c934dfada157fa794c1706dd30b025ef55d7b413818dd411947e68586a971",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:06Z"
+    },
+    "epic/ci-built-binaries": {
+      "key": "PROC-8",
+      "id": "8631b193-f514-4679-a9f5-2ed9a621a8f9",
+      "sourceSha256": "896d5ed50a96b95a137d510468eb14b8dd1ff70cbc2b3585c15c62eadbb08103",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:06Z"
+    },
+    "epic/ci-that-procoder-writes": {
+      "key": "PROC-9",
+      "id": "453cab2c-4fa0-4342-ad4e-92e406c4a30a",
+      "sourceSha256": "eaa185651e133242957ddc8804c779138a3eef291c4ada12c3306198d87efc68",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:06Z"
+    },
+    "epic/configurable-defaults": {
+      "key": "PROC-10",
+      "id": "e858cdaf-2b80-4c1c-8dfb-8aae88b28a3f",
+      "sourceSha256": "b83b703cc3818308e37af899e3ce30464e8e42b17efdcf07f213fa3c80cfdf2a",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:06Z"
+    },
+    "epic/decisions-reach-the-user": {
+      "key": "PROC-11",
+      "id": "ea969198-526d-40c5-8063-0fd891f7de31",
+      "sourceSha256": "2a43562a02158ce1860851a031f28056eb477fa7fa24ed3850eba189946f389d",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:06Z"
+    },
+    "epic/deps-freshness": {
+      "key": "PROC-12",
+      "id": "a999429f-b5aa-49bc-af5c-e19797fe1c83",
+      "sourceSha256": "635118724d92075b8250a4cb023a14b4fa6f67224fba7efc5956b92ab01b716b",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:06Z"
+    },
+    "epic/docs-gate": {
+      "key": "PROC-13",
+      "id": "e9e722a7-ab68-4e6a-87e1-4ca540c50e36",
+      "sourceSha256": "88f5260a907201a8e336d22961ed5c0030a8fcbf71e4d19cad3e758affb34615",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:07Z"
+    },
+    "epic/e2e-campaign": {
+      "key": "PROC-14",
+      "id": "01b75640-4d3c-4a34-9218-b375e29f8285",
+      "sourceSha256": "c962a2694680302458cd78525049a05935e4c6985894447479de3fbf02d8cfcc",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:07Z"
+    },
+    "epic/gate-enforcement": {
+      "key": "PROC-15",
+      "id": "76c558aa-4379-43a1-a48e-d7cab25b74dd",
+      "sourceSha256": "b51d959737e25dd7c4391fc3fefc65c0fdfbcbdc801b3279298949056bab5d40",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:07Z"
+    },
+    "epic/inner-loop": {
+      "key": "PROC-16",
+      "id": "348f57ee-7e25-4f39-8126-5d5e9cc4b3de",
+      "sourceSha256": "6545688727ffc7109f453e601ab3cb747134407ff81550d667224120d1f82a77",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:07Z"
+    },
+    "epic/interactive-qa": {
+      "key": "PROC-17",
+      "id": "c2b52a9e-2e6f-49aa-85ae-1b17a46090fb",
+      "sourceSha256": "e065a602f8b63d2a786ad28e825036a33a5dae51703a78641310d9981144747b",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:07Z"
+    },
+    "epic/marketplace-strategy": {
+      "key": "PROC-18",
+      "id": "b93260f6-e4c2-4b3f-bc15-afa47d889d10",
+      "sourceSha256": "f87012f1080eab3e8816f85f455dc79f97c7a329d13d70bfc611e38bb7b087ca",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:08Z"
+    },
+    "epic/no-silent-green": {
+      "key": "PROC-19",
+      "id": "8c478042-3e3e-492c-8c63-c79d82deef93",
+      "sourceSha256": "b84cc10f5407de9a8d2e720e6ea1b149f294eaed61c2b0eeaab713fd82b93622",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:08Z"
+    },
+    "epic/orbit-backend": {
+      "key": "PROC-20",
+      "id": "135d90e6-0d44-41d6-a62a-d35955745022",
+      "sourceSha256": "ec37c15519e5dbca040af414719c7b550125d60f22d01562ecbe3b9cbf80709c",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:08Z"
+    },
+    "epic/orbit-migration": {
+      "key": "PROC-21",
+      "id": "7e4a8359-aa4a-4367-9761-767f01082b60",
+      "sourceSha256": "5b7c4ca5edaf855277f8c8c1f667a0245268a3616e79e3942912d8e260cc75ea",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:08Z"
+    },
+    "epic/perf-bench": {
+      "key": "PROC-22",
+      "id": "a4c2820a-7576-4b5e-a1c6-fc1a1f7cdcc8",
+      "sourceSha256": "f22bb71254e04cf435e2f3ede9ef44fe4a9fb6a0f54441e2a6044701ce034f82",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:08Z"
+    },
+    "epic/php-support": {
+      "key": "PROC-23",
+      "id": "3734f922-f2f9-412e-93a6-9cb1fbbb8ce9",
+      "sourceSha256": "cf87d8b4e23372b38e17f2d558c07ec89a6d88ad770f29cca2483cc3113c56d4",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:08Z"
+    },
+    "epic/planning-methodology": {
+      "key": "PROC-24",
+      "id": "a2217a30-2fb2-4708-8035-55d814d87959",
+      "sourceSha256": "70ca195e2ec46b5ea9869ca231f2d04323cf292d1c7c30d91c61546b2a3f6601",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:09Z"
+    },
+    "epic/plugin-cache-retention": {
+      "key": "PROC-25",
+      "id": "61798763-a05a-45cc-aa17-84ec3e08e5dc",
+      "sourceSha256": "1d613d4be522b9d87a2b1f0d566dc2de90daee3106c4673c15e56042df49fd3f",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:09Z"
+    },
+    "epic/release-discipline": {
+      "key": "PROC-26",
+      "id": "85ff3ac8-c882-4621-ab8c-f05eff137257",
+      "sourceSha256": "1748ee99b261401bee19284ffe1297cc417c48594a4db543f9782dfb8ff073c2",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:09Z"
+    },
+    "epic/self-update": {
+      "key": "PROC-27",
+      "id": "e738a47e-cff4-4328-9b92-2781785be8ac",
+      "sourceSha256": "4f1dbbda0bff4d5c6792ce0ebfd02eaf0291c7bed0b584c1042bbcec05c6673a",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:09Z"
+    },
+    "epic/session-continuity": {
+      "key": "PROC-28",
+      "id": "cc3c1640-5398-4a68-8c1f-19bbfa075c6f",
+      "sourceSha256": "1885981dde0e81e2b8dad4bc9f9cc7641d3c7670b177889a5a59a59ab8ff19e2",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:09Z"
+    },
+    "epic/specs-checked-for-truth": {
+      "key": "PROC-29",
+      "id": "accb02a3-5e6e-4a07-9a60-c8420493e7c1",
+      "sourceSha256": "3f60a7efd12859374959459834194de390949e9a73c9582729fd59db63e35619",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:09Z"
+    },
+    "epic/sync-awareness": {
+      "key": "PROC-30",
+      "id": "2e9038f0-0234-446c-a74a-67d27cb84c6a",
+      "sourceSha256": "60d486662397e6c4d5d211dac18dcbc2ff2b0ea090e8ceed2617a03d3fc0097b",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:10Z"
+    },
+    "epic/test-domain": {
+      "key": "PROC-31",
+      "id": "719711d2-c6e8-4b5b-a17f-940361014f0a",
+      "sourceSha256": "4ddc7cdc2f73b6dbb3abf1a9319923ac8a42c82218cba03fe4207d0960b9c5b3",
+      "state": "complete",
+      "done": ["create", "transitions", "milestone"],
+      "sentAt": "2026-12-04T07:22:10Z"
+    },
+    "milestone/batch-and-polish": {
+      "key": null,
+      "id": "33616132-a0db-4fbe-9dac-897858865101",
+      "sourceSha256": "5db7aca4fbc08a257774945cae58946e3bd2b51d7690c64d6b28e3489322a4de",
+      "state": "complete",
+      "done": ["create", "reached"],
+      "sentAt": "2026-12-04T07:17:50Z"
+    },
+    "milestone/daily-practices": {
+      "key": null,
+      "id": "71bb91d6-1857-4af3-a6b2-24bab8255780",
+      "sourceSha256": "ab12183beb63539618e995af9b0c903354549051365560ff3bfd0eb902446954",
+      "state": "complete",
+      "done": ["create", "reached"],
+      "sentAt": "2026-12-04T07:17:51Z"
+    },
+    "milestone/interactive-qa": {
+      "key": null,
+      "id": "cd9fe525-0285-4984-94ea-2817e4a17837",
+      "sourceSha256": "30f595dd14ec61fbad6de8b0e938bcbac6c916b4c32cfd5b609c0ee3f28c04f1",
+      "state": "complete",
+      "done": ["create", "reached"],
+      "sentAt": "2026-12-04T07:17:51Z"
+    },
+    "milestone/marketplace-strategy": {
+      "key": null,
+      "id": "ed4da896-3e1c-4141-a73b-ed1d1a8bf151",
+      "sourceSha256": "d49abf1fff68b253419a457116b4f0de2bd0278fffef57b3a39db6e187928db8",
+      "state": "complete",
+      "done": ["create", "reached"],
+      "sentAt": "2026-12-04T07:17:51Z"
+    },
+    "milestone/self-update": {
+      "key": null,
+      "id": "5e212f4f-4e20-4fa8-b0e7-d4b5a5ba3282",
+      "sourceSha256": "fb7161a7c7a9606fce6026d26e7104149063ed98482ab36fc5e4f35c9b5025e1",
+      "state": "complete",
+      "done": ["create", "reached"],
+      "sentAt": "2026-12-04T07:17:51Z"
+    },
+    "milestone/workflow-completeness": {
+      "key": null,
+      "id": "c2582d67-7f32-4831-a4d8-f43409674798",
+      "sourceSha256": "c2e8908c17db4663fc22c1e90eada39e7448a634e8dc3112851b63fae9f57f9f",
+      "state": "complete",
+      "done": ["create", "reached"],
+      "sentAt": "2026-12-04T07:17:51Z"
+    },
+    "plan/backlog": {
+      "key": null,
+      "id": "fc830291-690e-43f5-9439-0831bee7313c",
+      "sourceSha256": "9273d42dd86b8004b3b34bc47e17a1caa1967ab2e6aad55ad9557fb7086268a4",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:09Z"
+    },
+    "plan/command-api": {
+      "key": null,
+      "id": "1f0d02c3-ee00-4726-aa2b-b974741d8185",
+      "sourceSha256": "8b44ae10e4099c2efc245d1019a8737733289f26bba2dde0032edc45ec4e92f8",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:09Z"
+    },
+    "plan/host-aware-setup": {
+      "key": null,
+      "id": "94051e15-cc92-4365-8cce-2d41142069db",
+      "sourceSha256": "847b774c5959bb1a2d1777e982560e6e42f944d34f2998fa1639d6d54cb190fa",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:10Z"
+    },
+    "plan/interactive-qa": {
+      "key": null,
+      "id": "e2392127-0922-4331-83d3-eb4d926aa154",
+      "sourceSha256": "9eae1aa4ce0ec8f41328cc3e2849bbca65a5f5a2b4405d1f6c224029c2f517cf",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:10Z"
+    },
+    "plan/marketplace-strategy": {
+      "key": null,
+      "id": "b93fd467-0d47-47e3-a4fa-08bd45f74fc3",
+      "sourceSha256": "d4fc74f6bb460717cdcaa6b4186ae1758276d17694914766504b808a295e9e64",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:10Z"
+    },
+    "plan/orbit-backend": {
+      "key": null,
+      "id": "b486ae7b-d749-4705-adfb-c3d9c9a9aeee",
+      "sourceSha256": "a3af7351f08e8b0e2f1d75e8782f384487b424d9b786dfee9fe969443f829eb6",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:11Z"
+    },
+    "plan/orbit-migration": {
+      "key": null,
+      "id": "bd77d114-83f5-4105-9075-7b49f7f2eb2f",
+      "sourceSha256": "93ff34cc9c410efe7172aa0b3762f58258573aea7f6a52a2951a306132eb4099",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:11Z"
+    },
+    "plan/self-update": {
+      "key": null,
+      "id": "b897c486-9de4-4dc8-9633-cea1ae6e73eb",
+      "sourceSha256": "b6ed7c5aa3800b7578c9ed179e410309b984cf8f68dca3986fca8d30115ba39c",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:11Z"
+    },
+    "plan/service-state-seam": {
+      "key": null,
+      "id": "cdfa9ea2-2b61-4a58-8fe2-c629a300c18e",
+      "sourceSha256": "a445d7a04f9fcfb06231eede419e59703b6877530a96cc5385a1f40c3e5bd2ec",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:12Z"
+    },
+    "spec/adoption-aware-gate": {
+      "key": null,
+      "id": "6668ccf6-e2c5-462d-8bf7-cfae84d62d77",
+      "sourceSha256": "a615df865e9c6961085a2d7376ce59e2634ded77e57d3f1e1c5c42b7bc4849c6",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:56Z"
+    },
+    "spec/adr": {
+      "key": null,
+      "id": "86ee271d-d922-4619-b9fc-ccba5b80fda1",
+      "sourceSha256": "f3d129b705a97a6d747b081cb75010afb4c9b34f6eaddf4565f6b27925d7800d",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:56Z"
+    },
+    "spec/an-unasked-decision-does-not-end-the-turn": {
+      "key": null,
+      "id": "27877401-f0ae-42da-a415-b15cd88b4dd4",
+      "sourceSha256": "bc4c26caa5ecef819359906dce8430a29fa06704dcb3a844f33f0a1fb482bfbd",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:57Z"
+    },
+    "spec/auto-copilot-leak": {
+      "key": null,
+      "id": "606cae06-8c43-4c81-b061-d87cecba4258",
+      "sourceSha256": "072ae7600b52a84a138815403604d5dd661fcb3480bb6666292bdd484f507ca7",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:57Z"
+    },
+    "spec/backlog": {
+      "key": null,
+      "id": "2176ff7f-c75a-4fa6-9fa5-64d42c770d9c",
+      "sourceSha256": "c0d335500e53521ee06d3f6cd199929579a75e2a654e7a8ecfa8f137c783c380",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:58Z"
+    },
+    "spec/backlog-extensions": {
+      "key": null,
+      "id": "5e7d7aff-627d-4fd7-aca1-40d6ad0bd276",
+      "sourceSha256": "942a963d4297cd66a41745a80151a07b9c4478b24315e8e553a2f2d6f43ef979",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:57Z"
+    },
+    "spec/checks-that-run-themselves": {
+      "key": null,
+      "id": "567f0f81-c9bd-4650-8fd4-5a40f99b199d",
+      "sourceSha256": "72b8d4d4db9bd9b8729cbd3d513923d5cc6c794a7b74c4d484eb60ae0426bed8",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:58Z"
+    },
+    "spec/ci-built-binaries": {
+      "key": null,
+      "id": "b16a9fa3-1e24-4e7a-bfb3-2500e03c002c",
+      "sourceSha256": "3b97aadf208e2558fd32f173d7d04a623558a9b097da38cbad05775dc155f9b5",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:59Z"
+    },
+    "spec/ci-that-procoder-writes": {
+      "key": null,
+      "id": "17dd2a69-6deb-428d-8524-a85d6391993d",
+      "sourceSha256": "cb2ba81ed5dd32363c0beeca40d2158206f5cc1de0fd2a25dc4de3df9039adb1",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:33:59Z"
+    },
+    "spec/command-api": {
+      "key": null,
+      "id": "bcb9908b-10c9-47a1-9507-3d1fef36a8ac",
+      "sourceSha256": "128da639dea2feb16b8b7e8b1fec96dd53b8ce94e84ffe3e9ffbd73e23ad1359",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:00Z"
+    },
+    "spec/configurable-defaults": {
+      "key": null,
+      "id": "de3e798d-6a55-40d1-a4c1-c2606f5656d7",
+      "sourceSha256": "252370d22f67607d86a5813fc6084ec989a301f1864122595b43890aafe81e00",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:00Z"
+    },
+    "spec/decisions-reach-the-user": {
+      "key": null,
+      "id": "fdda1b29-7777-40ed-a374-13e75d785a26",
+      "sourceSha256": "55e3f6e7abc2feaadd20009b5560e03339a05ebe8f4ed0aef8961f1e61987cb7",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:00Z"
+    },
+    "spec/deps-freshness": {
+      "key": null,
+      "id": "13f12ee6-f2f1-49fa-b802-4113107ffbd0",
+      "sourceSha256": "4c63c744218e329937f7bc240060e135b73de9c04fa9086344eb5c2535974378",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:01Z"
+    },
+    "spec/docs-gate": {
+      "key": null,
+      "id": "c87bff7a-04e6-40dd-803c-9a78cd097281",
+      "sourceSha256": "28a4d859755677c917f4075d4e413cb99b5911f422e2abd682202410322494c3",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:01Z"
+    },
+    "spec/e2e-campaign": {
+      "key": null,
+      "id": "91e7c76d-9dea-4f48-81be-ff427eede647",
+      "sourceSha256": "c3d5275ef08b4d683132fc6e95ec39733342947543b012b52f9f1c96e506030e",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:01Z"
+    },
+    "spec/gate-enforcement": {
+      "key": null,
+      "id": "cbf33262-d026-48cc-99c9-4fc21c5566e8",
+      "sourceSha256": "da40167b40c7a0b36b3df50f300873b1151374810bfc8079f5c43fbb65125412",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:02Z"
+    },
+    "spec/host-aware-setup": {
+      "key": null,
+      "id": "c637f0f2-f686-4743-8d6f-1bc8658bcecb",
+      "sourceSha256": "aef9559131b1a3595a17242e240d6560d80d42892ca5eddeb71ca425f729ee24",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:02Z"
+    },
+    "spec/inner-loop": {
+      "key": null,
+      "id": "c901fb16-1484-4602-8f8f-d512b9150118",
+      "sourceSha256": "b37e4434d1f6a198530aca7893e5987a59dfdf95378c38039fe6f677b42219b3",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:02Z"
+    },
+    "spec/interactive-qa": {
+      "key": null,
+      "id": "7b6079bf-9c56-49f8-b6f4-6b6b7c8af25a",
+      "sourceSha256": "b51b8ba5c5b637412bb770e3a4034296b0d76125034e723c2a4bcd75228b29a8",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:03Z"
+    },
+    "spec/learn": {
+      "key": null,
+      "id": "f572e3d2-0924-47fc-8cc3-ca0a56a240fb",
+      "sourceSha256": "5e6069e6e134a87f1c01d9d0875fd712e7028ff79a6eece4141174addb77a7c4",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:03Z"
+    },
+    "spec/marketplace-strategy": {
+      "key": null,
+      "id": "a1ca6eff-7746-42e4-990b-2ff50ac788ac",
+      "sourceSha256": "125054c5e768f7447fd3586149e64658a7dc548293a93a1b5ff969f839e66833",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:03Z"
+    },
+    "spec/no-silent-green": {
+      "key": null,
+      "id": "fc2c14a6-0db9-4c9d-9200-6371eecab99b",
+      "sourceSha256": "17cc6b9597a2fa6823e5055f764862168bd448a21d3f3655b55c7d303423b83c",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:04Z"
+    },
+    "spec/orbit-backend": {
+      "key": null,
+      "id": "8e06302f-1555-4846-b732-007af4180099",
+      "sourceSha256": "0ed6e503b41de9a68e1466c59193085cdda4a7c139cd605957acc6ee875f883f",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:04Z"
+    },
+    "spec/orbit-migration": {
+      "key": null,
+      "id": "05c8c6c4-38f3-4d8f-bed6-320155c05b19",
+      "sourceSha256": "0145b4c5dff0a97ab34c40511fcf21a9fc95ea145b631bd83a078405632de0f8",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:04Z"
+    },
+    "spec/perf-bench": {
+      "key": null,
+      "id": "921d981c-4645-453e-8640-0bcf58d86c0c",
+      "sourceSha256": "5b595a7d037512bc944e49975553526838c3894dfe60a2714d15cd5bad550f7e",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:05Z"
+    },
+    "spec/php-support": {
+      "key": null,
+      "id": "92c1874a-1cf6-4931-b7ca-4f96963f8b76",
+      "sourceSha256": "2caa3426e29ac82314a85f010d826ca0229ded64433f4efc0231c7bcdddb8ce9",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:05Z"
+    },
+    "spec/pi-integration": {
+      "key": null,
+      "id": "dbb33b35-2984-4726-abb1-daa3c83a3d6c",
+      "sourceSha256": "f4f947f341810f81f00af9e917eb7ed80a69978585666f65a28c2ca7f1d0fe3f",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:06Z"
+    },
+    "spec/planning-methodology": {
+      "key": null,
+      "id": "c98245fa-f16e-4ba1-b362-4a9d9bc24a31",
+      "sourceSha256": "31e1202b1c30e449a41b14dba629ab13ef54f5b8e48d6571e010823946fd7fc5",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:06Z"
+    },
+    "spec/plugin-cache-retention": {
+      "key": null,
+      "id": "a208df6f-bd4a-4b2e-b462-672a614a53f7",
+      "sourceSha256": "631f6fb3c37de1487453a94e3f7f4ccaeb0664b83cbfd49ca041538b022d28f9",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:06Z"
+    },
+    "spec/release-discipline": {
+      "key": null,
+      "id": "500a0fda-9983-4134-82df-34079d72f65b",
+      "sourceSha256": "35c1975cc0d65980372526d854570b9fd9ae4923099a8efbd5fe7ea057cfab76",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:07Z"
+    },
+    "spec/self-update": {
+      "key": null,
+      "id": "59a1369c-7720-465c-8051-0aad9d64132e",
+      "sourceSha256": "2a88ab7e6be9afa65dfec4cd9962b0f2af889f9549f0315d55d59898b0c3f8ec",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:07Z"
+    },
+    "spec/service-state-seam": {
+      "key": null,
+      "id": "73673d1f-7f3b-4c2b-99eb-9d5469bb7b2f",
+      "sourceSha256": "41eb7497afa0dc7b24109c4116e389f258f6dc8a7991846b61de4086dc3bc05f",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:08Z"
+    },
+    "spec/session-continuity": {
+      "key": null,
+      "id": "25ef55ca-8073-4187-9602-ad5ca62cb73d",
+      "sourceSha256": "216261fdf405494f7c6fe8c6b82d4235eb146f48480c9151ca95f1280f651a0a",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:08Z"
+    },
+    "spec/specs-checked-for-truth": {
+      "key": null,
+      "id": "c842b33f-e417-4e67-ae8b-36cfe3b401df",
+      "sourceSha256": "572f20ea15e601900ede266c6c18da3cf1fc9e0f659b00cdf9e6a9a706cea179",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:08Z"
+    },
+    "spec/sync-awareness": {
+      "key": null,
+      "id": "1c2e5e1e-a106-499c-996a-17253a6195ad",
+      "sourceSha256": "c562d6cb9a6e2d65c53fdcf3303cecffe768f575578923cbe5c49b639a76ac94",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:09Z"
+    },
+    "spec/test-domain": {
+      "key": null,
+      "id": "b4896aa0-d25e-40ca-a863-e745b05a9dd0",
+      "sourceSha256": "361490195a66764c298bdfd611e61547e7e6d20ded3718c5377e41997f0e86d7",
+      "state": "complete",
+      "done": ["create", "links"],
+      "sentAt": "2026-12-04T07:34:09Z"
+    },
+    "sprint/001-the-test-domain-procoder-test-coverage-close-wiring-0270": {
+      "key": null,
+      "id": "b61d4b82-335a-4677-b9c5-95840207bff6",
+      "sourceSha256": "3e1e9d957b0b7252fdf8dd8eadebe901cbc85d30f0d0e1aade30dd048e80c8eb",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:24:51Z"
+    },
+    "sprint/002-daily-practices-bugsretro-release-adr-deps-bench-0280": {
+      "key": null,
+      "id": "0443d6c0-5168-48b6-97fb-dbf1e71593fa",
+      "sourceSha256": "bab905903edc19d0039f1bb448e55742791800dea719c81d3a8714f29897fbbc",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:25:03Z"
+    },
+    "sprint/003-enforcement-the-commit-gate-and-the-docs-obligation-0300": {
+      "key": null,
+      "id": "989afbb4-2b69-4154-a8f0-1893dcda1054",
+      "sourceSha256": "1e21bc15b1aad986ec34c4b06af1f2beacc1a9a692a23bde45cffcccf194ff1e",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:25:37Z"
+    },
+    "sprint/004-the-loop-single-test-run-status-handoff-env-and-ci": {
+      "key": null,
+      "id": "8bcf9206-31ab-4fb3-8765-ce30143edd3c",
+      "sourceSha256": "a134c4fed5df426f98e5ba22c22fea52794e3a1c09f733506334b2ff9920857c",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:26:00Z"
+    },
+    "sprint/005-batch-close-verify-once-not-per-story-0320": {
+      "key": null,
+      "id": "b73c0dfa-a94c-4b96-9917-ffbe8f200b5a",
+      "sourceSha256": "a47017e2d3c2e1169f103e7c6eb3e8794184fdef81dd20d14854bb8591ca6b3f",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:26:39Z"
+    },
+    "sprint/006-auto-copilot-leak-capture-copilots-auto-review-findings-as": {
+      "key": null,
+      "id": "a201320f-b248-4dfb-89da-9d49e359123c",
+      "sourceSha256": "23758de64a00144d458be85de9093bbfd817e91d5a6ac1f9e563d526f10c91e1",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:26:46Z"
+    },
+    "sprint/007-interactive-qa-procoder-asks-the-human-instead-of-letting": {
+      "key": null,
+      "id": "d7f54e5e-2f5a-4c7d-ae4c-ed7f59fe9e62",
+      "sourceSha256": "614c8855154df41324a3b4f00a25a7adb0735be858147389ff1ea3211e892a62",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:27:10Z"
+    },
+    "sprint/008-php-in-the-gates-format-lint-and-phpunit": {
+      "key": null,
+      "id": "d3d07922-5de7-4438-8d8f-346e3be3107a",
+      "sourceSha256": "8df7dabfebea487888dcfeffdc0460352c74e853ede2f8b11f0e9a8eb9623a04",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:27:37Z"
+    },
+    "sprint/009-no-silent-green-every-gate-says-when-it-did-not-run": {
+      "key": null,
+      "id": "f0de6c71-d374-4976-bd30-eb42fa065521",
+      "sourceSha256": "dca6f3971c936b01045fbbc769b03e0afd8b0f91df6e20d50053e108f07cf904",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:28:09Z"
+    },
+    "sprint/010-configurable-defaults-the-repository-decides-and-says-so": {
+      "key": null,
+      "id": "5847693f-e699-41a8-b195-0da352c5a858",
+      "sourceSha256": "633eacb291a3faddba1cd6a308adfe57fd29b1cba40ac796f49018647b4a5f46",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:28:23Z"
+    },
+    "sprint/011-checks-that-run-themselves-the-gate-for-the-change-ci-for": {
+      "key": null,
+      "id": "5fe471c6-2e6a-42c8-92ac-591508508c2f",
+      "sourceSha256": "d5f01e5cd5e04345cb36a43007218df94304f687afaecb96b92338e90cb23c97",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:28:40Z"
+    },
+    "sprint/012-review-with-judgment-not-just-tooling": {
+      "key": null,
+      "id": "1fbdf07d-7b50-4535-bd75-2173dfda7647",
+      "sourceSha256": "397e1b315a8a346c2a5c2262f7f14f374abafb73ce8d313b643c13604e433f63",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:29:00Z"
+    },
+    "sprint/013-the-analysis-phase-and-the-seam-that-lets-bmad-plan": {
+      "key": null,
+      "id": "20ef0e90-1c9a-4464-b5f4-9d1c116e5115",
+      "sourceSha256": "91e7b08ae42c5872cf01f44d2712748a0e7b0482a63908af3affefeeca34c41a",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:29:07Z"
+    },
+    "sprint/014-a-fixture-that-is-not-this-repository-and-a-clean-pass-over": {
+      "key": null,
+      "id": "cdde7349-fa98-4349-b670-6c152588aaf5",
+      "sourceSha256": "b49a9559ff0a648e9fcf54f2900e647f0f4f07c2cced6bb63e8646a03e730b43",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:29:21Z"
+    },
+    "sprint/015-one-planted-defect-per-class-and-every-one-of-them-caught": {
+      "key": null,
+      "id": "20339e01-f111-477c-bade-9d32da9b5331",
+      "sourceSha256": "50cc376ae1aa62bd8141a113050b58ec438479b231e0f2b8a45c1e259fc1842b",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:29:26Z"
+    },
+    "sprint/016-the-hooks-fed-real-payloads-and-the-docs-held-to-the-binary": {
+      "key": null,
+      "id": "ecb784e5-c468-4224-8bf5-69c9c0ae3f95",
+      "sourceSha256": "baeedd54fbad0d60f4f468b62b4b27efad7965cfe629f78ec11771b419a17914",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:29:32Z"
+    },
+    "sprint/017-procoder-against-a-real-github-repository-ci-and-a-release": {
+      "key": null,
+      "id": "215648c3-5d28-4d83-86b6-23d8ba198c77",
+      "sourceSha256": "42df52b454b6630d6bb4ead00433c2b7d8663223b61c2e59b9674e7cd85fd187",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:29:37Z"
+    },
+    "sprint/018-the-whole-campaign-re-run-from-scratch-until-nothing-new-then": {
+      "key": null,
+      "id": "7c5e7c1f-3308-43db-b323-5f1facf5b305",
+      "sourceSha256": "9b4846576b7ad26de101d4f7d17d3d1281c1f2af7e48698d0afe1fc483b1d900",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:29:40Z"
+    },
+    "sprint/019-the-launcher-fetches-verifies-and-caches-its-own-binary": {
+      "key": null,
+      "id": "2369cf51-bb51-4710-82e3-a8068e225d9c",
+      "sourceSha256": "f54628cfa939d5376c8ccc598e8670449809e5c3c0ac3668dad046fdbb85fadb",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:29:46Z"
+    },
+    "sprint/020-the-binaries-leave-the-tree-and-ci-builds-them": {
+      "key": null,
+      "id": "f9611b86-2630-46e0-a460-f6242bffa516",
+      "sourceSha256": "0324519cb62263159f40af0b9ed00a99e514494eb4a6ea0da07bc157ee7bb816",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:30:06Z"
+    },
+    "sprint/021-procoder-tells-third-party-repositories-only-what-is-true": {
+      "key": null,
+      "id": "02ac5d2b-cacc-44d3-9d58-d2d92f40dadc",
+      "sourceSha256": "0caeb79342c96c07b0af70d67f5a48dc93f9f919fa8a5f7b21d9d10ecc29cf29",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:30:34Z"
+    },
+    "sprint/022-a-decision-the-agent-cannot-make-reaches-the-user": {
+      "key": null,
+      "id": "1bd66fa3-10c0-48e8-8926-637b1d1278e0",
+      "sourceSha256": "3ea15426cb39b5aacba171b45a7c10bd7ab2fb19399efa804c59a23fbd4de964",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:30:51Z"
+    },
+    "sprint/023-updating-in-place-stops-leaving-every-previous-version-behind": {
+      "key": null,
+      "id": "b829cb7f-d7d2-4a70-a94a-17042832f67c",
+      "sourceSha256": "ab0d16f494e0882654b4a80f74d3e2f5600046baa87e2a0871d797069ebe4880",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:31:00Z"
+    },
+    "sprint/024-a-spec-s-claims-are-checked-by-something-other-than-whoever-wrote-them": {
+      "key": null,
+      "id": "899fa7a4-fef5-4c8e-bada-d52783259e6f",
+      "sourceSha256": "44eff3adb312fa067bdc0a073acc8903d02df8dd2cd421a8284892f1dac2fc13",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:31:12Z"
+    },
+    "sprint/025-an-unasked-decision-does-not-end-the-turn": {
+      "key": null,
+      "id": "24d7853f-ad5b-441d-a697-0f6eb6c7a95c",
+      "sourceSha256": "a97e24f6b6ef71ac2576b3f77427164cb7159e57c175c656b67552a1c1d5fb3e",
+      "state": "complete",
+      "done": ["create", "scope", "start", "close"],
+      "sentAt": "2026-12-04T07:31:27Z"
+    },
+    "story/20260819-a-change-to-a-file-that-a-documentation-page-names-with-no": {
+      "key": "PROC-32",
+      "id": "0600cc45-12e3-4161-bc37-561ddec13017",
+      "sourceSha256": "9883914e52b258d580e9bbc4cc8d06133494c8d553c7e99601ad813a942c2af9",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:10Z"
+    },
+    "story/20260819-a-compound---git-commit--m-x-is-detected-echo-commit-and-gh": {
+      "key": "PROC-33",
+      "id": "c8a16cc4-02e2-4277-9e4a-9cdb7b42dd16",
+      "sourceSha256": "342416ca3d5444594d38c2c935819497d05a5363b10825ceff8de4190c156595",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:11Z"
+    },
+    "story/20260819-a-docs-none--internal-refactor-line-in-the-commit-message": {
+      "key": "PROC-34",
+      "id": "8e64ce9c-dedd-4f24-b691-52c3a9297d73",
+      "sourceSha256": "4d7e8ebf3a9875e95b634d17b712b82b41a98a0c73fcfcd2edc3ddf7d18ab4b7",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:11Z"
+    },
+    "story/20260819-a-lockfile-made-unreadable-yields-a-not-checked-line-naming": {
+      "key": "PROC-35",
+      "id": "879f8f94-446e-44e9-84d1-df3b47fce238",
+      "sourceSha256": "654964afbd82ded3a23b235dcfb0135eee8ced7e8b7151a282ac395e5dc1ad6f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:12Z"
+    },
+    "story/20260819-a-malformed-payload-allows-the-command-and-says-the-gate": {
+      "key": "PROC-36",
+      "id": "28881321-7bad-499b-a221-188219290a48",
+      "sourceSha256": "dcd3334a517753bf8c3a1c9b0518a20b3aae7213fadec66886ef5bbf015f9dc1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:12Z"
+    },
+    "story/20260819-a-missing-optional-tool-cargo-outdated-yields-not-checked": {
+      "key": "PROC-37",
+      "id": "01fb5a9d-911a-4826-9f91-092bd115310c",
+      "sourceSha256": "3847e950a291bd1ef4b93f7c02b819e8fc67373b4cd1285e8ed2a201e2ea4b91",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:12Z"
+    },
+    "story/20260819-a-repo-with-no-benchmarks-answers-the-no-benchmarks-line": {
+      "key": "PROC-38",
+      "id": "91863901-183c-4451-b09d-941e589e0408",
+      "sourceSha256": "7bad422306e15fb8dccedca2802ef33180601095da60fca96e727b7478acd6ae",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:13Z"
+    },
+    "story/20260819-a-repo-with-no-detectable-test-setup-answers-not-run-per": {
+      "key": "PROC-39",
+      "id": "6a5b161f-fc9b-415e-852d-b29fc54f354a",
+      "sourceSha256": "991c77cb584c5b60ad9a88c38df61aab1352abcbf00cd2b98b3d61a3794fdfd8",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:14Z"
+    },
+    "story/20260819-a-repo-with-no-manifests-answers-with-the-no-manifests-line": {
+      "key": "PROC-40",
+      "id": "108c8715-635b-4db5-9f6c-55f8eda4be7d",
+      "sourceSha256": "65f1d1f509fa7bfa5f3e5cfa9b6beae57a9cba48f82dc24d8e2e7db617357591",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:14Z"
+    },
+    "story/20260819-a-repository-with-no-index-gets-the-file-mention-trigger": {
+      "key": "PROC-41",
+      "id": "814d867c-2ce2-4360-a90e-90472bc871a5",
+      "sourceSha256": "74a42d82a8005ed2ecfb31840b085e8530b20edf29b2c04a15bf6929fa984d1d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:15Z"
+    },
+    "story/20260819-adr-check-refuses-on-an-empty-decision-section-an-unknown": {
+      "key": "PROC-42",
+      "id": "8d6a182d-37fc-42ba-ae31-dcdadf8ea85e",
+      "sourceSha256": "d2c77809b92ac7d27aee8c50ed54496d0a13fdb1d2329c18fa95e242ec598c51",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:15Z"
+    },
+    "story/20260819-adr-list-orders-proposed-before-accepted-and-shows": {
+      "key": "PROC-43",
+      "id": "a24e543a-2488-471f-a3d2-801cde857a6b",
+      "sourceSha256": "326b15a7129e5b9ce79d0881173e91204403a8564359963922ae7a7358cafcf7",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:16Z"
+    },
+    "story/20260819-adr-new-prints-0001-for-an-empty-repo-and-0003-when-0002": {
+      "key": "PROC-44",
+      "id": "0aa1c762-d8fa-47bb-b3dd-92c5892db38c",
+      "sourceSha256": "aec9e9ee78697d9ed5024e7a98075782286883b6a51fe6d75aab1176e9a765fb",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:16Z"
+    },
+    "story/20260819-after-fixing-all-three-it-prints-the-tag-command-and-exits": {
+      "key": "PROC-45",
+      "id": "fa30623f-3eeb-4f55-8c53-da73273aa4d5",
+      "sourceSha256": "1bb82d44dd6ddb8d43c56a26a7e2b137384349e11427439848bd6136d7e51ab2",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:17Z"
+    },
+    "story/20260819-agent-authored-notes-survive-a-second-hook-stop--verified": {
+      "key": "PROC-46",
+      "id": "dedb90ec-d67e-4af7-847d-e0b5ea6f1a76",
+      "sourceSha256": "8efe4d8152d53e64ba6c874c73c4e5e89672bbf887be4c4dc923ab1378433ffb",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:17Z"
+    },
+    "story/20260819-agentsmd-and-root-level-markdown-are-part-of-the": {
+      "key": "PROC-47",
+      "id": "ee2204bd-8c7d-49db-a3a9-837b35e6f27c",
+      "sourceSha256": "00dd677e7914d820933043cf5080eab60ceb9aef82fa3f3ae0ad82129e484114",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:18Z"
+    },
+    "story/20260819-all-existing-backlog-and-sprint-tests-pass-unmodified": {
+      "key": "PROC-48",
+      "id": "850e2511-07b3-4d34-9304-c0785147de60",
+      "sourceSha256": "885c3f631419091c0fb582bfe34519e77fe104ef2eeb884ba4fa794433215398",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:18Z"
+    },
+    "story/20260819-an-internal-change-touching-neither-public-surface-nor-doc": {
+      "key": "PROC-49",
+      "id": "92a0ff03-a7c4-440c-b8e5-621ef9c21e43",
+      "sourceSha256": "405ac372d852d85f40288c9626773b787065d552e1a53543d7c6b0aa385ffb00",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:19Z"
+    },
+    "story/20260819-an-unwritable-state-directory-leaves-hook-stop-exiting-0": {
+      "key": "PROC-50",
+      "id": "a129640e-0d34-4963-beff-05aa107e7ccd",
+      "sourceSha256": "1671b0c78093dea0e78aa34749d4d13d1c6e6831c0779103604a2f7811194abe",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:19Z"
+    },
+    "story/20260819-backlog-close-story-takes-several-ids-and-verifies-once": {
+      "key": "PROC-51",
+      "id": "1d465be5-72de-4a36-bef4-4cc301117e70",
+      "sourceSha256": "1df40bfb1c7333d893471a3e28b6a73c16afee4b446733951ee603d42b350c7a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:20Z"
+    },
+    "story/20260819-baseline-parsing-and-delta-math-have-unit-tests-over": {
+      "key": "PROC-52",
+      "id": "da5cf527-753b-46a6-8bc8-1fec22a4d484",
+      "sourceSha256": "feec27e65a4355554addd73f325023b49cafd970bce70eb73b64ecfef52795bc",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:20Z"
+    },
+    "story/20260819-bench-misreports-an-empty-run-as-not-run": {
+      "key": "PROC-53",
+      "id": "e2b6cd02-6858-49ea-a61d-d97f5fff354c",
+      "sourceSha256": "0cd06ae4bc2b22fc9c8830793f51c733d931422dda09c65bce1fc36ecd60fb76",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:21Z"
+    },
+    "story/20260819-docsportabilitymd-states-per-host-whether-command": {
+      "key": "PROC-54",
+      "id": "d674a751-a202-4dc0-b67f-40e736d71284",
+      "sourceSha256": "b7d500ead1d4381a3abb63cd04086db38232bce8d2f96d6869b79842d1bfbdfc",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:21Z"
+    },
+    "story/20260819-every-command-shipped-in-0290-appears-in-agentsmd": {
+      "key": "PROC-55",
+      "id": "6074c9c5-3d5a-474e-8f78-ba37ce1ca574",
+      "sourceSha256": "143be5aa08b287f95788fe04d79dc13ec4a97188a4b8813980c290d7af69b6ab",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:22Z"
+    },
+    "story/20260819-every-path-in-both-commands-output-uses-forward-slashes": {
+      "key": "PROC-56",
+      "id": "705a61b0-3f77-4dce-9b3f-c5cc0a71adc7",
+      "sourceSha256": "57cfb1471e6f80511ceedda90404260dee003a0f0da08fd8a427aa5575d69750",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:22Z"
+    },
+    "story/20260819-every-path-printed-by-either-half-uses-forward-slashes": {
+      "key": "PROC-57",
+      "id": "07d370e5-f9c1-4225-8ca0-ce0a4b01cf1b",
+      "sourceSha256": "6fa68e0b54ee1c08d8f346bd93e6c86b0902f90e7f461737536747f8e70801e6",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:23Z"
+    },
+    "story/20260819-git-commit---no-verify-proceeds-and-the-output-says-the": {
+      "key": "PROC-58",
+      "id": "2f3098e7-82ef-4208-aad9-5e0b7001c786",
+      "sourceSha256": "201acd424491e8b7c6acd14af1219cac083f8098bd371fabc4d942121156a7c9",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:23Z"
+    },
+    "story/20260819-git-commit-gate--report-prints-findings-and-allows-the": {
+      "key": "PROC-59",
+      "id": "3fa94bc9-95ae-4b2b-b37e-be07c9101840",
+      "sourceSha256": "12d2ae83fc5ea3ecf8051e8856ae2dc443c3d4f0d0acf5dd8a019ea5b47c72ee",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:24Z"
+    },
+    "story/20260819-in-a-fixture-repository-with-no-procoder-identity-renaming": {
+      "key": "PROC-60",
+      "id": "4b054711-5582-484e-8185-281ef8e7e02c",
+      "sourceSha256": "41b260856a02db59ac8ad6b67c31b4a76d9834e1d743900cd03939b49e8dc050",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:24Z"
+    },
+    "story/20260819-name-combined-with-paths-and---coverage-in-one-invocation": {
+      "key": "PROC-61",
+      "id": "a58685d3-1b0d-45ce-be05-ee1b7de5e95b",
+      "sourceSha256": "ed372e8509d5af7e641cbe1309843ba99f8c0235e4ed46b4b6211371f430600a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:25Z"
+    },
+    "story/20260819-on-a-fixture-npm-project-with-a-pinned-old-dependency-the": {
+      "key": "PROC-62",
+      "id": "894d1762-f34c-46d0-820f-c4076f2af147",
+      "sourceSha256": "a6158445f95a8b1227c9712eb1c2f7a4d8c0b9f829bcdf60b52ff79e792973cc",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:26Z"
+    },
+    "story/20260819-on-a-fixture-whose-dbmigrate-gained-two-files-since-the": {
+      "key": "PROC-63",
+      "id": "d88b7186-ccaf-44dd-bcd5-de65675fb166",
+      "sourceSha256": "558bfbc8bcd9be67053c4a481a273ba8a602fa85c3008e725495cff1fe8af0a5",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:26Z"
+    },
+    "story/20260819-on-a-fixture-whose-ecosystem-cannot-express-filtering-the": {
+      "key": "PROC-64",
+      "id": "1dd8e61c-a1fd-49f2-8f26-67eb54c6eb9f",
+      "sourceSha256": "74ad8cb6a050b99eac89bf373b50a4a9c6a7655961b3548fcd1009f2a3ca6ecd",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:27Z"
+    },
+    "story/20260819-on-a-fixture-whose-envexample-declares-database-url-and": {
+      "key": "PROC-65",
+      "id": "b32c4384-4ba8-4a3f-914b-96f6651c9191",
+      "sourceSha256": "92cde89ab711bca4bdd9c6997adc47c86c66030395d318acddf50be486067777",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:27Z"
+    },
+    "story/20260819-on-a-fixture-with-a-recorded-baseline-and-a-mutated-package": {
+      "key": "PROC-66",
+      "id": "ef4cfa6a-621f-42f9-aff5-514fe1e15692",
+      "sourceSha256": "941862bb4e946efa3c940758fd58ed76faab07cb2dc738d2e3d52a1e0863073d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:28Z"
+    },
+    "story/20260819-on-a-fixture-with-one-benchmark-bench---save-writes-the": {
+      "key": "PROC-67",
+      "id": "575680f3-15c9-4b60-86d3-8f74665656f6",
+      "sourceSha256": "67c847bba4e3dd30f9da34204db75413db795185168cd58817592e7d39bd556b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:28Z"
+    },
+    "story/20260819-on-a-fixture-with-packagejson-npm-lockfile-plus-a-go-module": {
+      "key": "PROC-68",
+      "id": "39167869-d122-4c50-a4e5-ed97a1f1fe98",
+      "sourceSha256": "cd858b8bdee2bb936d4ba0661fe719121d0469525f180f6efdb826d6e476cd33",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:29Z"
+    },
+    "story/20260819-on-a-fixture-with-two-listed-files-one-stale-procoder": {
+      "key": "PROC-69",
+      "id": "3a2c6f49-9746-406c-bfa4-ad0f3cfcaba1",
+      "sourceSha256": "ba3ea3e8def2b9d5ea767451892173acc6bff6635ee5cbb8c727d0c9008cbc09",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:30Z"
+    },
+    "story/20260819-on-procoders-own-repo-procoder-deps-prints-a-go-section": {
+      "key": "PROC-70",
+      "id": "c0e152e6-d4b4-4be1-90ea-5c24f8776a69",
+      "sourceSha256": "231d51bae5c82a95d6206055fe55513061f90ac56b288a7bcf98cf079c820dc8",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:30Z"
+    },
+    "story/20260819-parse-tests-cover-npm-outdated-json-and-go-list--u--m": {
+      "key": "PROC-71",
+      "id": "8c6f75e7-07a3-4924-bf42-1c497c82a284",
+      "sourceSha256": "5d3c1e6c57698c51dd97c8bfbd1f144d280f78ea8e543c1d6472f529d04bf91e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:31Z"
+    },
+    "story/20260819-parse-tests-over-recorded-gh-run-list---json-output-cover-a": {
+      "key": "PROC-72",
+      "id": "20dc97e7-e4cb-4343-a1ca-0d2cf3af13a9",
+      "sourceSha256": "dba7f398be29b2c579da959bb376ef2c67f654b4910b82283c6f0f612eeb7132",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:31Z"
+    },
+    "story/20260819-principles---hook-output-contains-the-status-block-after": {
+      "key": "PROC-73",
+      "id": "66070714-855f-49d2-88cc-d6e3f6215ce4",
+      "sourceSha256": "239570ab0061678b6f8b60631f5cbbff03590021d1c765df967c059486873946",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:32Z"
+    },
+    "story/20260819-procoder-audit-on-a-repo-with-a-broken-adr-includes-the": {
+      "key": "PROC-74",
+      "id": "44cb0cb6-aa2d-4a2d-a6f2-eedd5f30f078",
+      "sourceSha256": "f2e0e7714cbdbaea2f0d0a14b71c6c3e531090e44700e8552acef9b4f51fdb56",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:32Z"
+    },
+    "story/20260819-procoder-backlog-bug-login-500s---severity-s1-prints-a": {
+      "key": "PROC-75",
+      "id": "96d09d05-a0ee-4bb9-b62a-578d02737728",
+      "sourceSha256": "fd8ff45d03cd7221eac91e7b97a0811d0bb6e658f83c6c679ab9861ae35ab030",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:33Z"
+    },
+    "story/20260819-procoder-env---sync-writes-exactly-one-file": {
+      "key": "PROC-76",
+      "id": "d8bae08a-c9fa-493f-8928-9ed2878f8899",
+      "sourceSha256": "b25921ca3ff65bc7f9790e844dec6c57b83ee63442496b292df8d3f41ba5cdfd",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:33Z"
+    },
+    "story/20260819-procoder-hook-install-git-prints-a-working-pre-commit": {
+      "key": "PROC-77",
+      "id": "1c08c8b3-6c26-4638-912a-45467d8a61c1",
+      "sourceSha256": "2b5efe138a1b9e4d1f1ead26b87b807a5f1e2efb7440fdaa17aecf879b725631",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:34Z"
+    },
+    "story/20260819-procoder-hook-stop-writes-procoderstatehandoffmd-containing": {
+      "key": "PROC-78",
+      "id": "68492a78-936a-4303-b8c7-1642634d56c6",
+      "sourceSha256": "873cac2eea705e64f3a3976c81fb63aa53430da8ae2916a6086966cf0123ce3e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:34Z"
+    },
+    "story/20260819-procoder-release-no-argument-reads-the-newest-changelog": {
+      "key": "PROC-79",
+      "id": "6a403da8-b218-417c-9e53-660bed86dda5",
+      "sourceSha256": "ab909c06f452cfa87a3404d606875122addcd6b97c26c05614abf5be0504238c",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:34Z"
+    },
+    "story/20260819-procoder-run---exec-on-a-single-candidate-naming-a-server": {
+      "key": "PROC-80",
+      "id": "3bea118a-c952-462d-a4fe-04715e865cc8",
+      "sourceSha256": "ce53c4a4a04df452e543de5dadef91dabed66b537daf420fe2aee04de2d34270",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:35Z"
+    },
+    "story/20260819-procoder-run---exec-with-two-or-more-candidates-refuses-and": {
+      "key": "PROC-81",
+      "id": "881fef35-b9c5-4383-bc40-9db44d9fe9c5",
+      "sourceSha256": "232895c86f24cb34a73da0b3b6e343e7fe38e9626868ba7fb7456c609a4c696c",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:35Z"
+    },
+    "story/20260819-procoder-run-in-a-repository-with-no-launch-declaration": {
+      "key": "PROC-82",
+      "id": "47524d6d-1b9f-4527-a714-2f4c999f1744",
+      "sourceSha256": "660d3ce0b87f7a85c64b78dbda4f516f522eebf18819f7e19eb6ca5a5b0041bd",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:36Z"
+    },
+    "story/20260819-procoder-run-on-a-fixture-with-packagejson-dev-and-start": {
+      "key": "PROC-83",
+      "id": "0db03dfe-c833-4080-80a9-0a4645925dfd",
+      "sourceSha256": "a2ea10487eabb8e602f52bf60cd13b13b1dc48e4f80ac051bdf88c6593974f4b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:36Z"
+    },
+    "story/20260819-procoder-status-in-a-non-git-temporary-directory-reports": {
+      "key": "PROC-84",
+      "id": "c5d828c5-bea5-45d8-a2a3-3c186197715e",
+      "sourceSha256": "b7b90344c10525f7715cddbc5163146cf41767d06b10eb80ae08a24daf9bce8e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:37Z"
+    },
+    "story/20260819-procoder-status-on-this-repository-prints-branch-dirty": {
+      "key": "PROC-85",
+      "id": "8818b062-bab1-4ec5-bad8-9bd9e9fb832f",
+      "sourceSha256": "772c7cbf1aedad593f000eaef514f2863acf1dc9283037b1c6788ea27b39f80f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:37Z"
+    },
+    "story/20260819-procoder-test---coverage-on-a-go-fixture-prints-a-coverage": {
+      "key": "PROC-86",
+      "id": "27d3f3e1-deee-4d46-ba7d-7d795a5beb82",
+      "sourceSha256": "fb350bc2457a64b8fd141130baab39a181cb52bb199106b4403fb665d0239f24",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:38Z"
+    },
+    "story/20260819-procoder-test---name-pattern-on-a-go-fixture-with-two-test": {
+      "key": "PROC-87",
+      "id": "12847f08-9891-49ff-a56a-68b7c45d69bb",
+      "sourceSha256": "53e3ff07878167c79972d1ca8d96431528e67ad4193c13b7d1467b4ec4e0218c",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:38Z"
+    },
+    "story/20260819-procoder-test-on-a-go-fixture-with-one-passing-and-one": {
+      "key": "PROC-88",
+      "id": "082a36f7-87d2-42ba-acf7-bd512043bcc5",
+      "sourceSha256": "823da873835e479e6adeec181a1a371503ff4314acc5bac10c4004b5d3576327",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:39Z"
+    },
+    "story/20260819-procoders-own-config-lists-its-version-files-and-procoder": {
+      "key": "PROC-89",
+      "id": "a6ef5c0c-ee9a-4b2c-8c49-5e8271c209c4",
+      "sourceSha256": "c9d8d25b33bdec355233f409fc8e832a82f213842125d34ca726c485fbeb701e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:39Z"
+    },
+    "story/20260819-procoders-own-procoderconfigtoml-carries-the-block-policy": {
+      "key": "PROC-90",
+      "id": "a7115add-5597-49e3-8713-be1aac3d77dc",
+      "sourceSha256": "ad2eef27ffc882dba6b5b58ad2b812fb5db607725d324c591da96ca93d14bd00",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:40Z"
+    },
+    "story/20260819-procoderstate-appears-in-the-gitignore-guidance-the-docs": {
+      "key": "PROC-91",
+      "id": "ccd8dd24-ade5-42af-9690-c363c0e687e5",
+      "sourceSha256": "f3d3360c1eeaee8a0f11dde21776fc285f9109f504efb3fe7e4f2924a0d8c607",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:40Z"
+    },
+    "story/20260819-slowing-the-benchmarked-code-fixture-with-a-tunable-loop": {
+      "key": "PROC-92",
+      "id": "0cf0d28f-1acc-4bd5-821a-194177235a8d",
+      "sourceSha256": "413f67cf3b55c0290b54fc6a298074b16a2edb2cd8cf5c0a1231b2389d08f79d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:41Z"
+    },
+    "story/20260819-sprint-close-writes-a-retro-scaffold-sprint-open-then": {
+      "key": "PROC-93",
+      "id": "0fdbc242-33db-4727-8ad5-539a0e59e947",
+      "sourceSha256": "8935529b0fbfa1803e922049070c6c5d302fd010bda144868dc1ca41587f37d4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:41Z"
+    },
+    "story/20260819-sprint-retro--off-disables-the-retro-gate-verified-by-test": {
+      "key": "PROC-94",
+      "id": "a88cf2ae-fe72-4e4c-8c8f-35ba465ec64f",
+      "sourceSha256": "8e22bdff0eeeff4f268a9ada54a3755f358fcf52b4dab5142ea8d589ac835af7",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:42Z"
+    },
+    "story/20260819-the-block-policy-makes-the-obligation-block-the-gate-the": {
+      "key": "PROC-95",
+      "id": "1970feda-6f80-4bbc-82fc-a4c49b61b203",
+      "sourceSha256": "93731f12a7d300ba21da90dc7eb2749da7e6227352750bbf3d64053ba5644758",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:42Z"
+    },
+    "story/20260819-the-board-marks-an-open-bug-with-its-severity-and-the": {
+      "key": "PROC-96",
+      "id": "95a6f8c0-d844-4c2c-8127-6de48b804f8c",
+      "sourceSha256": "44c93f91b70a0e37ca0fe04c6dac285c9d31d928c17c8a0f589d2060fc232eb4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:43Z"
+    },
+    "story/20260819-the-js-path-appends-the-pattern-after----and-the-output": {
+      "key": "PROC-97",
+      "id": "aa119125-0a38-4332-a2df-5d050dfe3b4e",
+      "sourceSha256": "0601d333d40b62373391f618ad672a2b19056052e097cfd0e1520f4db8bab25f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:43Z"
+    },
+    "story/20260819-the-perf-skill-instructs-measuring-via-procoder-bench-and": {
+      "key": "PROC-98",
+      "id": "57883e30-2307-428e-8eca-6178a654983c",
+      "sourceSha256": "baed83e806686fa7c90b0e54820ca411559e49592c196251283754eb680b5126",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:44Z"
+    },
+    "story/20260819-the-public-surface-coverage-check-runs-in-a-fixture": {
+      "key": "PROC-99",
+      "id": "114e0b99-7bc5-4fa0-abc7-7ae0250f77cf",
+      "sourceSha256": "056efd879764e27f7b925d0caad6ca878284149b159c77ed5f926f710da30e7d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:44Z"
+    },
+    "story/20260819-the-same-commit-succeeds-once-the-finding-is-fixed-with-no": {
+      "key": "PROC-100",
+      "id": "73ab82b4-9580-40fd-9974-7f960d5fa480",
+      "sourceSha256": "2553d6841ba5695063c9cf9b76c90272e50a834fd7db8fc4a3b9ad7a21e709d3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:45Z"
+    },
+    "story/20260819-the-sessionstart-path-completes-within-the-3-second-budget": {
+      "key": "PROC-101",
+      "id": "3338e5ef-898c-4138-a580-a5e92b5a9482",
+      "sourceSha256": "974f024b805ad55284bfe0e15c42a264e307b708dca0ad44e7c4b2bd3543f09d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:45Z"
+    },
+    "story/20260819-usage-lists-run-docscommands-the-docs-site-commandsrunmd": {
+      "key": "PROC-102",
+      "id": "58880665-8f40-4214-bafb-46749aa1d49b",
+      "sourceSha256": "649d03bca515703819334ac7db015b794e49e201a30d379257eba90fb536f3c3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:45Z"
+    },
+    "story/20260819-usage-lists-test-docscommands-the-docs-site-and": {
+      "key": "PROC-103",
+      "id": "465b2f53-f89a-436a-900c-aa75fdb69ecf",
+      "sourceSha256": "755bc996260c073fd330ff8ee3f60f5c69113dd73108d998f59c29998f475b70",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:46Z"
+    },
+    "story/20260819-with-gh-absent-from-a-stub-path-procoder-ci---runs-prints": {
+      "key": "PROC-104",
+      "id": "f5680c82-b625-4a3d-a647-b339d70f456e",
+      "sourceSha256": "251ef180aa2bf94e2f0696ba7c8c33a1cbba36b11cdb4e5b852ad0187b2ebe34",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:47Z"
+    },
+    "story/20260819-with-no-procoderstateenvjson-procoder-env-prints-the-no": {
+      "key": "PROC-105",
+      "id": "b464dae8-958e-4ba4-877c-0d025ad64d8f",
+      "sourceSha256": "d7e92dbbc137889b91ff19052731e4b6feee9c58a96b9c3dcf370705937f3d53",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:47Z"
+    },
+    "story/20260819-with-release-files-unset-the-output-states-version-sync": {
+      "key": "PROC-106",
+      "id": "11212b1f-3131-4f44-a845-2ff32aec7100",
+      "sourceSha256": "14ad346c9f044ae6a033229a707e25b8f7349c5dfc15a5ba88b03f7144b854bf",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:47Z"
+    },
+    "story/20260819-with-test-policy--block-procoder-todo-close-and-procoder": {
+      "key": "PROC-107",
+      "id": "5c3a3e94-9326-4931-9a7d-0e001006926e",
+      "sourceSha256": "b12b30a7c2040017b8e1f35a2c25105a4327eb05186c5bd890014d659fb7ee46",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:48Z"
+    },
+    "story/20260819-with-the-hook-installed-a-git-commit-on-a-tree-with-a": {
+      "key": "PROC-108",
+      "id": "b64544bb-83b5-47e9-8478-0e48f0a2fef2",
+      "sourceSha256": "d0a4a44abc168c76c45ad78ab7009b36267a3fa829bf015a920077038da9f9d1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:48Z"
+    },
+    "story/20260819-without-the-policy-close-behaviour-is-byte-identical-to": {
+      "key": "PROC-109",
+      "id": "fc4df065-09cb-4bf0-a918-b904041cb858",
+      "sourceSha256": "67b36d6c5d798d910065305c7bef789b24aab316971b79ad127c780e90bd02cc",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:49Z"
+    },
+    "story/20260820-auto-copilot-leak-command-shell-sanitisation-prompt": {
+      "key": "PROC-110",
+      "id": "e05bf0ba-5f0c-4a3b-9802-d179609cb924",
+      "sourceSha256": "1051fef7c3bcdf62e937c011dcc30d24c73bdffd95aafc98e0b3828d9a724f5f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:49Z"
+    },
+    "story/20260820-auto-copilot-leak-gate-docs-rot-guards": {
+      "key": "PROC-111",
+      "id": "ca899f0e-e714-40ec-a5a6-508bbd5e3cc0",
+      "sourceSha256": "56da84fe673d81643d23f31a22aa74f54f6bb48f5c9b7b47fc15ba8b189e2cdf",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:50Z"
+    },
+    "story/20260820-auto-copilot-leak-issue-capture-copilot-leaks": {
+      "key": "PROC-112",
+      "id": "71e54844-a782-4529-89a6-5c56e9eb8629",
+      "sourceSha256": "896aaa47fd71936408a6549f80d748534f6e7fc6b17bf4ce00836a85faaec2ce",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:50Z"
+    },
+    "story/20260820-auto-copilot-leak-lessons-integration": {
+      "key": "PROC-113",
+      "id": "2bd0f490-d9c5-4414-b3c2-2bfdae3c6375",
+      "sourceSha256": "bd30443f7b7f72341180bc0123064575220c67aae116a11e4ea227a9ffb40478",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:51Z"
+    },
+    "story/20260820-c-01-procoder-ask-on-a-fixture-carrying-one-question-per": {
+      "key": "PROC-114",
+      "id": "3bd2d932-18c3-4419-b64e-45f647634c75",
+      "sourceSha256": "41239ea320d45addf55ef1fd856f7ad2395f52e6d10195978b4109feb8424e7f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:52Z"
+    },
+    "story/20260820-c-02-with-a-terminal-it-asks-one-question-at-a-time-with": {
+      "key": "PROC-115",
+      "id": "a99480bf-6508-43ef-a50d-4b775f90d315",
+      "sourceSha256": "02ae983b01fe113931273e9fe1f11b3650fde24f059bc034b44ae7c8149e4733",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:52Z"
+    },
+    "story/20260820-c-03-procoderaskqamd-and-procoderaskanswersmd-are-written": {
+      "key": "PROC-116",
+      "id": "23d431ea-4b83-4e5c-ac56-a36dab763653",
+      "sourceSha256": "9db5d5bdcd1aa54e2e1cabb11f58aeb4fe568d7ebf381d8a1f4f56e5506fff9a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:53Z"
+    },
+    "story/20260820-c-04-procoder-ask---file-path-records-the-answers-in-that": {
+      "key": "PROC-117",
+      "id": "2d02e22e-97c9-4049-a458-1ae050d6b405",
+      "sourceSha256": "80d5ab22f7c3720fbe43205cffc09a30b1340a06c855b67ce0e96c6ad81623bf",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:53Z"
+    },
+    "story/20260820-c-05-an-answer-persists-a-question-already-answered-is-not": {
+      "key": "PROC-118",
+      "id": "3100c223-c89c-4e58-a07f-2d4684c801c5",
+      "sourceSha256": "00931449c6c0d21dda29b2e3241983dcf80bcd145bb6278ab79ad82012e6e0c4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:54Z"
+    },
+    "story/20260820-c-06-the-posttooluse-hooks-additionalcontext-carries-the": {
+      "key": "PROC-119",
+      "id": "8f0a8316-3a7d-4cc2-8601-444d9b9ec85e",
+      "sourceSha256": "26bab5519d24da5818bd393c5880498ee06da21372331f8112a76d9342a0747f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:54Z"
+    },
+    "story/20260820-c-07-procoder-ask-exits-1-while-any-question-is-unanswered": {
+      "key": "PROC-120",
+      "id": "70513123-43ef-4742-9320-c25135a05d66",
+      "sourceSha256": "d6489b3bca42423655c04ad33880f310e4b82ba8a631238ba4bc47cf46f8b438",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:54Z"
+    },
+    "story/20260820-c-08-ask-policy--block-makes-pending-questions-block": {
+      "key": "PROC-121",
+      "id": "ec7ae462-66ce-4e34-b9fe-71e44fe26dce",
+      "sourceSha256": "e943279d779ec6482875df52aec29e19d24557e05cc5d609b2968493b6aa60b8",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:55Z"
+    },
+    "story/20260820-c-09-a-spec-question-that-has-been-answered-in-answersmd-no": {
+      "key": "PROC-122",
+      "id": "c87b2ca7-5ba4-4f84-acf5-90ad3266d418",
+      "sourceSha256": "43b50dbd115a2850f5468fae817904834f1415f7cdb4fd923131e3c293535ead",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:55Z"
+    },
+    "story/20260820-create-cline-roo-manifests": {
+      "key": "PROC-123",
+      "id": "35d3438d-a404-4d96-aa39-39d9e7294e13",
+      "sourceSha256": "aeef19161e7eb6b8e98efa06023a71b2f4c65af15523c4df48b04beeaeae2a40",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:56Z"
+    },
+    "story/20260820-create-extension-directories": {
+      "key": "PROC-124",
+      "id": "697916e2-7293-46e4-a008-d1bafa959927",
+      "sourceSha256": "9c2a7b8583acb4ab3264fdc59d8a34084283db1ad2483511b7c36c2cf263d741",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:57Z"
+    },
+    "story/20260820-create-github-app-action": {
+      "key": "PROC-125",
+      "id": "c1d449e6-b86c-4931-98f5-44164c6e43a2",
+      "sourceSha256": "fe57470b3c93cbdfcc02ea98a5eaee97e9257a74ad68d11d1e1242797a2d92d9",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:58Z"
+    },
+    "story/20260820-create-mcp-json": {
+      "key": "PROC-126",
+      "id": "df420921-251a-488e-bd79-36f3f07cc97b",
+      "sourceSha256": "e2ac0ed2f8367d7235b85c97bade4d924e01ba1ce46705d824f8766cb3b74c5e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:22:59Z"
+    },
+    "story/20260820-create-submission-docs": {
+      "key": "PROC-127",
+      "id": "95e13296-0e8d-406a-87ec-76e578b1bb7c",
+      "sourceSha256": "6ed241fb7d80c92b9043f103bebadf052e88aa6f4d03994582cf6c8de4978d98",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:00Z"
+    },
+    "story/20260820-create-vscode-extension": {
+      "key": "PROC-128",
+      "id": "e2f7619c-d2a7-40bd-80da-8a80b553ea03",
+      "sourceSha256": "20015ba85c0f0238c0992cf19c357d3356c33dd40a96953012df09ace8bfc58d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:01Z"
+    },
+    "story/20260820-download-upgrade": {
+      "key": "PROC-129",
+      "id": "c7f8020b-89b9-4661-8705-6c24a2a4d344",
+      "sourceSha256": "dfdf9fecb3bf0a80d96db9ef0b2b20b37f881344d87b9b67e73d4bf21ca1d739",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:02Z"
+    },
+    "story/20260820-hook-version-check": {
+      "key": "PROC-130",
+      "id": "f75eff3f-22e1-41e5-88d9-bacd361bdf4e",
+      "sourceSha256": "aa79c5675fd8fa07b77562a88aa26088a0a2ed49f3e85275f1ef73fef68d1444",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:03Z"
+    },
+    "story/20260820-releases-package": {
+      "key": "PROC-131",
+      "id": "1180b113-c0cc-447a-a9b9-ce47450c1c33",
+      "sourceSha256": "b8f2c552b6faa8f8251460fe18532f960791265251b447b64df4a68e0dcbafef",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:04Z"
+    },
+    "story/20260820-restructure-plugin-manifests": {
+      "key": "PROC-132",
+      "id": "f93abc37-a474-4130-ab33-02dfb70097d2",
+      "sourceSha256": "d8bfdb7921dcf7cc295c85f0fd49682545781ee64e1a72313214811485b9e614",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:05Z"
+    },
+    "story/20260820-root-plugin-json-agent-plugins-v1": {
+      "key": "PROC-133",
+      "id": "49001bc5-0bf8-4722-b148-6c34aa5948a2",
+      "sourceSha256": "67b253490acb78a3f4d0c1290812a20575915584f75bf869df860ca2fe612441",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:06Z"
+    },
+    "story/20260820-self-upgrade-command": {
+      "key": "PROC-134",
+      "id": "af0965c3-0066-47be-9fc7-e62c7a3239c1",
+      "sourceSha256": "83d88377fcefbb30e51a3a6afdde168ce1ca052425fb38d3cea5a7efa72f5103",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:06Z"
+    },
+    "story/20260820-semver-compare": {
+      "key": "PROC-135",
+      "id": "7e29e616-71ea-4f9e-a173-2b2927757e16",
+      "sourceSha256": "11283b7758e50d4d97097f5a32abb0515103596f074806adfdcd8e27df7067ab",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:07Z"
+    },
+    "story/20260820-update-docs-upgrade": {
+      "key": "PROC-136",
+      "id": "b6e2215c-0b7f-472b-845e-f5b69e4d9d36",
+      "sourceSha256": "3385092bb7bc7ea20f96188aa43b54abdee89c5716fc177f94910db4e1e70dd1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:07Z"
+    },
+    "story/20260820-update-release-config": {
+      "key": "PROC-137",
+      "id": "fe4b6b0b-eb21-43c4-8b0b-5fc70dc418bd",
+      "sourceSha256": "fa356328172d9ea9d8695c41816d125308d9e76233baf37e4c1cfa4c3d9a472d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:08Z"
+    },
+    "story/20260820-update-rules-directories": {
+      "key": "PROC-138",
+      "id": "68ee93cd-bf1f-41ad-8593-2b4e90339aa2",
+      "sourceSha256": "b90e40ab5f5d43c577baf290cd329e31bdd239da55f206b40fb0ab0bbc5fbdb1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:08Z"
+    },
+    "story/20260820-update-skill-frontmatter": {
+      "key": "PROC-139",
+      "id": "e0164c24-23d7-40b6-8f02-d22ccf90e87a",
+      "sourceSha256": "e24be83c918c1a3455f8f3ecdc5e9704104af92f1ff3ef0b5df20f532c817418",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:09Z"
+    },
+    "story/20260820-upgrade-tests": {
+      "key": "PROC-140",
+      "id": "fffb3654-b575-4aab-b9e5-ed7a875f82b9",
+      "sourceSha256": "871f8c3a3ff384376f00b370e0bdbd02cef51592395b6462eb72a5deffcc9861",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:09Z"
+    },
+    "story/20260820-validate-changes": {
+      "key": "PROC-141",
+      "id": "2fb4502a-b1aa-4c84-95c9-c1a04eb4b08f",
+      "sourceSha256": "9770b9e86275588c06c23b0ab864165d1993e0672315511595ec4cb35b4b5dac",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:10Z"
+    },
+    "story/20260820-version-check-flag": {
+      "key": "PROC-142",
+      "id": "b3da7679-f4ee-40ee-a776-fc183ece8a38",
+      "sourceSha256": "43d1ca05c9ad3a3a0c6e47212efc8df827869e215fd2075519b94a4de113bfdb",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:11Z"
+    },
+    "story/20260821-a-c-file-in-a-repository-with-no-clang-format-is-formatted": {
+      "key": "PROC-143",
+      "id": "f027848d-f53c-4a60-afbc-96c0eecc29f8",
+      "sourceSha256": "eb78dbc03c7ffb532a0c1808c3505cd2f4973ef583958645cac6780a8f766a0e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:11Z"
+    },
+    "story/20260821-a-c-file-reaches-clang-tidy-and-a-real-finding-is-reported": {
+      "key": "PROC-144",
+      "id": "34086657-76b9-4576-970d-7aaf6fd51584",
+      "sourceSha256": "3d55a913b6da5d232aeea038c47ebce611556297a19040596b222499fa07fe1f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:12Z"
+    },
+    "story/20260821-a-check-that-is-slow-still-completes-and-still-reports-its": {
+      "key": "PROC-145",
+      "id": "22980b94-a612-4cb2-9e32-e92acb35973a",
+      "sourceSha256": "512438201c1920f4a1c22095dca470380aed8db97c60db3213adfd72c2210f4b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:12Z"
+    },
+    "story/20260821-a-checks-list-in-a-domain-s-rules-md-replaces-that-domain-s": {
+      "key": "PROC-146",
+      "id": "fc36b9b8-1054-4bbe-af2e-6febc49c770b",
+      "sourceSha256": "ef84e076409e504b8f195347dcafa0f465905c1f97989a3955b34dc5e7a9e185",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:13Z"
+    },
+    "story/20260821-a-commit-adding-a-function-past-the-complexity-limit-is": {
+      "key": "PROC-147",
+      "id": "994421ef-c501-465d-ad05-c999c9b5eb6e",
+      "sourceSha256": "b49e1af560b67a106c4b461e2fa2c1ed5e2d9c2c4638290620ee7b94d5d65722",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:13Z"
+    },
+    "story/20260821-a-commit-touching-a-file-with-a-sast-finding-is-blocked-by": {
+      "key": "PROC-148",
+      "id": "09c65a00-5eba-4c40-8c00-825e4d769dfa",
+      "sourceSha256": "9376df9edae77b1a4e48c781362bc6590515a03725315d24d74ad60e5ab32d10",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:14Z"
+    },
+    "story/20260821-a-config-toml-that-cannot-be-parsed-reports-the-failure": {
+      "key": "PROC-149",
+      "id": "3e568509-41d4-403c-ad92-cc6aaad6c95d",
+      "sourceSha256": "4249d81583b7a2dbee578c1c9215ea4f90c3bef2cb141e8be982d32202d5ffdd",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:14Z"
+    },
+    "story/20260821-a-debt-marker-with-no-revisit-condition-in-a-file-the": {
+      "key": "PROC-150",
+      "id": "4855b4f0-6eb0-49e0-bc82-4208c52f9af9",
+      "sourceSha256": "81985cec46d0dea38fa151f4dc189a4cae92a1e1de1454f2098ed96a535a2822",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:15Z"
+    },
+    "story/20260821-a-debt-marker-with-no-revisit-condition-is-reported-at-the": {
+      "key": "PROC-151",
+      "id": "e3435138-10b2-48dd-8335-fbaddb4658d1",
+      "sourceSha256": "67d401987e853b33bc35d868a512cba5ea5c49fa106e53c6315fa582520dccc9",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:15Z"
+    },
+    "story/20260821-a-dependency-manifest-carrying-a-known-vulnerability-blocks": {
+      "key": "PROC-152",
+      "id": "5a812954-0ed1-4e2e-b831-1d7b14e0de56",
+      "sourceSha256": "2f2bcedd7618921c3066cb178b6cffdc216409591967922366ec38ebb62b368c",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:16Z"
+    },
+    "story/20260821-a-failing-test-suite-blocks-the-commit-where-the-repository": {
+      "key": "PROC-153",
+      "id": "09efd16f-26f0-403d-b555-a23ff07c7538",
+      "sourceSha256": "55fcd6dfc178dcbe8a8d0cfa8c695625766020f429386cb3bb59f38edb924ef4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:16Z"
+    },
+    "story/20260821-a-file-type-procoder-does-not-claim-is-still-out-of-scope": {
+      "key": "PROC-154",
+      "id": "8d20d1a0-8ec2-474a-b494-c26525daf4eb",
+      "sourceSha256": "7152db88951f1832b4a8b869c4108b9bdcdaad01e8ac60921ce0396ca5d9641f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:17Z"
+    },
+    "story/20260821-a-language-procoder-formats-but-cannot-lint-reports-not": {
+      "key": "PROC-155",
+      "id": "546d3808-b9a9-40b5-8901-3ef9dc39aa85",
+      "sourceSha256": "3ed976318d001b1e112007c898260fa0aa956f5b512c96897862bbc7d6cda6dd",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:17Z"
+    },
+    "story/20260821-a-php-file-with-no-prettier-plugin-is-unchecked-with-the": {
+      "key": "PROC-156",
+      "id": "89069a3d-706e-45c0-aad5-281e2c5429a4",
+      "sourceSha256": "a6ae32427fa6e9784a9790035e12594a18f68bfcad099e530b3af082d895d618",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:18Z"
+    },
+    "story/20260821-a-repository-carrying-its-own-clang-format-is-formatted-by": {
+      "key": "PROC-157",
+      "id": "aa0d4085-ecc2-4c63-b3ad-5ead6497496d",
+      "sourceSha256": "ce9db4495c8affb8bdf09d332af78c917a0e967a0567b2faf2451c55c0073c91",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:18Z"
+    },
+    "story/20260821-a-repository-lowering-any-default-gets-a-line-in-the-gate": {
+      "key": "PROC-158",
+      "id": "997274f0-5974-4872-a835-70af4d3580ca",
+      "sourceSha256": "8250d8e112a19a07f1b2e6aa6358df969a21836b9265b53a14ce8c1fd0c85c34",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:19Z"
+    },
+    "story/20260821-a-repository-setting-tools-php-pint-is-formatted-by-pint": {
+      "key": "PROC-159",
+      "id": "75a8e6b6-2b05-434d-bdc8-4639ab57ccf1",
+      "sourceSha256": "9f3457f2f486b96b8f05fadc55d589f07ec1d0ed3cdd16328372d50b89a3ab99",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:19Z"
+    },
+    "story/20260821-a-repository-upgrading-with-no-config-changes-produces-byte": {
+      "key": "PROC-160",
+      "id": "18ef27c2-5c0f-4894-abd2-18452cea5e89",
+      "sourceSha256": "d037c9b59bb48f8b061df1745b944eed7881742b8f1b967cba35943e662f0044",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:20Z"
+    },
+    "story/20260821-a-repository-whose-node-modules-has-no-prettier-plugin-php": {
+      "key": "PROC-161",
+      "id": "abdd62b8-572d-419f-84bd-d23967b8da81",
+      "sourceSha256": "4242c96fc65c39d172b8106813f94cb09dfc93a96ed144d0a72fa8db96cabefa",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:20Z"
+    },
+    "story/20260821-a-repository-with-no-test-setup-no-manifests-and-no-rule": {
+      "key": "PROC-162",
+      "id": "1a15392c-0db2-420e-87a8-b46d4660c90f",
+      "sourceSha256": "c8f3517542aed9cf4e4f73d80825ad7af83cd2048e7072c0e8641168ae07f20e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:21Z"
+    },
+    "story/20260821-a-tools-entry-naming-a-tool-procoder-does-not-ship-is": {
+      "key": "PROC-163",
+      "id": "ef595a70-3117-4311-b9f4-2a1002b91158",
+      "sourceSha256": "6993e02049181e2636adca9ab8624a4aa58bb999a781cd304539ec1b525d0d8a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:21Z"
+    },
+    "story/20260821-a-ts-file-in-a-repository-with-no-eslint-config-is-linted": {
+      "key": "PROC-164",
+      "id": "2c1d0a5b-70b2-405a-9098-7c1568403706",
+      "sourceSha256": "bff80391d67453481a7629d7434663c9b8e70229c688742bb823c4d21adc43e1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:22Z"
+    },
+    "story/20260821-an-empty-template-file-blocks-rather-than-falling-back-to": {
+      "key": "PROC-165",
+      "id": "73802d65-a98d-441a-9b78-c9f6b96c8ddb",
+      "sourceSha256": "407ac45e55bcbbcded5a457c4829b5aa172e41baa50d502af3bc90b69f82e868",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:22Z"
+    },
+    "story/20260821-ci-runs-maintain-debt-and-deps-over-the-whole-tree-and": {
+      "key": "PROC-166",
+      "id": "e4f7794c-3133-4443-afae-74bc063b70d7",
+      "sourceSha256": "756e0873ff6ce79dcf4ec5a20dd2c949714b4f00cbe96c8312241a4c9b9bf904",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:23Z"
+    },
+    "story/20260821-mts-and-cts-files-reach-the-same-linter-as-ts-and-pyi": {
+      "key": "PROC-167",
+      "id": "a3014cdc-4921-4b46-a0f2-6fc280a673b1",
+      "sourceSha256": "b358993ef70f6df72df688058794e316c086a909f0308306017d6b85cda3c263",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:23Z"
+    },
+    "story/20260821-no-domain-anywhere-in-the-tree-reports-a-check-that-did-not": {
+      "key": "PROC-168",
+      "id": "dd664e25-7f8c-498a-806b-0d9e90de04e1",
+      "sourceSha256": "40c0b3c0dd7ffed19271d2e56d700c59dd435b3b8f9b0d14c9e60ecbce9e7446",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:24Z"
+    },
+    "story/20260821-on-a-fixture-carrying-both-configs-findings-from-both-tools": {
+      "key": "PROC-169",
+      "id": "fcb48e71-9170-4da6-ad9d-4ce920314734",
+      "sourceSha256": "37a611a107c0083b7057dcc877cb7b7f9cf144a357adfc5d083854a470bb38d9",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:25Z"
+    },
+    "story/20260821-on-a-fixture-carrying-neither-a-file-with-a-syntax-error-is": {
+      "key": "PROC-170",
+      "id": "86ddce29-9b84-42b2-9e04-3a9dc0e14e05",
+      "sourceSha256": "4ac10a03b6cf8c1bf9a4a4790c6b57c9dcf2985bcf671d69b45b39bf90f32687",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:25Z"
+    },
+    "story/20260821-on-a-fixture-carrying-phpcs-xml-procoder-lint-names-a-psr": {
+      "key": "PROC-171",
+      "id": "b44e8bff-9b9a-4d7c-9a4a-4bc1e0ece2b3",
+      "sourceSha256": "5b6f289b9e03c20a05b66479841395daed2cdd5b12b3ec71947010ac75d5662f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:26Z"
+    },
+    "story/20260821-on-a-fixture-carrying-phpstan-neon-procoder-lint-over-a": {
+      "key": "PROC-172",
+      "id": "49eb0af6-4cfb-41c4-b4b9-ba38e2701a6d",
+      "sourceSha256": "7f9096be5e26c614201d579f16d351436ec4599093124e7de42c353c2861dbe3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:26Z"
+    },
+    "story/20260821-procoder-config-prints-every-effective-setting-with-its": {
+      "key": "PROC-173",
+      "id": "c753c022-971a-4c2f-b6c0-593d168f2c0d",
+      "sourceSha256": "dbcca43e306e0ed5edfb5c1c4ce2dce6d498c191634db4b89ec256fd4e84a119",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:26Z"
+    },
+    "story/20260821-procoder-doctor-lists-every-new-default-tool-with-its": {
+      "key": "PROC-174",
+      "id": "bbdbf41b-6e73-4108-a8a0-6303d236ac29",
+      "sourceSha256": "b89fd92dcd3868b71607f75bb24bb3f0b3459e8cf7c832cf4108f5a4627d4570",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:27Z"
+    },
+    "story/20260821-procoder-doctor-names-every-php-tool-it-looked-for-with-a": {
+      "key": "PROC-175",
+      "id": "4dcb0ee7-afe5-4f17-b362-3139a6069b20",
+      "sourceSha256": "a1d1cfc9f2ce38eb7ea8d99b3397dca8a5c9e7b37f413d1b539b60d505b8b6e6",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:27Z"
+    },
+    "story/20260821-procoder-format-on-a-fixture-php-file-prints-the-formatted": {
+      "key": "PROC-176",
+      "id": "e28558b5-e6dc-432d-ad85-9b6b4385be7a",
+      "sourceSha256": "b0fff8bc9cc13f0c0a9d164b475d3b1bdd8a81448b8edbc211c1ea68860a4e59",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:28Z"
+    },
+    "story/20260821-procoder-status-names-every-check-the-gate-deferred-and": {
+      "key": "PROC-177",
+      "id": "b4b3d1f7-d07a-4f1b-805d-99a8b57d7883",
+      "sourceSha256": "9b1d8f7531b587456ed14bcef73825ae023851740421f12073e4b4f87f7106dc",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:28Z"
+    },
+    "story/20260821-procoder-templates-story-md-replaces-the-embedded-story": {
+      "key": "PROC-178",
+      "id": "13a61e33-a5e3-4436-8a44-fc9c7744991f",
+      "sourceSha256": "88d012df10d6934202daff1703e6d7b3b3c87f97bd84ce3f5fe10fa90aedfdca",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:29Z"
+    },
+    "story/20260821-procoder-test-coverage-on-a-phpunit-project-reports": {
+      "key": "PROC-179",
+      "id": "6d7676c7-f841-4819-9394-97c24f914282",
+      "sourceSha256": "de818f7f0fb04139cf904539d28df8493fabee154f4bebfe8298e5fba4b2a08d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:29Z"
+    },
+    "story/20260821-procoder-test-name-pattern-passes-the-pattern-to-phpunit-s": {
+      "key": "PROC-180",
+      "id": "190cbdf3-7105-4b99-9f6b-a3f47aa77672",
+      "sourceSha256": "630a93362adc30c05130ff60a4aa148bc836a34f7272fb156c7880c557fa01a1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:30Z"
+    },
+    "story/20260821-procoder-test-on-a-fixture-with-phpunit-xml-and-a-passing": {
+      "key": "PROC-181",
+      "id": "9fe529eb-3ae2-492f-8abc-24a4853ff5be",
+      "sourceSha256": "aa7b0dbc6ab690e650cf1dff9e97106c2a19bd99be2994c7adbf9ab1e29e5984",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:30Z"
+    },
+    "story/20260821-raising-a-default-prints-no-such-line-strengthening-is-not": {
+      "key": "PROC-182",
+      "id": "ac7a59d8-852b-466d-8660-f19980f25a33",
+      "sourceSha256": "330fa60de5bb5ae894975033e4d24a473cb76fb9aa8ac6d3cb740b1e8fb33a6c",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:31Z"
+    },
+    "story/20260821-rule-files-that-have-drifted-from-agents-md-block-the-gate": {
+      "key": "PROC-183",
+      "id": "53c42372-f8a5-4c56-8969-6aaf3659d9d0",
+      "sourceSha256": "9b3ed18d1a3bbf87be65b7fc35440ade6e1f08766403dfb5f9bab113edabe875",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:31Z"
+    },
+    "story/20260821-sast-at-the-gate-is-given-the-changed-files-not-the-whole": {
+      "key": "PROC-184",
+      "id": "6d61fa2b-f3f1-4618-90c4-7aaffff61cb9",
+      "sourceSha256": "d49a731a89352fa1aa680e409bd13e879fd87627fda00ccd9422212fd9305ea4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:32Z"
+    },
+    "story/20260821-security-sast-blocks-at-warning-makes-a-warning-finding": {
+      "key": "PROC-185",
+      "id": "d0fdfc0c-6ada-43e1-95e3-d3b1340c354f",
+      "sourceSha256": "f9b8c250f4dc81a30124c0bba245cf054573dd7ba97640d8afb13a07db454c22",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:32Z"
+    },
+    "story/20260821-setting-a-severity-procoder-does-not-recognise-names-it-and": {
+      "key": "PROC-186",
+      "id": "625ef97a-0e0d-4076-9504-6efb19e919f6",
+      "sourceSha256": "465d13a7689eb916b023a8d66904130f52ce57ba654fd37b38d84d72d3018a82",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:33Z"
+    },
+    "story/20260821-the-documentation-s-language-table-lists-php-with-its-tools": {
+      "key": "PROC-187",
+      "id": "e0bc0beb-73fb-4ff8-bf6e-25f143e34f14",
+      "sourceSha256": "c550a342470fd09a70cf590c8ab1e6fd8e01b493176d55d2df644b095da1ed33",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:33Z"
+    },
+    "story/20260821-the-same-commit-produces-the-same-findings-on-a-fast-and-a": {
+      "key": "PROC-188",
+      "id": "31756987-56f6-44a8-9216-c924f6dc4fa6",
+      "sourceSha256": "e9b4a4e16f7861f4582e4f3981c7242bf84097697af9e5c304dfee5744b1d7b1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:34Z"
+    },
+    "story/20260821-with-no-linter-installed-procoder-check-over-a-file-of-that": {
+      "key": "PROC-189",
+      "id": "8ec2c6e2-4d3c-4cad-97f0-8a445e1d7642",
+      "sourceSha256": "e471c3481db7a3abeda0b7042cc3f1c255777b369aa7bdad47d12759fd13895a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:34Z"
+    },
+    "story/20260821-with-php-absent-from-a-stub-path-procoder-lint-over-a-php": {
+      "key": "PROC-190",
+      "id": "21b3efff-0432-4a6a-b6ea-ce3440db6f3b",
+      "sourceSha256": "91e96bf9701380d8251aaaddeb9738ef765c7d6def4b51581cfe888118825506",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:35Z"
+    },
+    "story/20260822-a-repository-carrying-procoder-ci-whole-tree-yml-gets-that": {
+      "key": "PROC-191",
+      "id": "05870b1f-dc82-4aa6-b8e3-3d034157dec7",
+      "sourceSha256": "e6644886b94aecd614f06aff70778f748a404dfefda02f91109c706e01848fc3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:35Z"
+    },
+    "story/20260822-a-repository-whose-github-workflows-is-unreadable-produces": {
+      "key": "PROC-192",
+      "id": "a3d30994-e713-42af-b9bb-d01c68ade156",
+      "sourceSha256": "6412f9f418fab7bd0078328e22372aa4e69ed2edb84fd2520bc71354d69f9d51",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:36Z"
+    },
+    "story/20260822-a-repository-with-no-workflow-files-at-all-produces-a": {
+      "key": "PROC-193",
+      "id": "e8dae153-be35-474a-9afc-b95a3abd6582",
+      "sourceSha256": "16578c37fc00cdf762463ecce1325ad268eeda56404eb1d87be61bcfec1f7b7a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:36Z"
+    },
+    "story/20260822-a-workflow-that-runs-procoder-check-but-not-procoder-debt": {
+      "key": "PROC-194",
+      "id": "51356c83-437d-45eb-a07d-43e383320711",
+      "sourceSha256": "3a804a803be5d48ce8a856a0c5e81a409efb6979e36f300bbbd44b9f89b707ec",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:37Z"
+    },
+    "story/20260822-a-workflow-that-runs-the-whole-tree-commands-under-step": {
+      "key": "PROC-195",
+      "id": "2931c6c0-380a-4530-8f55-b3e917f4f83f",
+      "sourceSha256": "432112b217ed3ce7c672b5500dcdf2be58fd5292b8df179e19e0eff9e4fab994",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:37Z"
+    },
+    "story/20260822-an-empty-procoder-ci-whole-tree-yml-blocks-and-names-the": {
+      "key": "PROC-196",
+      "id": "ec72e192-8be4-453d-988c-48d0f8a18161",
+      "sourceSha256": "ee253a8c6d7f65f5be74ba813770aa1153d5969aa678066f837a69a5f1bd01af",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:38Z"
+    },
+    "story/20260822-host-with-an-unrecognised-name-reports-the-name-and-prints": {
+      "key": "PROC-197",
+      "id": "02eecd77-4400-40d5-9f26-cae641e24afa",
+      "sourceSha256": "e78c492cf05d389685843252dbd48b021968012aee6e20fd29423cd30824749d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:38Z"
+    },
+    "story/20260822-procoder-ci-emit-in-a-go-repository-prints-a-workflow": {
+      "key": "PROC-198",
+      "id": "a820ccae-56cc-4551-aed0-41684a57fc79",
+      "sourceSha256": "bea285d74a25d9f5db241af9fe22c66c6c5538a921dd265e6438df4698bb53ba",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:39Z"
+    },
+    "story/20260822-procoder-ci-emit-leaves-every-file-s-bytes-unchanged": {
+      "key": "PROC-199",
+      "id": "4bfd9111-cdf1-4f71-a718-0abd3e1e42f8",
+      "sourceSha256": "52d44178b8549d1ec76ecf420d739312fb38046728e29d5f0cd82f140f1b63a5",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:39Z"
+    },
+    "story/20260822-the-emitted-workflow-passes-procoder-ci-s-hygiene-rules": {
+      "key": "PROC-200",
+      "id": "8c7cea1e-2f55-407e-9096-90bf3976a2a2",
+      "sourceSha256": "27f45c2a8e128e8a5dec4eb9e4b6b6a51288cf51eb65bc6f9af4988a77090a8e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:40Z"
+    },
+    "story/20260822-the-emitted-workflow-runs-procoder-docs-external-and-not": {
+      "key": "PROC-201",
+      "id": "0f8de612-f278-451b-9023-836dd1345cf1",
+      "sourceSha256": "b8f2a6b42361d14493c1e3fcc394d1efaec59015cd2a3d62b5228a255713047a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:41Z"
+    },
+    "story/20260822-the-same-command-in-a-repository-with-only-a-composer-json": {
+      "key": "PROC-202",
+      "id": "55b6d408-0031-421f-96c8-13a8ab1b16cd",
+      "sourceSha256": "f4d16826d44420a722a0a2cdc61009ac09acbef0db71619d8b64b3e404cfe45b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:41Z"
+    },
+    "story/20260822-this-repository-s-own-ci-yml-contains-every-whole-tree-step": {
+      "key": "PROC-203",
+      "id": "da1f491c-0b18-4712-8f9c-49a9f2821432",
+      "sourceSha256": "604de1f079283661bc8a470a0611504f445a51720931fc851ff2e007110826b1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:42Z"
+    },
+    "story/20260824-a-planted-secret-sast-finding-and-vulnerable-dependency": {
+      "key": "PROC-204",
+      "id": "5dff043d-fc11-4955-adfd-38ec60de71cd",
+      "sourceSha256": "a8bd49608dbc6c23caefb26633d3b3744fba139a92583f35658f6ee51714bb56",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:42Z"
+    },
+    "story/20260824-a-repository-carrying-procoder-review-lenses-adversarial-md": {
+      "key": "PROC-205",
+      "id": "cd4342b2-0b86-4341-a806-6f63c853d880",
+      "sourceSha256": "225481129ee5e04e56b01e454741046586b45a64caa1619f98675254935baa17",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:43Z"
+    },
+    "story/20260824-a-script-builds-a-fixture-repository-from-git-init-alone": {
+      "key": "PROC-206",
+      "id": "2ec756e1-6c93-47ef-85ba-316ae2554e79",
+      "sourceSha256": "7b9592d1902ce4b7b7768817506de67846c096b72ff1c308e09cf9983510d4e1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:43Z"
+    },
+    "story/20260824-a-sprint-status-yaml-that-will-not-parse-produces-a": {
+      "key": "PROC-207",
+      "id": "f991aac4-c2c8-4464-bf25-febf147abc97",
+      "sourceSha256": "5e52f2d8e847bc30d831e5e8fc7516f43d718e4b7383fc657f52bf881a6712f5",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:44Z"
+    },
+    "story/20260824-a-status-in-sprint-status-yaml-that-procoder-does-not": {
+      "key": "PROC-208",
+      "id": "375da604-e418-4811-bbd6-182468501bde",
+      "sourceSha256": "882d1f810e6d824f444a473b12e9cdd1113903c2f4f32e5451a20eb7b384274d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:44Z"
+    },
+    "story/20260824-an-empty-procoder-review-lenses-adversarial-md-blocks-and": {
+      "key": "PROC-209",
+      "id": "4000c5cd-384c-4c31-b415-1c989603213b",
+      "sourceSha256": "c916c2e293064103685bbfef344060d94a4fcfc54669f8eca20c605a80c98050",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:45Z"
+    },
+    "story/20260824-ci-runs-copilot-leak-docs-external-and-a-tagged-release-are": {
+      "key": "PROC-210",
+      "id": "bca7c4ff-c3e4-4b3e-8cea-92eeb759b633",
+      "sourceSha256": "fefc0c4a448275f7beffccaa35ec807d0d5107c1f4d0b628c7af2fecb13b75ce",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:45Z"
+    },
+    "story/20260824-each-of-sessionstart-posttooluse-pretooluse-and-stop-is-fed": {
+      "key": "PROC-211",
+      "id": "793e2c57-93c1-49fd-9666-8c7c9601c543",
+      "sourceSha256": "4151ebba1ffafb7b2b80a28a20b01387c9af12a34c8a18c896c176792648c62d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:46Z"
+    },
+    "story/20260824-every-command-documented-in-docs-commands-md-is-invoked-and": {
+      "key": "PROC-212",
+      "id": "698e50dd-02f5-46d5-abbc-110db544923e",
+      "sourceSha256": "255de9f0cbceccd0a3b727b208acbac57be8ad3c954ebe45d995accf24ec5cbf",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:46Z"
+    },
+    "story/20260824-every-finding-has-a-fix-and-a-regression-test-that-fails": {
+      "key": "PROC-213",
+      "id": "95ee4a74-3abc-402f-aecc-1206d7a52752",
+      "sourceSha256": "4eb6052bac6847d0efdc50acb1849fdcad8d7d11524c15818b9101f53daf503d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:47Z"
+    },
+    "story/20260824-every-offline-command-is-invoked-against-the-healthy": {
+      "key": "PROC-214",
+      "id": "32124202-4b07-416b-98c8-8b788c91a2f2",
+      "sourceSha256": "fabc86f6bdc073c041ab1f4f38bfbc5120ececf75b6095cf24fc6745ea346e3d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:47Z"
+    },
+    "story/20260824-no-procoder-owned-feature-name-contains-bmad-asserted-by-an": {
+      "key": "PROC-215",
+      "id": "f63d7815-a164-4514-8d92-d3ef8f2e773f",
+      "sourceSha256": "9a799a2705af9b9aa70a67b3e08e92c12f8ea4fc311ee873277e35b9dc6241c8",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:48Z"
+    },
+    "story/20260824-one-deliberate-defect-per-class-procoder-claims-to-catch-is": {
+      "key": "PROC-216",
+      "id": "5c2b4b78-2937-437f-b250-f89fce61d946",
+      "sourceSha256": "395706c28a4c34198c9e18c291c98ceaea262e69da517dc266ab473615ac9b74",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:48Z"
+    },
+    "story/20260824-planning-method-bmad-with-a-fixture-bmad-install-reports": {
+      "key": "PROC-217",
+      "id": "57faa405-3ed9-4468-b1d1-d0adeb25d246",
+      "sourceSha256": "c6345fed404b0034054cb13d1c5ad4d16c8e0f40247eadb54c3f6fb5e3a80ad2",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:49Z"
+    },
+    "story/20260824-planning-method-bmad-with-no-bmad-installed-produces-a": {
+      "key": "PROC-218",
+      "id": "36800b20-3cee-41cb-a0e6-a52d85796c3d",
+      "sourceSha256": "236ba42e4abc3b63130338b9f0889d181a7835105cfbf17d0f662bf6614581e4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:49Z"
+    },
+    "story/20260824-planning-method-nonsense-is-a-config-problem-naming-the": {
+      "key": "PROC-219",
+      "id": "5680e198-f4de-4def-9a6b-2f45892bd943",
+      "sourceSha256": "efeda4eee710e341f24d54b3307addbd22cfb39977be9aaf3f08400f4346d6be",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:50Z"
+    },
+    "story/20260824-procoder-analyze-check-refuses-a-hollow-analysis-document-a": {
+      "key": "PROC-220",
+      "id": "5d1abf0e-b540-4f9b-b2dd-68bc989b228d",
+      "sourceSha256": "4bb4b46ec294278141b22c877780ec007cbcdd3361751911c71a4a9356ef7585",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:50Z"
+    },
+    "story/20260824-procoder-doctor-under-method-bmad-names-bmad-s-installed": {
+      "key": "PROC-221",
+      "id": "6e07dba8-b2dd-408e-9581-ec27fcd2cff7",
+      "sourceSha256": "0ee7f5866665aaaa3713ab688900bb66cfbf6b3da954ec00676b0c73d684a28d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:51Z"
+    },
+    "story/20260824-procoder-review-lens-edge-case-prints-exactly-that-lens-and": {
+      "key": "PROC-222",
+      "id": "f9d8a58b-88f9-4495-918d-b8d405dfdc90",
+      "sourceSha256": "564180ef8b7bceebb414167f07aba8d1e943162468525bf7b41669ae57d0bc2f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:51Z"
+    },
+    "story/20260824-procoder-review-over-a-fixture-diff-prints-all-five-lenses": {
+      "key": "PROC-223",
+      "id": "05df7222-ed17-461c-a8ff-2f1a04b265f2",
+      "sourceSha256": "3e0ed2168260a1c882f499744fddecff91ced1dae9b0212ea6ebd2037ff5eeb5",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:52Z"
+    },
+    "story/20260824-procoder-spec-check-names-the-analysis-document-a-spec-came": {
+      "key": "PROC-224",
+      "id": "f620d11f-12f4-47e6-8ddd-55e119c63089",
+      "sourceSha256": "145e112885104a5a17168f6d84816c8a1ef2337165d90156ee7b42835a2d64a1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:52Z"
+    },
+    "story/20260824-the-fixture-directory-and-the-throwaway-repository-are-both": {
+      "key": "PROC-225",
+      "id": "a2c3279c-5253-40af-9e8e-8213f88ecb5b",
+      "sourceSha256": "4f4186d11cb2f4a576bbc04f9e41883a8225c56f69ad09ba7b92f32847560e42",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:53Z"
+    },
+    "story/20260824-under-method-bmad-procoder-check-produces-byte-identical": {
+      "key": "PROC-226",
+      "id": "52e376e0-52fd-48c8-a1fd-009d2cad14be",
+      "sourceSha256": "05b5438238a24d19b9e46576cce7c047b038fb36cba574b623f27905079ce696",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:53Z"
+    },
+    "story/20260825-a-binary-whose-sha256-does-not-match-the-manifest-is-not": {
+      "key": "PROC-227",
+      "id": "5793cc73-e015-4aab-aa5c-dbf3f652e048",
+      "sourceSha256": "9524b37ffcbae256ea1fccfbe88ac5303904ac7d252823575c42b14da4441798",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:54Z"
+    },
+    "story/20260825-a-checksum-mismatch-under-a-hook-exits-0-and-executes": {
+      "key": "PROC-228",
+      "id": "b36e2e15-436b-46cb-a3cb-c9055b8e0038",
+      "sourceSha256": "7104325a0b7f3542d73c6d221a1d1c2dcc95ba4e8bb8adf6a33778fb05f4e0e6",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:54Z"
+    },
+    "story/20260825-a-download-that-is-interrupted-leaves-no-file-at-the-cache": {
+      "key": "PROC-229",
+      "id": "d3f42ee0-fbcc-4f7e-8350-dcbced371d6f",
+      "sourceSha256": "ccbfd7c34b06841f154046b0d8489595d1614cfb701975e0e190bbffdd48c6ba",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:55Z"
+    },
+    "story/20260825-a-plugin-json-that-is-missing-unparseable-or-naming-a": {
+      "key": "PROC-230",
+      "id": "bc239eeb-bcab-4cd0-8690-6fad9759a8ea",
+      "sourceSha256": "eac6fd14318bf9480ec56575e2733820f9719a65b458d25180062721dc358125",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:55Z"
+    },
+    "story/20260825-a-second-invocation-inside-the-failure-window-makes-no": {
+      "key": "PROC-231",
+      "id": "e618dcfb-a5f3-426c-ab9c-04ff87f66a69",
+      "sourceSha256": "c90ec1790222f7a906ea676c753b0e128388d63a1a59d6588857ada14d383d78",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:56Z"
+    },
+    "story/20260825-ci-runs-no-reproducibility-job-and-procoder-release-no": {
+      "key": "PROC-232",
+      "id": "2ae6b42b-4632-4c10-b9cf-592ae5566ec3",
+      "sourceSha256": "e5ee475a09b8e72bbcfb6b8fb1b584d6da79d09eb183e73739f93725b987a4f0",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:56Z"
+    },
+    "story/20260825-launcher-sh-check-in-the-same-conditions-exits-non-zero-and": {
+      "key": "PROC-233",
+      "id": "28248263-9871-47e1-8629-0c970228af81",
+      "sourceSha256": "e233d365e98249a3797de7dc3e25b28105b4080738b4559bc481493de0e83ff4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:57Z"
+    },
+    "story/20260825-launcher-sh-hook-post-tool-use-with-no-binary-and-no": {
+      "key": "PROC-234",
+      "id": "f1220b48-5d35-4848-bddf-c66fd409af9c",
+      "sourceSha256": "597133b95b031522ae3186322b4247adcea1e4bd2dc5974bc518ffea94628154",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:58Z"
+    },
+    "story/20260825-launcher-sh-principles-hook-with-no-binary-and-no-network": {
+      "key": "PROC-235",
+      "id": "9e76caab-477c-4114-8544-90be0886c32b",
+      "sourceSha256": "29aa90fb085759b4553a8187dbb72199daec874cfbbd5cb45d242bbff5bd37c8",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:58Z"
+    },
+    "story/20260825-no-file-under-dist-is-tracked-and-git-ls-files-reports-no": {
+      "key": "PROC-236",
+      "id": "e8bd8973-f145-4971-93a6-c77a9e758887",
+      "sourceSha256": "d279e19f49ce046a7a626d5b35c0d699badece32b00df28f55992f05b6328cbb",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:59Z"
+    },
+    "story/20260825-the-launcher-s-comment-docs-and-a-new-adr-each-state-that": {
+      "key": "PROC-237",
+      "id": "bdb3c6fe-b943-47f8-b8bf-2ae09c9d0e7e",
+      "sourceSha256": "bb7cfb73bd07a5b7d5e94140ee986aafe908a0bc812214400c9ab0d0e5d317e6",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:23:59Z"
+    },
+    "story/20260825-the-release-job-builds-all-five-targets-from-the-tagged": {
+      "key": "PROC-238",
+      "id": "888067d4-6527-49f1-be4a-bba69cc5f300",
+      "sourceSha256": "3857dbdd6bc6503c8684687cdb7b267da987da1aa10f7580e00cf758bf1df23d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:00Z"
+    },
+    "story/20260825-the-version-fetched-is-the-one-in-claude-plugin-plugin-json": {
+      "key": "PROC-239",
+      "id": "eba35bd9-f357-42ea-b1af-f670a673344f",
+      "sourceSha256": "e1eead56c300db986671593608e27a0790b9b617b8279007041230d3217c1d6a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:00Z"
+    },
+    "story/20260825-with-no-cached-binary-and-a-reachable-network-the-launcher": {
+      "key": "PROC-240",
+      "id": "ed50c24d-81c4-4247-aa7a-6994118677e7",
+      "sourceSha256": "3760c21ddb9b83906ae22019c4ba322061b9ea3eed2eab2c0b4e4f42921e4c1f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:00Z"
+    },
+    "story/20260825-with-the-binary-already-cached-the-launcher-makes-no": {
+      "key": "PROC-241",
+      "id": "0a1840ed-42e5-4f5a-8c54-ef4f8dc91b4f",
+      "sourceSha256": "6468ce4f543fada08f0db40ff2b3a27b429ab741fa4b623fd12a78a9471b2eae",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:01Z"
+    },
+    "story/20260826-a-cache-directory-that-does-not-exist-produces-a-plain": {
+      "key": "PROC-242",
+      "id": "0ddb1a62-fb9f-494b-890d-edb72632a351",
+      "sourceSha256": "da454c4dd7f2e9ef2b20ec905c610a2f819ce240c6051ebe49adef762f3ad63b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:02Z"
+    },
+    "story/20260826-a-criterion-mentioning-the-docs-domain-without-naming-a": {
+      "key": "PROC-243",
+      "id": "c45238db-aafe-4877-a9a8-3a575638291d",
+      "sourceSha256": "ae0a4b3075138adb83e48cd7335d94cc6ac0ebd5f2ae005e0af0cda03c44a030",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:02Z"
+    },
+    "story/20260826-a-criterion-naming-procoder-check-or-a-test-function-is": {
+      "key": "PROC-244",
+      "id": "1622eea7-5a41-4c46-949d-c0e3ce57a1ea",
+      "sourceSha256": "a340c2f0c0421fe8de0959a6947703eb7542f2c59919f9be704927544c57d7a4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:03Z"
+    },
+    "story/20260826-a-criterion-that-never-says-what-would-make-it-fail": {
+      "key": "PROC-245",
+      "id": "d1d45788-a80d-4d7f-bf64-d5bef50cda35",
+      "sourceSha256": "bea0ffb48b48cf538cb9ab4c70112fa83277f4e4b158dc4f09d0c4bd5efd1694",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:03Z"
+    },
+    "story/20260826-a-decisions-file-the-agent-wrote-appears-in-procoder-ask": {
+      "key": "PROC-246",
+      "id": "8b32b3ab-29c8-4c0a-96a5-150f44e5193d",
+      "sourceSha256": "4e66b018180f03b17b9f3bd95f06016fe61e274ce90f27be426deee2223b49c3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:04Z"
+    },
+    "story/20260826-a-missing-decisions-file-produces-no-finding-and-no-note-a": {
+      "key": "PROC-247",
+      "id": "9d3a36ae-fa85-4f6b-9627-d23295e8f655",
+      "sourceSha256": "66c8cda3e2d7869f7f1892dfc6b338a2778502a6e7c570139eb319f8f6a53cc4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:04Z"
+    },
+    "story/20260826-a-payload-with-no-last-assistant-message-exits-0-per": {
+      "key": "PROC-248",
+      "id": "2644fede-5e70-4d8c-80bb-5dc7bad645eb",
+      "sourceSha256": "3faecfc42c4fe31b31f860b6f8aa42497447b4db9d63f4f9af847ea6a11018b2",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:05Z"
+    },
+    "story/20260826-a-promise-naming-a-domain-and-citing-nothing-is-refused": {
+      "key": "PROC-249",
+      "id": "17a95bb0-2c05-41aa-a0fe-805f4e29d385",
+      "sourceSha256": "35274ce59bb2f58c942a6c698d1c348d1b126a214183ca7da2882af230c44abb",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:05Z"
+    },
+    "story/20260826-a-repository-carrying-its-own-agents-md-and-github-copilot": {
+      "key": "PROC-250",
+      "id": "8c1232ff-5728-4b78-835c-cd489b548f63",
+      "sourceSha256": "7c454db586cdb0d7e5ed32b89cf9250bde1d84dbca72fa341d57f2bd82880f63",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:06Z"
+    },
+    "story/20260826-a-repository-with-procoder-is-adopted-one-with-an-agents-md": {
+      "key": "PROC-251",
+      "id": "c35fcb04-44df-4caa-8ec0-b5dcb6ed4a5c",
+      "sourceSha256": "804860274bb1ac5e4a50cc8504464e821c640047d3d68aa0afa2d95f711e9360",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:06Z"
+    },
+    "story/20260826-a-stop-payload-whose-last-assistant-message-ends-with-do": {
+      "key": "PROC-252",
+      "id": "6231a9ef-84be-4a90-b71e-bc111e84cc08",
+      "sourceSha256": "df557fe00169fbcbb4b343d7142e915529cb1a80d260440197bfaf1155ffbd61",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:07Z"
+    },
+    "story/20260826-after-a-sweep-of-a-fixture-with-five-versions-the-active": {
+      "key": "PROC-253",
+      "id": "02f3eba8-b024-4f12-9d4f-d3221ae0d8ad",
+      "sourceSha256": "276cad3672a0e4fc09382fe74dadbfb057b2fc3df1a1fdb389d408a446da3373",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:08Z"
+    },
+    "story/20260826-an-answered-decision-does-not-reappear-on-the-next-run-and": {
+      "key": "PROC-254",
+      "id": "cc1f9732-da29-4cbc-b044-338629e0a760",
+      "sourceSha256": "720d2761c0c38603932a2bdc85dc8a9dd8c9b55e776b4e129632aa3121b35bdc",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:08Z"
+    },
+    "story/20260826-an-oversized-file-and-a-junk-file-that-the-commit": {
+      "key": "PROC-255",
+      "id": "b52bf755-c044-479c-9616-6a78b096394b",
+      "sourceSha256": "28a294043c9d5ed592f41fd2c6eccd8c98eaec9f1a8cf03e416a24e520291471",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:08Z"
+    },
+    "story/20260826-every-refusal-introduced-here-carries-a-fix-in-its-text": {
+      "key": "PROC-256",
+      "id": "9c5e8f76-f656-49b3-ba03-ea986007fd38",
+      "sourceSha256": "8b1182995e86170f3720348efaecbca8f169f05958ca566f8db55408ea0d71ff",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:09Z"
+    },
+    "story/20260826-gate-scope-universal-in-an-adopting-repository-reduces-it": {
+      "key": "PROC-257",
+      "id": "f5acf841-08cb-49c2-8f71-1c04e3018dce",
+      "sourceSha256": "8ebb9818fa32e91ab25c7fe559f74198d2097f5789820cd1669df0f5028d058b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:09Z"
+    },
+    "story/20260826-in-a-non-adopting-repository-a-planted-secret-an-oversized": {
+      "key": "PROC-258",
+      "id": "5bd91f7e-e5f1-4e99-a026-11cd1fbda3af",
+      "sourceSha256": "c7a226620f20271728bfe9adfd8834f4b00c93d3a77c9b071516d365c8ef2fc6",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:10Z"
+    },
+    "story/20260826-in-a-non-adopting-repository-a-secret-on-a-line-the-commit": {
+      "key": "PROC-259",
+      "id": "1cd04d8a-a26e-45e1-83b9-b31e63e6f8ee",
+      "sourceSha256": "c12e2c3662ea0140ba1e6b0b39fdd998767b41cc5269253a351878e7f6364d33",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:10Z"
+    },
+    "story/20260826-in-an-adopting-repository-a-pre-existing-secret-in-a": {
+      "key": "PROC-260",
+      "id": "b4dc303d-0897-48b8-aeca-64428e080210",
+      "sourceSha256": "2ba8b0c290bf109ce62ef4f1c59c7a9a5d7ed56cf86fc78681722f378f0c124a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:11Z"
+    },
+    "story/20260826-in-an-adopting-repository-every-one-of-those-six-still": {
+      "key": "PROC-261",
+      "id": "1b07df49-f9e2-4309-bde2-c9d6e8ad9717",
+      "sourceSha256": "3fd2f9330668edca2cc08d0c35057afa7b678e016c5e8fb522af033d70734905",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:11Z"
+    },
+    "story/20260826-in-the-same-repository-an-unformatted-file-a-missing-agent": {
+      "key": "PROC-262",
+      "id": "6a933e48-3bb0-41c2-ae71-09d81cb0bd23",
+      "sourceSha256": "b424761e4bb466e90ae35c4acc98ea403ddb56787cab1996d0325c3f81b37676",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:12Z"
+    },
+    "story/20260826-no-hook-path-reaches-the-sweep-asserted-by-searching-the": {
+      "key": "PROC-263",
+      "id": "9150a573-5204-4aeb-a175-2c021c21ccc6",
+      "sourceSha256": "f895a9087c42694076eab21437a9c4afab70027507bd33df3cae12e16e3f1c92",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:12Z"
+    },
+    "story/20260826-ordinary-reports-a-status-summary-a-report-containing-a": {
+      "key": "PROC-264",
+      "id": "a3897967-c51c-487b-ac57-0971fa7cce20",
+      "sourceSha256": "963dfe0c4330c6f50d9c01df4e555c5a7c3833ef1db9b93a934843ca2287261b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:13Z"
+    },
+    "story/20260826-over-a-fixture-cache-of-several-versions-procoder-prune": {
+      "key": "PROC-265",
+      "id": "471322c5-7d72-4e47-a232-33f5065b9c0b",
+      "sourceSha256": "9ed439c6e59fb653192da3986739a393076f7f922fb628bd102f9ea0576cf037",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:13Z"
+    },
+    "story/20260826-procoder-backlog-close-story-id-says-so-when-a-criterion": {
+      "key": "PROC-266",
+      "id": "0fc78f8a-ced0-4c7c-813a-2770af1c9092",
+      "sourceSha256": "47897aa36d09494951b153a1e043fef44ece64e3587f50a69b4df915526763f4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:14Z"
+    },
+    "story/20260826-procoder-principles-states-the-decision-rule-and-a-test": {
+      "key": "PROC-267",
+      "id": "8a283ece-b09c-4cda-ad28-54b836d1b67c",
+      "sourceSha256": "73663a6dc61d2352142be2ec023c3db8092db976f1720117306e0684dcd9ce3c",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:15Z"
+    },
+    "story/20260826-procoder-prune-apply-over-the-same-fixture-removes-exactly": {
+      "key": "PROC-268",
+      "id": "792e9483-5aa2-4aaf-9dd3-11904532a9a5",
+      "sourceSha256": "70ac13902ab64775369d49f207bfe73e527dd96f92ff88b82c58378b20d26fa1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:15Z"
+    },
+    "story/20260826-procoder-spec-check-over-a-fixture-spec-citing-nosuchpkg": {
+      "key": "PROC-269",
+      "id": "0863837c-8c2f-43bf-9670-1c9783d431b0",
+      "sourceSha256": "e59e895ef4819c80026661756a4cdb17677f5cdabc9220ac46f2e8af2ee0c88b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:16Z"
+    },
+    "story/20260826-procoder-spec-check-over-a-fixture-whose-criterion-reads": {
+      "key": "PROC-270",
+      "id": "27ca893a-d833-4684-9bc7-49edea9da9ec",
+      "sourceSha256": "47ddecf1edc2f646e0a874f6f1f0fe31ee8e532cf80dca71269805a9d951b5b9",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:16Z"
+    },
+    "story/20260826-run-against-procoder-specs-adoption-aware-gate-md-the-spec": {
+      "key": "PROC-271",
+      "id": "d6f017fb-87fc-44d6-acab-440c31d7f452",
+      "sourceSha256": "280c866a8fa2368143cf0867011346e1fa7c01185b8adfb03e3fde17df30ea79",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:16Z"
+    },
+    "story/20260826-running-every-ask-command-against-a-repository-with-a": {
+      "key": "PROC-272",
+      "id": "c80caba0-3373-4dab-bb2c-b66ade770455",
+      "sourceSha256": "ef6267ead5e1b7a89a8b5c48a87722129c6ef09249a5fd291c7defd8b5f4dd08",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:17Z"
+    },
+    "story/20260826-the-gate-s-summary-line-names-the-mode-it-ran-in-and-a-non": {
+      "key": "PROC-273",
+      "id": "a7b68f31-9be3-48cb-89d2-e16fb82567e2",
+      "sourceSha256": "3e8b171f082c4ddf3ced39edd023ca66ea5057fb1b2e477c505870a51c27f938",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:17Z"
+    },
+    "story/20260826-the-handoff-note-is-written-on-the-blocking-path-too-per": {
+      "key": "PROC-274",
+      "id": "06286781-65a9-4cb9-a31c-8872cb57c580",
+      "sourceSha256": "2ce8ea45481ab88cb0b6ef1269753d4c4d8e45f26e4152c41358af52a6d8ac2a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:18Z"
+    },
+    "story/20260826-the-report-names-each-removed-directory-and-states-a": {
+      "key": "PROC-275",
+      "id": "3b694503-ddb2-45d9-bf05-5f8f26e19bb7",
+      "sourceSha256": "2bbb8b1219b649e1dc1363b1f1cce0a3c35abd58c00abf6287df320bf906d3d3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:18Z"
+    },
+    "story/20260826-the-same-command-over-a-spec-citing-gitx-attribution-and": {
+      "key": "PROC-276",
+      "id": "c6e48be2-f5ee-4860-9311-1432ab1f66d0",
+      "sourceSha256": "ad30b4d0e12eddc7de2f3f52410ad893b96be6008937c31aa84a25fff191c33f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:19Z"
+    },
+    "story/20260826-the-same-holds-for-a-conflict-marker-pre-existing-silent": {
+      "key": "PROC-277",
+      "id": "afb25f4d-0c47-45cf-be89-4ae6c7ecd0c5",
+      "sourceSha256": "5d41998c26d0cb3a8fa4df04be19fa752f363d0cd1413bdec377721538bace66",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:19Z"
+    },
+    "story/20260826-the-same-message-twice-exits-2-then-0-per": {
+      "key": "PROC-278",
+      "id": "dfa46239-4bfb-4e55-95ee-dbdfb174d8f9",
+      "sourceSha256": "a06aa5a0875226789820f036430ebe12ff63facafc12ec5ca13e4dc1bec0a863",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:20Z"
+    },
+    "story/20260826-the-same-payload-with-an-unanswered-decision-recorded-exits": {
+      "key": "PROC-279",
+      "id": "5b5d8a54-16d0-4afd-ab41-d09887193d26",
+      "sourceSha256": "aa0e200b64953e5cbfe4f02bf752deb7fb580ef31970e4854c7ddd7f0c9bdd52",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:20Z"
+    },
+    "story/20260826-with-an-unanswered-decision-recorded-the-gate-reports-it": {
+      "key": "PROC-280",
+      "id": "88dced50-77e6-4c91-982a-a9d1ebdfeca4",
+      "sourceSha256": "a76db78cb96dd0c545b17ff38c42059803a22c84c36ed1ebb5e1adc2184b55a3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:21Z"
+    },
+    "story/20260826-with-installed-plugins-json-absent-and-again-with-it": {
+      "key": "PROC-281",
+      "id": "df886f57-6ea3-4661-b316-1ac0f97cc3bf",
+      "sourceSha256": "04b8b0bd874093830418fdd9b241f6eb2f09892b935c46bbbba206b0452d6d06",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:21Z"
+    },
+    "story/20260826-with-the-active-version-inside-the-window-that-would": {
+      "key": "PROC-282",
+      "id": "29e732a4-4af4-4d6b-923d-c2978caabb93",
+      "sourceSha256": "db40296c332ec6221bd4184d17a60341887a0f157ae7462affa4e8e917e113b7",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:22Z"
+    },
+    "story/20261203-docs-orbit-backend-md-exists-and-names-the-four-grants": {
+      "key": "PROC-283",
+      "id": "5d686625-f860-4bab-8a05-7eb0e8ec777c",
+      "sourceSha256": "0f967fb8e0da3adeab9ff5965abfab35df5c0e017da4e207cddf2d98594a983a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:22Z"
+    },
+    "story/20261203-docs-orbit-backend-md-has-the-migrating-an-existing": {
+      "key": "PROC-284",
+      "id": "cf608190-b97a-4f6d-a207-26bc03a9a8da",
+      "sourceSha256": "45d3dc7e05d059b28718569cdad9b855f90c36a50f7795ea77de6e8e45abf285",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:23Z"
+    },
+    "story/20261203-testbacklogpushvalidates-procoder-backlog-push-on-a-story": {
+      "key": "PROC-285",
+      "id": "7f638a5f-4f55-4760-a180-323928a76eae",
+      "sourceSha256": "e54deb14c7f9ab45ef5b1d3f27d4917b7372546103a012d3cc253de1e27324ab",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:24Z"
+    },
+    "story/20261203-testmigrateapplyorder-procoder-backlog-migrate-apply-on-a": {
+      "key": "PROC-286",
+      "id": "aa150aba-00bf-4e47-a401-8b727a652658",
+      "sourceSha256": "b5597152e09e962d89a71ac284a73e72a71a60459d8bb05eee013b4fac136268",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:24Z"
+    },
+    "story/20261203-testmigrateapplyrefusesloss-a-fixture-field-the-mapping": {
+      "key": "PROC-287",
+      "id": "95b092be-bd00-447c-bdc7-7061ab5d32c9",
+      "sourceSha256": "dbb89845b32d81695f268b3592d4e956902766fa93c57aa1dd3f48b1b4989335",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:25Z"
+    },
+    "story/20261203-testmigratecleanupguards-cleanup-with-an-untracked-story": {
+      "key": "PROC-288",
+      "id": "54010767-95ef-4ca9-9a4e-cadc5a0a9457",
+      "sourceSha256": "c9ba5e88a71e9415bda4ca139386c766ed33bad09f405a0c8241885044a13d8b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:25Z"
+    },
+    "story/20261203-testmigratedryrunmakesnowrites-procoder-backlog-migrate-on": {
+      "key": "PROC-289",
+      "id": "097dd9df-d459-4441-9d29-a07daed7fc7f",
+      "sourceSha256": "b8378a6a0b4983f6a58bdcd5792fa0bbc284f99a5d47f34ac4dece92865aabb4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:26Z"
+    },
+    "story/20261203-testmigrateevidenceandcarried-a-done-story-s-evidence": {
+      "key": "PROC-290",
+      "id": "adba7b41-d251-4440-9c55-cf74fe4516a4",
+      "sourceSha256": "a08ad584b89dca630ae147e62e9955c81e6b78b8b010a88de0509c0b2a624bd0",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:26Z"
+    },
+    "story/20261203-testmigratehistoricaldates-a-story-with-created-2026-08-19": {
+      "key": "PROC-291",
+      "id": "bba0fcb5-6e03-4078-aad1-2180db238820",
+      "sourceSha256": "a8030ba00cfa65ce839901aa1ae1b10b92661d469f34846e525a79fba781b4bc",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:27Z"
+    },
+    "story/20261203-testmigratelostcreateresponse-the-test-server-commits-a": {
+      "key": "PROC-292",
+      "id": "9a2a8dde-8ea0-4cd7-96bc-dc8a3f9a842b",
+      "sourceSha256": "7fc78d05165f1690efe1e0e63d0cb53b468cee36b0268e25d25c9ee0de9b69be",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:27Z"
+    },
+    "story/20261203-testmigrateresumes-killing-apply-after-the-third-create-and": {
+      "key": "PROC-293",
+      "id": "cf88853d-c9e5-4f7c-80de-c0da742ec9af",
+      "sourceSha256": "6102529b8a2d12ccf987774e615f265a833a08deda0494f00176a67f50163540",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:28Z"
+    },
+    "story/20261203-testmigrateresumesunfinishedreplay-killing-apply-after-a": {
+      "key": "PROC-294",
+      "id": "639d185a-0379-4c91-bd0d-fc4e6436dad3",
+      "sourceSha256": "2a0bd568b7d6fb4ddf504ec76298f222f87eeafc0d27d50d540b42509dceed74",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:28Z"
+    },
+    "story/20261203-testmigrateverifycontentandinventory-after-a-clean-apply": {
+      "key": "PROC-295",
+      "id": "ab0b0b22-3781-42d5-91b4-27a83cacf894",
+      "sourceSha256": "261351661ba8bd9ca2aad226bbdf32d61e28058a409b391e6024643e59a52cf4",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:29Z"
+    },
+    "story/20261203-testmigrateverifyreportsmismatch-after-a-clean-apply-verify": {
+      "key": "PROC-296",
+      "id": "52eb2cfd-4f21-40c6-b5ee-a57b9a3b6060",
+      "sourceSha256": "ca07a7ce7bec6b966ed5df20e1133547c4d32570d025b4405aa8c263a1c61849",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:29Z"
+    },
+    "story/20261203-testoldidresolves-in-orbit-mode-procoder-backlog-close": {
+      "key": "PROC-297",
+      "id": "bb2adc3b-0d64-4025-b0e9-0a5b88c00619",
+      "sourceSha256": "bbd7aa9288d2b740a25228fb6dc17e1c135b918c43381ab8fe2d74884eaeba6f",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:30Z"
+    },
+    "story/20261203-testorbitadrsupersede-procoder-backlog-push-on-an-adr-draft": {
+      "key": "PROC-298",
+      "id": "5e09bba2-4a39-417f-a76a-d5d4e1a382ba",
+      "sourceSha256": "08549421a0731b0e7ab223fa98ed092a9c3b610df16b89ee5713f2403098f2c3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:30Z"
+    },
+    "story/20261203-testorbitboardunreachable-procoder-backlog-board-and": {
+      "key": "PROC-299",
+      "id": "99398465-38d6-4e25-af0e-cc7dc8c6a7bc",
+      "sourceSha256": "983b54f14ec5280ab04654ec48297d6a1be5f872831e4c259622d37c0f8cdbc0",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:31Z"
+    },
+    "story/20261203-testorbitclientheaders-against-an-httptest-server-every": {
+      "key": "PROC-300",
+      "id": "29818116-d041-4d0f-b6f5-5982c2eb6afd",
+      "sourceSha256": "4eef329f33982f04339d999f77aed07633de42f64a786963c02c70857cd90191",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:31Z"
+    },
+    "story/20261203-testorbitcloserefusesunmet-the-same-close-with-one": {
+      "key": "PROC-301",
+      "id": "2c2cdc19-99ec-48b1-b2af-bbee9c31de6b",
+      "sourceSha256": "be20f1f4eb01cc59098aba06688fcf7732687c696dcbf6e0396a9378c6319e46",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:32Z"
+    },
+    "story/20261203-testorbitclosesubmits-procoder-backlog-close-story-on-an": {
+      "key": "PROC-302",
+      "id": "7da535c7-fead-49e1-b587-88df59f8f690",
+      "sourceSha256": "a0e83fc47dae3b4d688782dd533c159d01ba121c3e627e2474c17bf06ccb2cc8",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:32Z"
+    },
+    "story/20261203-testorbitconfigproblems-with-backend-orbit-and-no-orbit": {
+      "key": "PROC-303",
+      "id": "c4949f9f-37f0-4de7-a88d-43cf125e07bc",
+      "sourceSha256": "8705cc930aff3d3fa497a2dc908af131ee56d86542d6df0dcbf8790fb91401fa",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:33Z"
+    },
+    "story/20261203-testorbitcriterionevidence-procoder-backlog-criterion-proc": {
+      "key": "PROC-304",
+      "id": "c749a7b9-f53e-4468-b2e3-d39876fe4400",
+      "sourceSha256": "68d6e0e12aa7d22b6def4f487a780009ec8825a78bf7447eab2c1bdc084184d2",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:34Z"
+    },
+    "story/20261203-testorbitepiccloserefuses-procoder-backlog-close-epic-with": {
+      "key": "PROC-305",
+      "id": "569cbe8f-f2c4-413e-8e56-b5b987e7fc98",
+      "sourceSha256": "7b2caae39fcdf48b0a300f7bdf1ac3b346782badcc5667a144a490466a2dd48e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:34Z"
+    },
+    "story/20261203-testorbitmilestoneneedstarget-procoder-backlog-push-on-a": {
+      "key": "PROC-306",
+      "id": "6addd86d-75c7-4dc0-89e0-256971464d8d",
+      "sourceSha256": "a70c05a128cbf284063e875d31d8855d311b1f31d9b542011535fb9b0628c76d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:35Z"
+    },
+    "story/20261203-testorbitspecseed-procoder-spec-check-name-on-a-spec": {
+      "key": "PROC-307",
+      "id": "9d5dadb3-b487-49b8-a22b-1c00561ca0b0",
+      "sourceSha256": "a148e05fdc7b0302ded3fcb6d82b9af872d95cd22da870dcc5e4d9676fa10787",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:35Z"
+    },
+    "story/20261203-testorbitsprintlifecycle-procoder-sprint-open-pull-carry": {
+      "key": "PROC-308",
+      "id": "281b6731-c88a-4e33-92d0-da15e877abb6",
+      "sourceSha256": "411f30bf332e9df9e0fc486636ab8e353e2b95452d8693ad9354f969d5dbd87d",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:36Z"
+    },
+    "story/20261203-testorbitstallednotchecked-procoder-backlog-stalled-in": {
+      "key": "PROC-309",
+      "id": "815a985c-e92d-4b51-a787-a8a0d30e80a1",
+      "sourceSha256": "bc959dcdb3f450c56edef752f088c6e1bf499978e5f424f5882be264c9076df1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:37Z"
+    },
+    "story/20261203-testorbittokenneverprinted-a-config-toml-holding-an-orb-agt": {
+      "key": "PROC-310",
+      "id": "dae5dcc4-6796-4493-8cf8-12f8f088093b",
+      "sourceSha256": "da0becbb06e0577a1fcd4b113ff7ea98f60b0ee1244fea181b0a3f0d0223c5d0",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:37Z"
+    },
+    "story/20261203-testorbiturlmustmatchenv-with-procoder-orbit-url-unset": {
+      "key": "PROC-311",
+      "id": "40600a59-afa5-418f-b3ec-5e1de3ad3c27",
+      "sourceSha256": "b405165a2cdc5c7fd2f011fb135b6ad44848f91cd4e293fe340376ee7798bec5",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:38Z"
+    },
+    "story/20261203-testseedpushcreatesepicandstories-procoder-backlog-seed": {
+      "key": "PROC-312",
+      "id": "376b7266-4e67-401f-963a-6b51756aa965",
+      "sourceSha256": "2052c586806fbb4f3a38f9c371cb715c1a60964c8a1c83c342249f690a352337",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:38Z"
+    },
+    "todo/20260819-consolidate-the-duplicated-text-helpers": {
+      "key": "PROC-313",
+      "id": "cf215d48-0ee9-4b9d-95e0-dd8264092eb2",
+      "sourceSha256": "9d3a42ff113343be9ee0acff6a49fc096fc4aef3bef6056c8fea93902bbbf12e",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:39Z"
+    },
+    "todo/20260820-deps-say-no-dependencies-rather-than-not-checked-for": {
+      "key": "PROC-314",
+      "id": "2d8e293a-f919-481e-bf93-ced5338cffff",
+      "sourceSha256": "662e0420eed311ff9d03e38d0b4778d18a905ae268beeac6858265f1fc87fff9",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:39Z"
+    },
+    "todo/20260820-docs-make-getting-started-a-tutorial-that-runs-clean-end-to": {
+      "key": "PROC-315",
+      "id": "b09b103c-be9b-45bd-9b9c-8146b66ee1af",
+      "sourceSha256": "6f2c20da09d5dd56dacfe31ed063647315ec58b788a1de951edfcbd82652d92a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:40Z"
+    },
+    "todo/20260820-docs-split-the-quality-chain-page-into-an-explanation-and": {
+      "key": "PROC-316",
+      "id": "f7264bae-245e-4116-9da3-a6e81eaac822",
+      "sourceSha256": "6b6a430f6b7de9c9b0bb168b038311c2bc9b2d3ef7648aae31d575df314a8ebf",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:40Z"
+    },
+    "todo/20260820-docs-split-the-workflow-page-into-a-how-to-and-an": {
+      "key": "PROC-317",
+      "id": "d8d72bea-d416-4eef-8ba6-e0baa352a089",
+      "sourceSha256": "7f20e79860efdff73ed42d24d7d031bb240a97a4fca10fae58f53880cc485283",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:41Z"
+    },
+    "todo/20260820-the-gate-blocks-documentation-that-teaches-merge-conflicts": {
+      "key": "PROC-318",
+      "id": "07025bb4-4eca-4cb4-8ac3-b3a33728abc7",
+      "sourceSha256": "ed6d6e8e72e19ebdb87d76e67f1e8be0a800eeba6dd8222b7c24ef0f7b8b2fa1",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:41Z"
+    },
+    "todo/20260820-the-simplification-pass-runs-before-the-pr-exists-not-after": {
+      "key": "PROC-319",
+      "id": "bb7b489a-7f61-4c92-b130-24773b154fba",
+      "sourceSha256": "824db4fc42f34f31a7d5e8e79643294b3c10b204f9734b484672152265522e0a",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:42Z"
+    },
+    "todo/20260828-config-prints-repo-identity": {
+      "key": "PROC-320",
+      "id": "2c25fb0a-8da5-4eb2-b4a6-d9ac246fca2c",
+      "sourceSha256": "aa70debbbbcd7ae41d43facf0e46156f7b24e974c9243e744722f9c339d005e2",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:42Z"
+    },
+    "todo/20260828-store-atomic-writes": {
+      "key": "PROC-321",
+      "id": "e5292e37-929a-4875-826b-24a5f46ffcca",
+      "sourceSha256": "0efb6492eec3ec76a6b2012a03ca89da66df859ed909951072e13ce048c4ed6b",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:43Z"
+    },
+    "todo/20260828-store-repository-identity": {
+      "key": "PROC-322",
+      "id": "adb74c90-64fe-431d-8146-b166b777e314",
+      "sourceSha256": "2c159a2f6ab375d9f67286f56b0bbc662682ee808e2293b35edb6f939d7b5386",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:43Z"
+    },
+    "todo/20260828-store-the-guard-tests": {
+      "key": "PROC-323",
+      "id": "7214c65c-4d2a-46ea-ac6f-63286f92c0ba",
+      "sourceSha256": "ff1222ab132ffb34a4fc9d075dee3b6d743549a2d31cf0eff1cfc9e988bb54b8",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:44Z"
+    },
+    "todo/20260828-store-the-lockfile-with-stale-detection": {
+      "key": "PROC-324",
+      "id": "8e105859-f4c3-49b1-b6b9-ccce8e887bbf",
+      "sourceSha256": "ce174516a3e75933e1209eeb7f07026af65dc4020ec379e1b9bb44482fedd6e3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:44Z"
+    },
+    "todo/20260828-store-the-parity-harness": {
+      "key": "PROC-325",
+      "id": "85507fa8-3187-415b-becf-f0c8847fde70",
+      "sourceSha256": "87a0f4c41a12b3393ac29caf223f2019bf8219a176356c935534e843d5dfb871",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:45Z"
+    },
+    "todo/20260828-store-typed-pairs-content-owners": {
+      "key": "PROC-326",
+      "id": "c074360b-aa37-4a13-9a8d-827ffedef6a0",
+      "sourceSha256": "a3ac7f517ad5f07c3defaadac210dc51210f631cd6a2b01c3b468a5e673d6ea3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:45Z"
+    },
+    "todo/20260828-store-typed-pairs-state-owners": {
+      "key": "PROC-327",
+      "id": "c9e85bc9-bc2f-4b6a-9fbc-c9c68d3b2786",
+      "sourceSha256": "565ae10a929c3f53c157816755c770d3bb571a121737474025b7b5218f9d14d3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:46Z"
+    },
+    "todo/20260829-index-refs-json-differs-on-every-build": {
+      "key": "PROC-328",
+      "id": "c1637bb6-0de4-4ea4-aa88-38177ae9b900",
+      "sourceSha256": "3c4290a7bdf00b066c18de054ece7bd22002ccecf267b2cf01c1e7e9c890eba5",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:47Z"
+    },
+    "todo/20260829-learn-records-are-not-actually-bounded": {
+      "key": "PROC-329",
+      "id": "a4f3481a-a040-4cbe-ac6c-0c544c823712",
+      "sourceSha256": "abbc28f9b89dd8d926c0f4547c35e0c06b8c9cd5444b67afad05ec03233505f3",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:47Z"
+    },
+    "todo/20260831-repoint-the-pi-install-at-a-released-tag": {
+      "key": "PROC-330",
+      "id": "af5301b3-e1e1-4715-b67a-11914efa480f",
+      "sourceSha256": "1654c2a27247e3a9182b5a662a7da385c2ea4301311611dc0cf954370ff81412",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:48Z"
+    },
+    "todo/20260903-command-api-task-1-the-session-not-the-process-says-where": {
+      "key": "PROC-331",
+      "id": "28a17c02-5da3-4559-8a4b-341f0a445de2",
+      "sourceSha256": "6e269efaacd882ca32968e9c03d1cc02962891391dc4a6d5be6fa9b4f5b7e5a6",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:48Z"
+    },
+    "todo/20260903-command-api-tasks-2-16-the-second-door": {
+      "key": "PROC-332",
+      "id": "5afc194e-cf1f-40f2-8d78-7c02b5ea1b06",
+      "sourceSha256": "882679cbb1cf0ead55c50aae52ae78f5fcada8b476284f83f8ad2a1cc7853366",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:49Z"
+    },
+    "todo/20260915-select-opentofu-for-infrastructure-checks": {
+      "key": "PROC-333",
+      "id": "e8e37a19-46ff-4c7e-a004-0c702f02dd79",
+      "sourceSha256": "aedbc69784e18fd3277deff58b24492f4fb85ac0e04e848838a5469d8c163858",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:49Z"
+    },
+    "todo/20260917-fix-dependency-scan-review-gaps": {
+      "key": "PROC-334",
+      "id": "7f4ec3de-1124-4f3b-a22e-bfb939fa23e9",
+      "sourceSha256": "9f38e4fcd155c73e2aa709bccda032a31632d2a1880ce111f1461f5ed110793c",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:49Z"
+    },
+    "todo/20260917-fix-host-setup-precondition-failures": {
+      "key": "PROC-335",
+      "id": "84f4983b-7b5b-45b8-aafc-43d161d19e2a",
+      "sourceSha256": "337c71045ebb972965d30760a63d8d3941056ef390b0bb013ececfdd31980df5",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:50Z"
+    },
+    "todo/20260918-fix-deferred-review-instructions": {
+      "key": "PROC-336",
+      "id": "904b89ba-e7ad-4c05-8945-75a96687c221",
+      "sourceSha256": "05a8ac2a4dbfcff58184e13774e62dc5c1f625dec2db14244db1312eaf438636",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:50Z"
+    },
+    "todo/20260918-verify-sdlc-analysis": {
+      "key": "PROC-337",
+      "id": "344e0697-c8a8-4f82-ae4c-b6bbcd166adc",
+      "sourceSha256": "fab11137c3f49a22f2fa354ea3f946cd214f0a058d8690fdf45e7219da1c4ee7",
+      "state": "complete",
+      "done": ["create", "criteria", "states", "transitions", "evidence"],
+      "sentAt": "2026-12-04T07:24:51Z"
+    }
+  }
+}
