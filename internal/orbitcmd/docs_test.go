@@ -66,8 +66,10 @@ func TestOrbitSpecSeed(t *testing.T) {
 // Orbit title that is not the name its answers are recorded under. Every
 // migrated spec then read NOT ready although each passed as a file.
 //
-// proved by: dropping orbitText from DocCheck, or keying by full.Title —
-// the verdicts disagree.
+// proved by: dropping orbitText from DocCheck — the verdicts disagree;
+// keying by full.Title — the verdict names "Spec: Orbit backend", not the
+// file's name. (That the name finds recorded answers is
+// TestDocNameIsTheMigratedFileName's to prove.)
 func TestOrbitSpecCheckReadsOrbitsSpelling(t *testing.T) {
 	f := newFixture(t)
 	raw := string(orbitBackendSpec(t))

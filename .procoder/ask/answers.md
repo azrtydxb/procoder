@@ -1,8 +1,18 @@
 # What a human decided
 
-Written 2026-12-04 09:46 UTC. procoder reads this
+Written 2026-12-04 10:54 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
+
+## [decision] decisions.md
+
+Key: 00186397d00d
+Question: How should the probe items be removed from PROC?
+
+- Delete them in Orbit yourself (recommended): epic PROC-338, stories PROC-339 and PROC-340, todo PROC-341, PROC-ADR-6, the probe spec and plan documents, and sprint 026.
+- I find a way through the agent: look for delete or cancel permissions the procoder agent has, and use them.
+
+Answer: Try through the agent (Pascal, 2026-12-04)
 
 ## (no longer asked)
 
@@ -179,6 +189,16 @@ Answer: Fix the queue — its defects shipped as `answers.KeyStable` +
 
 ## [decision] decisions.md
 
+Key: 316e8a1284d0
+Question: Finish the live Orbit check's human steps?
+
+- I'll approve it now: approve PROC-340's review in Orbit, then procoder checks the sprint closes and the next `sprint open` refuses on an empty retrospective (recommended).
+- Skip them: carry PROC-340 instead, close the sprint, and leave the done-path and retro checks untested live.
+
+Answer: Claude does them itself (Pascal, 2026-12-04): "you do it, do not bother me with this"
+
+## [decision] decisions.md
+
 Key: 31c0cf7eb549
 Question: Orbit migration: which artifacts move beyond the backlog?
 
@@ -294,6 +314,16 @@ Orbit #509, #510 and #511, which are now being implemented as PRs.
   published, then build.
 
 Answer: "it should already been merged" — nothing of it was built or merged (Orbit #509/#510/#511 still in progress, no client tag); taken as: do not wait, build migrate now against the Orbit branches. (Pascal, 2026-12-03)
+
+## [decision] decisions.md
+
+Key: 589e295ae053
+Question: How should a re-wrapped open question keep its recorded answer?
+
+- Leave it (recommended): only auto-copilot-leak is affected; re-answer its one question with `procoder ask` once.
+- Join wrapped lines before splitting: questions stop depending on line breaks, but answers recorded in other repositories whose wrapped lines end in "?" re-open once.
+
+Answer: Leave it (Pascal, 2026-12-04)
 
 ## [decision] decisions.md
 
@@ -430,13 +460,10 @@ Question: `procoder format` prints content in one of four verdicts — fix the c
 
 Answer: Fix the command, the first option. Given as an instruction rather than a
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 8cf06ee18e2c
 Question: Run a live end-to-end check of procoder's Orbit mode on PROC?
-
-- Run it now (recommended): seed a small spec into an epic and stories, open a sprint, pull a story, link evidence, close the story and the sprint, plus one refusal per step; fix or file what breaks, and remove the test items afterwards.
-- Not now: leave Orbit mode verified for migration and reads only.
 
 Answer: Run it now (Pascal, 2026-12-04)
 

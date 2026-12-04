@@ -12,34 +12,33 @@ import (
 //
 // Orbit stores Markdown as a document and serialises it conservatively:
 // `[S-1]` comes back as `\[S-1\]`, and an HTML comment it does not keep as
-// HTML comes back as `\<!-- ... --\>`. In CommonMark a backslash before
-// ASCII punctuation means that character and nothing else, so removing it
-// changes no meaning — but the controllers match the literal `[S-1]` and
-// `<!--`, and without this every spec in an Orbit project read as NOT
-// ready although each one passed before it was pushed.
+// HTML comes back as `\<!-- ... --\>`. The controllers match the literal
+// `[S-1]` and `<!--`, and without this every spec in an Orbit project read
+// as NOT ready although each one passed before it was pushed.
 //
-// Code is left exactly as it is: inside a code span or a fenced block a
-// backslash is a literal backslash, and Orbit does not add escapes there.
+// The result is for reading, not for rendering: an escape at the start of
+// a line (`\#`, `\-`) is a literal character to the controllers, but would
+// become a heading or a bullet if the text were rendered again. Code is
+// left exactly as it is: inside a code span or a fenced block a backslash
+// is a literal backslash, and Orbit does not add escapes there. Indented
+// code blocks, raw HTML and autolinks are not recognised; Orbit does not
+// escape inside them either, and a spec carries its code fenced.
 func orbitText(md string) string {
 	// A migrated document ends in a plain `procoder-id:` line, which in
 	// a spec's last section reads as one more open question.
-	if migrate.MarkerOf(md) != "" {
-		md = migrate.StripMarker(md) + "\n"
-	}
-	if !strings.Contains(md, `\`) {
-		return md
+	if stripped := migrate.StripMarker(md); stripped != strings.TrimRight(md, "\n \t") {
+		md = stripped + "\n"
 	}
 	lines := strings.SplitAfter(md, "\n")
-	fence := "" // the opening fence while inside a fenced block
+	var fence string // the opening fence while inside a fenced block
 	for i, line := range lines {
-		trimmed := strings.TrimLeft(line, " ")
 		if fence != "" {
-			if strings.HasPrefix(strings.TrimSpace(trimmed), fence) {
+			if closesFence(line, fence) {
 				fence = ""
 			}
 			continue
 		}
-		if f := fenceOf(trimmed); f != "" && len(line)-len(trimmed) < 4 {
+		if f := opensFence(line); f != "" {
 			fence = f
 			continue
 		}
@@ -48,19 +47,50 @@ func orbitText(md string) string {
 	return strings.Join(lines, "")
 }
 
-// fenceOf answers the fence a line opens — a run of three or more
-// backticks or tildes — or "".
-func fenceOf(line string) string {
+// indentOf answers a line's leading spaces and the rest; a fence indented
+// four or more is an indented code line, not a fence.
+func indentOf(line string) (int, string) {
+	rest := strings.TrimLeft(line, " ")
+	return len(line) - len(rest), rest
+}
+
+// opensFence answers the fence a line opens — three or more backticks or
+// tildes, indented under four — or "". A backtick fence's info string may
+// not hold a backtick: "```a``` b" is a code span on an ordinary line.
+func opensFence(line string) string {
+	n, rest := indentOf(line)
+	if n >= 4 {
+		return ""
+	}
 	for _, c := range []byte{'`', '~'} {
-		n := 0
-		for n < len(line) && line[n] == c {
-			n++
+		run := 0
+		for run < len(rest) && rest[run] == c {
+			run++
 		}
-		if n >= 3 {
-			return strings.Repeat(string(c), n)
+		if run < 3 {
+			continue
 		}
+		if c == '`' && strings.Contains(rest[run:], "`") {
+			return ""
+		}
+		return rest[:run]
 	}
 	return ""
+}
+
+// closesFence reports whether line closes fence: the same character, at
+// least as many, indented under four, and nothing after it but spaces.
+// "```go" inside a block is a line of code, not the end of the block.
+func closesFence(line, fence string) bool {
+	n, rest := indentOf(line)
+	if n >= 4 {
+		return false
+	}
+	run := 0
+	for run < len(rest) && rest[run] == fence[0] {
+		run++
+	}
+	return run >= len(fence) && strings.TrimSpace(rest[run:]) == ""
 }
 
 // unescapeLine drops the backslash before ASCII punctuation outside code
@@ -75,13 +105,12 @@ func unescapeLine(line string) string {
 			for i+n < len(line) && line[i+n] == '`' {
 				n++
 			}
-			run := line[i : i+n]
 			if end := closingRun(line[i+n:], n); end >= 0 {
 				b.WriteString(line[i : i+n+end+n])
 				i += n + end + n - 1
 				continue
 			}
-			b.WriteString(run)
+			b.WriteString(line[i : i+n])
 			i += n - 1
 			continue
 		}
@@ -119,15 +148,16 @@ func isASCIIPunct(c byte) bool {
 }
 
 // docName is the name the spec controller keys a document's answers by.
-// A migrated document's answers were recorded in file mode under its file
+// A migrated spec's answers were recorded in file mode under its file
 // name, which its `procoder-id:` marker still carries (spec/<name>); keyed
 // by its Orbit title instead, every question a human had already decided
-// read as unanswered again. A document born in Orbit has only its title.
+// read as unanswered again. The marker is read in Orbit's spelling too —
+// `my\_spec` is `my_spec`. Anything but a one-segment spec name falls back
+// to the title, which is all a document born in Orbit has.
 func docName(title, md string) string {
-	if ref := migrate.MarkerOf(md); ref != "" {
-		if _, name, ok := strings.Cut(ref, "/"); ok && name != "" {
-			return name
-		}
+	ref := unescapeLine(migrate.MarkerOf(md))
+	if name, ok := strings.CutPrefix(ref, "spec/"); ok && name != "" && !strings.ContainsAny(name, `/\`) {
+		return name
 	}
 	return title
 }

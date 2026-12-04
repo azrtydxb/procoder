@@ -98,8 +98,10 @@ func TestFileModeRefusesOrbitOnlyCommands(t *testing.T) {
 // Both were joined onto the repository root, so the live run on PROC could
 // not read a draft at all.
 //
-// proved by: passing args[1] to Push unresolved — both cases say "cannot
-// read".
+// proved by: passing args[1] to Push unresolved — every case says
+// "cannot read"; dropping resolveDraft's root fallback — the root-relative
+// case does; trying the root before the caller's directory — the
+// subdirectory case reads the root's spec.md.
 func TestOrbitPushReadsTheDraftWhereItIs(t *testing.T) {
 	srv := orbittest.New(t)
 	srv.WithBacklog()
@@ -126,10 +128,26 @@ func TestOrbitPushReadsTheDraftWhereItIs(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(sub, "spec.md"), []byte(draft), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The same name at the repository root: the caller's directory wins.
+	if err := os.WriteFile(filepath.Join(dir, "spec.md"), []byte(draft), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	var out, errs bytes.Buffer
 	code := run([]string{"backlog", "push", "spec.md"}, session{stdin: strings.NewReader(""), stdout: &out, stderr: &errs, cwd: sub, env: env})
-	if code != 1 || !strings.Contains(out.String()+errs.String(), "not ready to push") {
+	if code != 1 || !strings.Contains(out.String()+errs.String(), filepath.ToSlash(filepath.Join(sub, "spec.md"))+" is not ready to push") {
 		t.Fatalf("relative to a subdirectory: exit %d\n%s%s", code, out.String(), errs.String())
+	}
+
+	// A path written from the repository root still finds the draft when
+	// the command runs in a subdirectory.
+	if err := os.WriteFile(filepath.Join(dir, "root-draft.md"), []byte(draft), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errs.Reset()
+	code = run([]string{"backlog", "push", "root-draft.md"}, session{stdin: strings.NewReader(""), stdout: &out, stderr: &errs, cwd: sub, env: env})
+	if code != 1 || !strings.Contains(out.String()+errs.String(), "not ready to push") {
+		t.Fatalf("root-relative from a subdirectory: exit %d\n%s%s", code, out.String(), errs.String())
 	}
 }
 

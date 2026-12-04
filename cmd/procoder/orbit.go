@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"io"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -60,11 +61,7 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 		if len(args) != 2 {
 			return usageErr(s.stderr), true
 		}
-		draft := args[1]
-		if !filepath.IsAbs(draft) {
-			draft = filepath.Join(s.cwd, draft) // the caller's directory, not the repository root
-		}
-		return orbitcmd.Push(ctx, root, conn, draft, s.out), true
+		return orbitcmd.Push(ctx, root, conn, resolveDraft(s.cwd, root, args[1]), s.out), true
 	case "backlog list":
 		return orbitcmd.List(ctx, conn, s.out), true
 	case "backlog board":
@@ -353,4 +350,25 @@ func (s session) orbitOldIDs(root, group string, args []string) ([]string, bool)
 		}
 	}
 	return out, true
+}
+
+// resolveDraft is where `backlog push` reads a draft from. An absolute
+// path is the author's choice. A relative one is the caller's first — the
+// directory the command runs in, as any path a person types — and the
+// repository's when nothing is there, so `backlog push .procoder/x.md`
+// still finds the file from a subdirectory. A draft found in neither
+// keeps the caller's reading, which is the path the refusal then names.
+func resolveDraft(cwd, root, arg string) string {
+	if filepath.IsAbs(arg) {
+		return arg
+	}
+	here := filepath.Join(cwd, arg)
+	if _, err := os.Stat(here); err == nil {
+		return here
+	}
+	fromRoot := filepath.Join(root, arg)
+	if _, err := os.Stat(fromRoot); err == nil {
+		return fromRoot
+	}
+	return here
 }

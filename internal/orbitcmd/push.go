@@ -14,7 +14,6 @@ import (
 	"procoder/internal/orbit"
 	"procoder/internal/plan"
 	"procoder/internal/spec"
-	"procoder/internal/store"
 )
 
 // Push validates a draft and creates it in Orbit (spec orbit-backend
@@ -23,17 +22,14 @@ import (
 // push run twice never creates two of anything.
 func Push(ctx context.Context, root string, c *orbit.Conn, path string, out func(string)) int {
 	// A draft lives wherever its author keeps it (docs/orbit-backend.md,
-	// "Creating work"), so an absolute path is read as given; a relative
-	// one is the repository's, as the tests and the seeded drafts name it.
-	var raw []byte
-	var err error
-	if filepath.IsAbs(path) {
-		raw, err = os.ReadFile(path)
-	} else {
-		raw, err = store.LoadDoc(root, path)
-	}
+	// "Creating work"); the command layer resolves where (resolveDraft).
+	// It is read, parsed and judged before anything is sent, and the
+	// controllers are what stand between a file and Orbit — the store's
+	// containment guards what procoder writes, not what a person asks it
+	// to read.
+	raw, err := os.ReadFile(path)
 	if err != nil {
-		out("cannot read " + path + ": " + err.Error())
+		out("cannot read " + filepath.ToSlash(path) + ": " + err.Error())
 		return 2
 	}
 	d, gaps := ParseDraft(string(raw))
@@ -53,7 +49,7 @@ func Push(ctx context.Context, root string, c *orbit.Conn, path string, out func
 		}
 	}
 	if len(gaps) > 0 {
-		out(path + " is not ready to push — nothing was sent:")
+		out(filepath.ToSlash(path) + " is not ready to push — nothing was sent:")
 		for _, g := range gaps {
 			out("  - " + g)
 		}
@@ -470,23 +466,23 @@ func recordOf(d *orbitclient.Document) record {
 // controllerReasons turns a controller's finding lines — its "- "
 // bullets — into gaps, each naming the controller, and drops its
 // headline, which names a file the draft is not. A controller that refused
-// without a bullet still refuses: its lines are kept whole.
+// without a bullet still refuses: then every line it printed is a gap.
 func controllerReasons(who string, lines []string) []string {
-	var out []string
+	var bullets, all []string
 	for _, l := range lines {
-		if t := strings.TrimSpace(l); strings.HasPrefix(t, "- ") {
-			out = append(out, who+": "+strings.TrimPrefix(t, "- "))
+		t := strings.TrimSpace(l)
+		if t == "" {
+			continue
+		}
+		all = append(all, who+": "+t)
+		if rest, ok := strings.CutPrefix(t, "- "); ok {
+			bullets = append(bullets, who+": "+rest)
 		}
 	}
-	if len(out) == 0 {
-		out = append(out, who+" refuses it")
-		for _, l := range lines {
-			if t := strings.TrimSpace(l); t != "" {
-				out = append(out, who+": "+t)
-			}
-		}
+	if len(bullets) > 0 {
+		return bullets
 	}
-	return out
+	return all
 }
 
 // withArticle is word with its indefinite article: "an epic", "a story".

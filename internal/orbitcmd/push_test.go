@@ -39,7 +39,7 @@ func (f *fixture) draft(name, text string) string {
 	if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
 		f.t.Fatal(err)
 	}
-	return name
+	return p
 }
 
 func (f *fixture) print(line string) { f.out = append(f.out, line) }
