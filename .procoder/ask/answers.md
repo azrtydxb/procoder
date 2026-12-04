@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-04 08:05 UTC. procoder reads this
+Written 2026-12-04 08:26 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -749,6 +749,17 @@ Key: de6d0d01265d
 Question: Which sections of this spec's Criteria table are release blockers and which are follow-ups? [C-07] cannot be met on our own schedule — it depends on other people's review queues.
 
 Answer: Keep open, deliberately. The spec is not gating this release, so the
+
+## [decision] decisions.md
+
+Key: de9cf4b2fb97
+Question: When to merge the backlog cutover to Orbit?
+
+- Release first (recommended): cut a procoder release carrying the Orbit backend (main is 10 commits past v3.9.5), update the plugin, then merge the cutover — the released 3.9.5 blocks on the new [backlog] keys and sees an empty backlog.
+- Merge now: CI builds from source and passes; sessions on the 3.9.5 plugin are blocked until the next release.
+- Hold the cutover: keep the files as the backlog for now; PROC stays a verified copy.
+
+Answer: Release first (Pascal, 2026-12-04)
 
 ## [decision] decisions.md
 

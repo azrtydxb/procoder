@@ -521,6 +521,13 @@ jobs:
           # there is written so it never comes out wrong — but missing is
           # the whole point of adding it.
           fetch-depth: 0
+      # The compiler go.mod names, as every test job installs it. Without
+      # this step the build used the runner's preinstalled Go, and once
+      # go.mod moved to 1.27 the 3.10.1 tag built nothing: GOTOOLCHAIN=local
+      # forbids fetching the newer toolchain, rightly.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
       - name: the changelog entry is the release notes
         run: |
           version="${GITHUB_REF_NAME#v}"

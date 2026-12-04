@@ -51,6 +51,83 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.10.2 — 2026-12-04
+
+_3.10.0 and 3.10.1 were tagged but never published. This release carries
+everything in them, the Orbit backlog backend and
+`procoder backlog migrate`, and is the one to install._
+
+**Fixed — the release job builds with the Go that `go.mod` names.**
+([#361](https://github.com/azrtydxb/procoder/pull/361)) The job that builds
+and publishes the binaries used the runner's preinstalled Go. Once `go.mod`
+required Go 1.27, the 3.10.1 tag passed every test and then built nothing,
+because the job doesn't fetch a different compiler (`GOTOOLCHAIN=local`). It
+now installs the version `go.mod` names, as every test job does. A test fails
+if any CI job runs Go without installing it.
+
+## 3.10.1 — 2026-12-04
+
+_3.10.0 was tagged but never published: two of its tests could not run on
+Windows. This release carries everything in 3.10.0, the Orbit backlog
+backend and `procoder backlog migrate`, and is the one to install._
+
+**Fixed — two migration tests skip on Windows, where their setup can't
+exist.** ([#360](https://github.com/azrtydxb/procoder/pull/360)) One test
+needs a backlog file named `st*.md`, and Windows forbids `*` in a file name.
+The other replaces `git` with a POSIX shell script, which Windows doesn't run
+as a command. Both now skip there with that reason. procoder itself is
+unchanged.
+
+## 3.10.0 — 2026-12-04
+
+_The backlog can now live in Kuvryn Orbit instead of files, and
+`procoder backlog migrate` moves an existing file backlog there with its
+history intact._
+
+**Added — Kuvryn Orbit as the backlog backend.**
+([#349](https://github.com/azrtydxb/procoder/pull/349), [#350](https://github.com/azrtydxb/procoder/pull/350), [#352](https://github.com/azrtydxb/procoder/pull/352), [#355](https://github.com/azrtydxb/procoder/pull/355)) Set
+`[backlog] backend = "orbit"` with `orbit_url`, `orbit_org`, `orbit_project`
+and `orbit_board`, and put an agent credential in `PROCODER_ORBIT_TOKEN`. It
+is never read from config, and a token committed there blocks the gate.
+Milestones, epics, stories, bugs, todos, sprints, specs, plans and ADRs then
+live in Orbit. A create prints a draft for `procoder backlog push`.
+Acceptance-criterion evidence is linked per criterion with
+`procoder backlog criterion`. The closes keep their rigor: a story close
+still refuses without met criteria, linked evidence, and a clean gate. File
+mode is unchanged and still the default. docs/orbit-backend.md covers the
+setup, the credential grants, and what each command does in Orbit mode.
+procoder needs Orbit API 0.6.0 or newer and speaks 0.7.0. The agent contract stays at
+version 3: the rules text gains only the description of this backend,
+which governs nothing until a repository sets `backend = "orbit"`.
+
+**Added — `procoder backlog migrate` moves a file backlog into Orbit.**
+([#354](https://github.com/azrtydxb/procoder/pull/354), [#357](https://github.com/azrtydxb/procoder/pull/357), [#358](https://github.com/azrtydxb/procoder/pull/358)) Four steps: a dry run
+that writes nothing and lists what would be created; `--apply`, which
+writes everything with its real dates (when each story was created and
+finished, each sprint's start and close, each ADR's decision date) and can
+be rerun safely after an interruption; `--verify`, which compares every item
+in Orbit with its file; and `--cleanup`, which stages removal of the
+migrated files and the config switch, without committing. A busy row in
+Orbit (`409 lock_timeout`) is waited out instead of stopping the run.
+`--verify` compares Markdown the way Orbit stores it, so unchanged text is
+not reported as changed. The finished `.procoder/orbit-map.json` passes the
+gate as written. An old procoder ID still resolves through that map after
+cleanup. procoder's own backlog, 418 items, was migrated this way and
+verified.
+
+**Fixed — `sprint open --ends` counts both dates in Orbit's 56-day
+limit.** ([#353](https://github.com/azrtydxb/procoder/pull/353)) Orbit refuses a sprint whose end is 56 days
+after its start, because it counts the start and the end day. procoder
+accepted that date and created a sprint Orbit would not start. The limit is
+now 55 days away, as Orbit counts it.
+
+**Fixed — the tracked-tree gate on main and a test that raced the
+suite.** ([#351](https://github.com/azrtydxb/procoder/pull/351), [#356](https://github.com/azrtydxb/procoder/pull/356)) Eight Markdown files under
+`.procoder/` ended in a blank line that main's whole-tree gate flags. A
+security test planted its probe credential inside the repository and removed
+it while `go test ./...` was still listing packages, which could fail an
+unrelated run. It now plants it in a temporary repository.
+
 ## 3.9.5 — 2026-11-09
 
 _The commit gate now lints and tests Go code in nested modules and no

@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -91,6 +92,9 @@ func TestMigrateDocumentDatedInTheFutureIsAProblem(t *testing.T) {
 // proved by: git reading a pathspec as a glob — the file is then unknown to
 // git (no date) and `git rm` cannot remove it.
 func TestMigrateFileNameWithPathspecMagic(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows forbids * in a file name, so no backlog file there can carry pathspec magic")
+	}
 	r := fixture(t)
 	name := ".procoder/backlog/stories/st*.md"
 	r.write(name, strings.Replace(story("`TestWeird`: x", "open", "Created: 2026-08-30\nEpic: e1\nSprint: -", "- [ ] one", ""), "Created: 2026-08-30\n", "", 1))

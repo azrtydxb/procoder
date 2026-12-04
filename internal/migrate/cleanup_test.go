@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -163,6 +164,9 @@ func TestMigrateCleanupGuards(t *testing.T) {
 // proved by: git rm failing on a later chunk without saying what was already
 // removed, or without the restore command.
 func TestMigrateCleanupGitRmFailsPartway(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the failing git is a POSIX shell script, which Windows does not run as a command")
+	}
 	r, o := applied(t)
 	// An edit staged for one migrated file makes `git rm` refuse it. (The
 	// tree is clean for the guards, so stage after they would pass: make the
