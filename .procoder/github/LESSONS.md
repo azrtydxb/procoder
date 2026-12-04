@@ -578,3 +578,17 @@ check` had passed both of them, as had `procoder format`, which called
   Prettier does. `TestTheMapOfACompleteRunCanBeCommitted` runs the real
   secret scan and formatter over an applied fixture's map. A file procoder
   asks the user to commit has to pass procoder's own gate in a test.
+
+## 2026-12-04 release (self) — the one job no pull request runs
+
+- Class: mechanical
+
+- Adaptation: the 3.10.1 tag passed every test and then built nothing.
+  The release job used the runner's preinstalled Go 1.26, `go.mod` had
+  moved to 1.27 in #350, and `GOTOOLCHAIN=local` refused to fetch another
+  compiler. The release job runs only on a tag, so no pull request could
+  show the gap; the test jobs read `go.mod` and passed. The release job
+  now installs the toolchain `go.mod` names.
+  `TestEveryJobThatRunsGoInstallsTheGoModToolchain` reads `ci.yml` and
+  fails for any job that runs Go without that step, so a job only a tag
+  reaches is checked on every pull request.
