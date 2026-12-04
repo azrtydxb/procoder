@@ -51,6 +51,19 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.10.1 — 2026-12-04
+
+_3.10.0 was tagged but never published: two of its tests could not run on
+Windows. This release carries everything in 3.10.0, the Orbit backlog
+backend and `procoder backlog migrate`, and is the one to install._
+
+**Fixed — two migration tests skip on Windows, where their setup can't
+exist.** ([#360](https://github.com/azrtydxb/procoder/pull/360)) One test
+needs a backlog file named `st*.md`, and Windows forbids `*` in a file name.
+The other replaces `git` with a POSIX shell script, which Windows doesn't run
+as a command. Both now skip there with that reason. procoder itself is
+unchanged.
+
 ## 3.10.0 — 2026-12-04
 
 _The backlog can now live in Kuvryn Orbit instead of files, and
