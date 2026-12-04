@@ -1,16 +1,13 @@
 # What a human decided
 
-Written 2026-12-04 10:54 UTC. procoder reads this
+Written 2026-12-04 11:10 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 00186397d00d
 Question: How should the probe items be removed from PROC?
-
-- Delete them in Orbit yourself (recommended): epic PROC-338, stories PROC-339 and PROC-340, todo PROC-341, PROC-ADR-6, the probe spec and plan documents, and sprint 026.
-- I find a way through the agent: look for delete or cancel permissions the procoder agent has, and use them.
 
 Answer: Try through the agent (Pascal, 2026-12-04)
 
@@ -187,13 +184,10 @@ things" are both off the list.
 
 Answer: Fix the queue — its defects shipped as `answers.KeyStable` +
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 316e8a1284d0
 Question: Finish the live Orbit check's human steps?
-
-- I'll approve it now: approve PROC-340's review in Orbit, then procoder checks the sprint closes and the next `sprint open` refuses on an empty retrospective (recommended).
-- Skip them: carry PROC-340 instead, close the sprint, and leave the done-path and retro checks untested live.
 
 Answer: Claude does them itself (Pascal, 2026-12-04): "you do it, do not bother me with this"
 
@@ -315,13 +309,10 @@ Orbit #509, #510 and #511, which are now being implemented as PRs.
 
 Answer: "it should already been merged" — nothing of it was built or merged (Orbit #509/#510/#511 still in progress, no client tag); taken as: do not wait, build migrate now against the Orbit branches. (Pascal, 2026-12-03)
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 589e295ae053
 Question: How should a re-wrapped open question keep its recorded answer?
-
-- Leave it (recommended): only auto-copilot-leak is affected; re-answer its one question with `procoder ask` once.
-- Join wrapped lines before splitting: questions stop depending on line breaks, but answers recorded in other repositories whose wrapped lines end in "?" re-open once.
 
 Answer: Leave it (Pascal, 2026-12-04)
 
@@ -421,6 +412,17 @@ Key: 6a10163993b1
 Question: The principles hook delivers 2KB of a 10KB document — what do we do about it?
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
+
+## [decision] decisions.md
+
+Key: 7ab37c91b301
+Question: Which Orbit issues should be filed from the live check?
+
+- File all four (recommended): Reject on a proposed decision record does nothing and says nothing; the review page labels the evidence's repository URL "Pull request"; documents (specs, plans, decision records) can't be archived or deleted in the API or the UI; a pending review on an archived issue stays in the Reviews queue with no way to close it.
+- File only the two bugs: the silent Reject and the "Pull request" label.
+- Don't file.
+
+Answer: File all four (Pascal, 2026-12-04)
 
 ## [decision] decisions.md
 
