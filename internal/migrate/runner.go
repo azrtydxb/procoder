@@ -78,10 +78,15 @@ func (r *Runner) pace() {
 	r.window = append(r.window, n)
 }
 
+// busyRetries is how many 409 lock_timeout answers one write waits out.
+const busyRetries = 6
+
 // send runs one request that writes. It paces itself under the limit, and
 // a 429 that the client's own retry gave up on is waited out and resent: a
-// rate limit is never a failure of the run.
+// rate limit is never a failure of the run. A 409 lock_timeout is waited out
+// the same way, up to busyRetries times.
 func (r *Runner) send(fn func() error) error {
+	busy := 0
 	for attempt := 0; ; attempt++ {
 		r.pace()
 		err := fn()
@@ -92,6 +97,21 @@ func (r *Runner) send(fn func() error) error {
 				wait = time.Second
 			}
 			r.Out(fmt.Sprintf("  Orbit asked for a pause of %s — waiting, then continuing", wait))
+			r.sleep(wait)
+			continue
+		}
+		// 409 lock_timeout: the row was held by another transaction past
+		// Orbit's lock wait, and Orbit says to retry shortly. Every write
+		// carries an Idempotency-Key, so sending it again is safe. Doubling
+		// from one second, a held row gets about a minute before the run
+		// stops and says so.
+		if errors.As(err, &p) && p.Status == 409 && p.Code == "lock_timeout" && busy < busyRetries {
+			wait := time.Second << busy
+			if wait > 16*time.Second {
+				wait = 16 * time.Second
+			}
+			busy++
+			r.Out(fmt.Sprintf("  Orbit was busy with the same object — retrying in %s", wait))
 			r.sleep(wait)
 			continue
 		}

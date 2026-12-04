@@ -70,6 +70,65 @@ func TestMigrateVerifyReportsMismatch(t *testing.T) {
 	}
 }
 
+// orbitSpelling is a stand-in for how Orbit stores Markdown: a soft line
+// break inside a paragraph becomes a space and & is escaped. Lines that
+// start a block (a list item, a heading, a table row) are left alone.
+func orbitSpelling(md string) string {
+	lines := strings.Split(strings.ReplaceAll(md, "&", `\&`), "\n")
+	block := func(l string) bool {
+		t := strings.TrimSpace(l)
+		return t == "" || strings.HasPrefix(t, "-") || strings.HasPrefix(t, "*") ||
+			strings.HasPrefix(t, "#") || strings.HasPrefix(t, "|") || strings.HasPrefix(t, "```") || (t[0] >= '0' && t[0] <= '9')
+	}
+	var out []string
+	for _, l := range lines {
+		if n := len(out); n > 0 && !block(l) && !block(out[n-1]) {
+			out[n-1] += " " + strings.TrimSpace(l)
+			continue
+		}
+		out = append(out, l)
+	}
+	return strings.Join(out, "\n")
+}
+
+// Orbit hands Markdown back in its own spelling, so on PROC every story,
+// spec and retrospective failed --verify although nothing had changed.
+//
+// proved by: comparing the file's text with Orbit's directly — the
+// respelled descriptions are then reported as mismatches.
+func TestMigrateVerifyAcceptsOrbitsSpelling(t *testing.T) {
+	r := fixture(t)
+	r.write(".procoder/backlog/stories/20260820-st3.md", "# Spelling & breaks\n\nStatus: open\nCreated: 2026-08-20\nEpic: e1\n\n## Description\n\nA paragraph that wraps\nonto a second line, with an & in it.\n\n## Acceptance criteria\n\n- [ ] it verifies\n")
+	r.commit("2026-08-20", "a story Orbit respells")
+	o := newOrbit(t)
+	o.b.Respell = orbitSpelling
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("apply exit %d: %v", code, o.out)
+	}
+	r.commit("2026-08-29", "the map")
+	respelled := false
+	for _, it := range o.b.Issues {
+		if strings.Contains(it.Description, "&") && orbitSpelling(it.Description) != it.Description {
+			respelled = true
+		}
+	}
+	if !respelled {
+		t.Fatal("the fake stored nothing in its own spelling, so this test would prove nothing")
+	}
+	if code, out := o.verify(r); code != 0 {
+		t.Fatalf("Orbit's spelling of unchanged text was reported (exit %d):\n%s", code, out)
+	}
+	// A real edit is still a mismatch.
+	for _, it := range o.b.Issues {
+		if strings.Contains(it.Description, "second line") {
+			it.Description = strings.Replace(it.Description, "second line", "third line", 1)
+		}
+	}
+	if code, out := o.verify(r); code != 1 || !strings.Contains(out, "description") {
+		t.Fatalf("an edited description passed (exit %d):\n%s", code, out)
+	}
+}
+
 // proved by: skipping the SHA-256 comparison (an edit to only the Evidence
 // text passes), or skipping the inventory (a new committed file passes).
 func TestMigrateVerifyContentAndInventory(t *testing.T) {

@@ -58,6 +58,7 @@ type Server struct {
 	drops    map[string]int // "METHOD /path" → responses still to lose
 	throttle map[string]int // "METHOD /path" → requests still to answer 429
 	refuse   map[string]int // "METHOD /path" → requests still to answer 422
+	busy     map[string]int // "METHOD /path" → requests still to answer 409 lock_timeout
 }
 
 // Refuse makes the next n requests to a route (a `*` matches one path
@@ -94,6 +95,18 @@ func (s *Server) Throttle(method, path string, n int) {
 		s.throttle = map[string]int{}
 	}
 	s.throttle[method+" "+path] = n
+}
+
+// Busy makes the next n requests to a route (a `*` matches one path
+// segment) answer 409 lock_timeout, without running the handler: the row
+// another transaction held past Orbit's lock wait.
+func (s *Server) Busy(method, path string, n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.busy == nil {
+		s.busy = map[string]int{}
+	}
+	s.busy[method+" "+path] = n
 }
 
 // take decrements a per-route counter and reports whether it was positive.
@@ -164,6 +177,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	if s.take(s.throttle, r.Method+" "+r.URL.Path) || s.take(s.throttle, r.Method+" "+path) {
 		w.Header().Set("Retry-After", "0")
 		Problem(w, 429, "rate_limited", "the fake's agent write limit")
+		return
+	}
+	if s.take(s.busy, r.Method+" "+path) {
+		Problem(w, 409, "lock_timeout", "Another change to the same object is in progress. Retry shortly.")
 		return
 	}
 	if s.take(s.refuse, r.Method+" "+path) {

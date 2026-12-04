@@ -299,7 +299,9 @@ bugs with their criteria, todos, each sprint (created, scoped, started, its
 stories finished, closed), then ADRs in number order with their supersedes
 links, specs, and plans. Every write carries its historical time. The run
 paces itself under Orbit's 300 writes a minute, prints progress per kind, and
-waits out a 429 instead of failing on it.
+waits out a 429 instead of failing on it. A `409 lock_timeout` (another
+change held the same object) is retried too, backing off from one second,
+and stops the run after six tries.
 
 Before its first write it refuses if the project already holds issues that
 this migration did not create, and says how many.
@@ -327,8 +329,11 @@ Three checks, and every mismatch is printed: the files under the migrated
 directories must be exactly the items the map holds complete; each file's
 SHA-256 must be the one recorded when it was applied (so an edit made after
 `--apply` is caught); and each item is read back from Orbit and compared field
-by field with its file, after the same Markdown normalisation Orbit's export
-applies. Exit 1 on any mismatch.
+by field with its file. Orbit stores rich text as a document and hands back
+its own spelling of it: a soft line break comes back as a space, and `&` or a
+leading `--` comes back escaped. When a field differs, the file's text is put
+through Orbit's own Markdown import and export and compared again, so only a
+change in content counts. Exit 1 on any mismatch.
 
 ### 4. Clean up
 

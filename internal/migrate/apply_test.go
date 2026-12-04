@@ -548,6 +548,43 @@ func TestMigrateWaitsOutRateLimits(t *testing.T) {
 	}
 }
 
+// proved by: returning a 409 lock_timeout instead of waiting it out — the
+// run then stops on the first busy row, as it did on PROC's evidence write.
+func TestMigrateWaitsOutABusyRow(t *testing.T) {
+	r := fixture(t)
+	o := newOrbit(t)
+	o.srv.Busy("PUT", "/issues/*/acceptance-criteria", 2)
+	var slept []time.Duration
+	opt := o.opts(nil)
+	opt.Sleep = func(d time.Duration) { slept = append(slept, d) }
+	if code := Apply(context.Background(), o.conn, r.root, opt, o.print); code != 0 {
+		t.Fatalf("exit %d: %v", code, o.out)
+	}
+	if !o.said("busy with the same object") {
+		t.Fatalf("the run did not say it waited for a busy row: %v", o.out)
+	}
+	var waited time.Duration
+	for _, d := range slept {
+		waited += d
+	}
+	if waited < 3*time.Second {
+		t.Fatalf("the run slept %v in all; two lock timeouts back off 1s then 2s", slept)
+	}
+}
+
+// proved by: an unbounded retry — a row held for good would hang the run
+// instead of stopping it with the resume line.
+func TestMigrateStopsOnARowThatStaysBusy(t *testing.T) {
+	r := fixture(t)
+	o := newOrbit(t)
+	o.srv.Busy("PUT", "/issues/*/acceptance-criteria", busyRetries+1)
+	opt := o.opts(nil)
+	opt.Sleep = func(time.Duration) {}
+	if code := Apply(context.Background(), o.conn, r.root, opt, o.print); code != 1 || !o.said("lock_timeout") {
+		t.Fatalf("exit %d: %v", code, o.out)
+	}
+}
+
 // proved by: removing the pacing window — a long run would exceed the
 // agent write limit. The fake clock makes the wait visible.
 func TestMigratePacesItsWrites(t *testing.T) {

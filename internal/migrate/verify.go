@@ -142,10 +142,43 @@ func (v *Verifier) export(it *Item, doc *orbitclient.RichTextDoc) (string, error
 }
 
 // text compares Markdown after normalisation, with the marker stripped.
+// Orbit keeps rich text as a document, not as the Markdown it was sent, so
+// what comes back is its own spelling of the same content: a soft line
+// break becomes a space and punctuation such as & or a leading -- is
+// backslash-escaped. When the texts differ, the file's side is put through
+// Orbit's own import and export and compared again, so only a difference
+// in content is reported.
 func (v *Verifier) text(it *Item, field, want, got string) {
-	if NormaliseMarkdown(want) != NormaliseMarkdown(stripMarker(got)) {
-		v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(stripMarker(got)))
+	got = stripMarker(got)
+	if NormaliseMarkdown(want) == NormaliseMarkdown(got) {
+		return
 	}
+	if canon, err := v.canonical(it, field, want); err == nil && NormaliseMarkdown(canon) == NormaliseMarkdown(got) {
+		return
+	}
+	v.bad(it.Ref(), field, "the file has %s, Orbit has %s", short(want), short(got))
+}
+
+// canonical is md as Orbit spells it: imported into a rich-text document
+// and exported again, by the server's own conversion.
+func (v *Verifier) canonical(it *Item, field, md string) (string, error) {
+	var conv *orbitclient.DocumentConversion
+	var err error
+	for attempt := 0; ; attempt++ {
+		conv, _, err = v.Conn.C.ImportMarkdown(v.Ctx,
+			orbitclient.ImportMarkdownParams{IdempotencyKey: orbit.Key("verify-import", it.Ref(), field, md)},
+			&orbitclient.MarkdownImport{Markdown: md, Target: "description"})
+		var pr *orbitclient.Problem
+		if errors.As(err, &pr) && pr.Status == 429 && attempt < 40 {
+			time.Sleep(max(pr.RetryAfter, time.Second))
+			continue
+		}
+		break
+	}
+	if err != nil {
+		return "", err
+	}
+	return v.export(it, conv.Document)
 }
 
 func (v *Verifier) issue(it *Item, e *Entry) {
