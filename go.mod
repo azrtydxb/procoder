@@ -17,4 +17,4 @@ go 1.27
 // use, and keeping the bar low for who can build procoder costs nothing.
 toolchain go1.27.2
 
-require github.com/azrtydxb/kuvryn-orbit-go v0.6.0
+require github.com/azrtydxb/kuvryn-orbit-go v0.7.0
