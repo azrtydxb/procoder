@@ -140,7 +140,7 @@ func TestTheDispatchItselfRefusesTheFlag(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stderr = devnull
-	defer func() { os.Stderr = stderr; devnull.Close() }()
+	defer func() { os.Stderr = stderr; _ = devnull.Close() }() // a /dev/null that fails to close loses nothing
 
 	if code := run([]string{"config", "--get"}, processSession()); code != 2 {
 		t.Errorf("run(config --get) = %d, want 2 (a flag config does not implement is a usage error)", code)
@@ -230,16 +230,20 @@ func TestSecurityAsksWhatTheGateAsks(t *testing.T) {
 //
 // proved by: deleting the expandDirs call from the security arm — the
 // directory case then finds nothing.
+//
+// The credential is planted in a throwaway repository, never this one: a
+// directory created and removed inside the module while `go test ./...` is
+// still listing packages fails the whole run with "stat
+// internal/e2eprobe: directory not found".
 func TestSecurityHonoursThePathsItIsGiven(t *testing.T) {
-	root := repoRootForTest(t)
 	if _, err := exec.LookPath("gitleaks"); err != nil {
 		t.Skip("gitleaks is not installed")
 	}
+	root := fixtureRepo(t)
 	dir := filepath.Join(root, "internal", "e2eprobe")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(dir)
 	// Derived rather than written: this file must not be a credential
 	// literal itself, and a hand-invented string does not reliably look
 	// like a key to the scanner — gitleaks weighs the body's character

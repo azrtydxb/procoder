@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-03 11:07 UTC. procoder reads this
+Written 2026-12-04 06:38 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -57,6 +57,17 @@ Question: Orbit backend: which credential does procoder use?
   claims and submissions, so close could only transition.
 
 Answer: Orbit agent credential (orb_agt_) from an env var, never config.toml. (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: 15d3d463178f
+Question: Track the flaky e2eprobe test?
+
+- Add a todo (recommended): TestSecurityHonoursThePathsItIsGiven creates internal/e2eprobe inside the repo and removes it mid-run, which can break a concurrent `go test ./...` listing packages.
+- Fix it now: plant the file in a temporary repository instead.
+- Leave it.
+
+Answer: Fix it now — plant the credential in a temporary repository (Pascal, 2026-12-04)
 
 ## (no longer asked)
 
@@ -444,6 +455,16 @@ Question: Merging today's PRs
 - Hold all for manual review.
 
 Answer: Merge all five immediately, without waiting for CI; issues surface on the last merge and get fixed then. (Pascal, 2026-10-16)
+
+## [decision] decisions.md
+
+Key: 9ef3041f1f3b
+Question: Merge PR #355 (kuvryn-orbit-go v0.7.0)?
+
+- Squash-merge now (recommended): CI green, no review comments, go.mod and go.sum only.
+- Hold.
+
+Answer: Squash-merge now (Pascal, 2026-12-04)
 
 ## (no longer asked)
 
