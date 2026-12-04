@@ -51,6 +51,54 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.11.0 — 2026-12-04
+
+_Orbit mode, checked end to end against a live Orbit: specs read back
+correctly, milestones close, sprints record what they committed at start,
+and `procoder ask` reads specs kept in Orbit._
+
+**Fixed — every spec kept in Orbit read NOT ready in `spec check`.**
+([#364](https://github.com/azrtydxb/procoder/pull/364)) Orbit returns a stored document's Markdown with backslash
+escapes added (`\[S-1\]`), migration leaves a `procoder-id:` line at the end,
+and recorded answers are found under the spec's file name, not its Orbit
+title. Each of those failed a spec that had passed as a file. `spec check`,
+`plan check` and `backlog seed` now read the text as its author wrote it.
+
+**Fixed — `backlog push` and `backlog seed` in Orbit mode.**
+([#364](https://github.com/azrtydxb/procoder/pull/364)) `push` could not read a draft outside the repository root.
+When the spec or plan controller refused a draft, `push` pointed at a check
+that reads Orbit, not the draft. Now `push` reads the draft where it is and
+prints the controller's reasons. `seed` refused any spec title with a space
+and now takes it.
+
+**Fixed — a story awaiting review can't be carried, and procoder says so.**
+([#364](https://github.com/azrtydxb/procoder/pull/364)) Orbit refuses every agent write to an issue whose review is
+pending, and `sprint carry` relayed a bare `fence_required`. It now refuses
+by name before writing. `sprint close` explains that the review needs
+someone other than the agent's operator.
+
+**Added — `backlog close milestone` and milestones on the board.**
+([#365](https://github.com/azrtydxb/procoder/pull/365)) The close reads the milestone's issues, refuses while any
+isn't done, naming each, and otherwise tells you to mark it reached in
+Orbit. The board shows each epic under its milestone.
+
+**Added — `sprint open` commits stories before the sprint starts.**
+([#365](https://github.com/azrtydxb/procoder/pull/365)) In Orbit mode, `sprint open <goal> --ends <date> PROC-1
+PROC-2` adds the stories while the sprint is planned, then starts it, so
+Orbit counts them as committed at start. Before, every story was pulled after
+the start, and Orbit's report showed nothing committed. A later `sprint pull`
+is still a late add.
+
+**Added — `procoder ask` reads specs kept in Orbit.**
+([#365](https://github.com/azrtydxb/procoder/pull/365)) It puts their open questions to you with everything else.
+If Orbit can't be read, `ask` says so, exits 1, and keeps the labels on your
+recorded answers. The gate and the hooks still never contact Orbit.
+
+**Changed — the Orbit client is v0.9.0, and Go is 1.27.4.**
+([#365](https://github.com/azrtydxb/procoder/pull/365), [#362](https://github.com/azrtydxb/procoder/pull/362)) Production Orbit speaks API 0.9.0, and every
+Orbit-mode command warned that the old client was behind. Releases are built
+with Go 1.27.4.
+
 ## 3.10.2 — 2026-12-04
 
 _3.10.0 and 3.10.1 were tagged but never published. This release carries
