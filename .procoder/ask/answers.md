@@ -257,6 +257,17 @@ Answer: drop #512 as a merge precondition; it stays open in the spec as a follow
 
 ## [decision] decisions.md
 
+Key: 4492374ff766
+Question: File the two Orbit activity-feed problems?
+
+- File both (recommended): agents appear as "Someone" because names come from the member list only; imported history is shown as live activity with no "imported" marker.
+- File only the "Someone" one.
+- Don't file.
+
+Answer: File both (Pascal, 2026-12-04)
+
+## [decision] decisions.md
+
 Key: 51e30d05938a
 Question: Contributor PR #304 (uv.lock scanning, AdamMagued)
 
