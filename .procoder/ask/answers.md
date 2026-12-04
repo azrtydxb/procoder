@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-04 07:20 UTC. procoder reads this
+Written 2026-12-04 08:26 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -350,13 +350,10 @@ Question: Label #209 and #211 roadmap alongside #194?
 
 Answer: yes, label both
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 64c8f442aa14
 Question: File the delegation-scope bug in Orbit?
-
-- File it (recommended): migration 0128 widened built-in roles but not agent_delegations.scope, so agents registered before it can never hold history.write.
-- Don't file it.
 
 Answer: Don't file it (Pascal, 2026-12-04)
 
@@ -451,13 +448,10 @@ Question: Q2: How often should auto-copilot checks run? Manual (`copilot-leak`)
 
 Answer: Follow best practice, which for this command means: no scheduler and no
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 9c4955832543
 Question: Which agent runs the procoder migration?
-
-- Register a new agent "Claude Code (procoder)" (recommended): its delegation is created now, so it carries history.write; grant it all seven actions on PROC and issue it an orbit-api credential.
-- Fix Orbit first: a migration that adds history.write to existing agent delegations, then rerun with the pilot.
 
 Answer: Register a new agent "Claude Code (procoder)" (Pascal, 2026-12-04)
 
@@ -744,6 +738,17 @@ Key: de6d0d01265d
 Question: Which sections of this spec's Criteria table are release blockers and which are follow-ups? [C-07] cannot be met on our own schedule — it depends on other people's review queues.
 
 Answer: Keep open, deliberately. The spec is not gating this release, so the
+
+## [decision] decisions.md
+
+Key: de9cf4b2fb97
+Question: When to merge the backlog cutover to Orbit?
+
+- Release first (recommended): cut a procoder release carrying the Orbit backend (main is 10 commits past v3.9.5), update the plugin, then merge the cutover — the released 3.9.5 blocks on the new [backlog] keys and sees an empty backlog.
+- Merge now: CI builds from source and passes; sessions on the 3.9.5 plugin are blocked until the next release.
+- Hold the cutover: keep the files as the backlog for now; PROC stays a verified copy.
+
+Answer: Release first (Pascal, 2026-12-04)
 
 ## [decision] decisions.md
 
