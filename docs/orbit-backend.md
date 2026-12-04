@@ -185,7 +185,9 @@ The stories named after the date are added while the sprint is still
 planned and then it starts, so Orbit counts them as committed at start.
 If any of them is done, missing, or in another sprint, nothing is created.
 A story pulled after the start is a late add in Orbit's sprint report, as
-it should be; pull the plan on `open`, not after it. `carry` writes its reason under `## Carried` in the story's description.
+it should be; pull the plan on `open`, not after it.
+
+`carry` writes its reason under `## Carried` in the story's description.
 A story awaiting review can't be carried: `carry` says so before writing
 anything. `close` refuses while a committed story is neither done nor
 carried, and names any that are still awaiting review, so a sprint only

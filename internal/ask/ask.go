@@ -111,7 +111,10 @@ func collectWith(root string, extra []Question) ([]Question, []string) {
 		if qs[i].Source != qs[j].Source {
 			return qs[i].Source < qs[j].Source
 		}
-		return qs[i].Origin+qs[i].Text < qs[j].Origin+qs[j].Text
+		if qs[i].Origin != qs[j].Origin {
+			return qs[i].Origin < qs[j].Origin
+		}
+		return qs[i].Text < qs[j].Text
 	})
 	return qs, notes
 }

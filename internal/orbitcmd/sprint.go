@@ -109,6 +109,19 @@ func (sp *Sprints) Open(goal, ends string, keys ...string) int {
 	// The stories this sprint commits to, judged before anything is
 	// created: one that cannot be committed refuses the whole open, so a
 	// refusal leaves no sprint behind.
+	// A stranded sprint already holds what the failed open added: those
+	// stories start with it too, so they are judged and named like the
+	// ones given now — a story that went done since is not committed
+	// silently.
+	if stranded != nil {
+		members, err := sprintMembers(sp.Ctx, sp.Conn, stranded.Id)
+		if err != nil {
+			return NotChecked(out, "sprint open", err)
+		}
+		for _, m := range members {
+			keys = append(keys, m.IssueKey)
+		}
+	}
 	stories, ok := sp.committable(keys, stranded)
 	if !ok {
 		out("sprint not opened — nothing was created")

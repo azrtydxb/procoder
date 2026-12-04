@@ -305,6 +305,12 @@ func CloseMilestone(ctx context.Context, c *orbit.Conn, id string, out func(stri
 		}
 		return NotChecked(out, "milestone "+id, err)
 	}
+	// The route is the organization's: a milestone of another project would
+	// otherwise be judged as if it were this one's.
+	if ms.ProjectId != c.ProjectID {
+		out("no milestone " + id + " in " + c.ProjectKey + " — `procoder backlog list` shows what exists")
+		return 2
+	}
 	if ms.State != "open" {
 		out("milestone " + ms.Name + " is already " + ms.State)
 		return 0
@@ -312,6 +318,13 @@ func CloseMilestone(ctx context.Context, c *orbit.Conn, id string, out func(stri
 	issues, err := milestoneIssues(ctx, c, ms.Id)
 	if err != nil {
 		return NotChecked(out, "milestone "+ms.Name, err)
+	}
+	// Fewer listed than the milestone counts means some were not seen: "all
+	// done" over part of the evidence is not a verdict.
+	if int64(len(issues)) != ms.IssueCount {
+		out(fmt.Sprintf("milestone %s NOT checked — it counts %d issue(s) and %d were readable; nothing is judged on part of them",
+			ms.Name, ms.IssueCount, len(issues)))
+		return 1
 	}
 	var open []string
 	for _, it := range issues {

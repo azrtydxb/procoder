@@ -198,7 +198,9 @@ func TestOrbitSprintOpenTakesStoriesAfterTheDate(t *testing.T) {
 // earlier answers "(no longer asked)".
 //
 // proved by: dropping the Orbit questions from askCmd — QA.md lacks the
-// question and the recorded answer's heading is "(no longer asked)".
+// question and the recorded answer's heading is "(no longer asked)";
+// passing no Keep while Orbit is unreadable — the label is lost; returning
+// Run's own code when Orbit was not read — the unreadable round exits 0.
 func TestAskCollectsOrbitSpecQuestions(t *testing.T) {
 	srv := orbittest.New(t)
 	b := srv.WithBacklog()
@@ -224,8 +226,23 @@ func TestAskCollectsOrbitSpecQuestions(t *testing.T) {
 		t.Fatalf("answers.md:\n%s", got)
 	}
 
-	// Orbit unreadable: said, and the rest of ask still runs.
-	if code, out := runOrbit(t, dir, host.Env{}, "ask"); code == 2 || !strings.Contains(out, "spec documents in Orbit were NOT read") {
+	// Orbit unreadable: said, the rest of ask still runs, and the round is
+	// not reported clean — exit 1, never "nothing to decide".
+	code, out = runOrbit(t, dir, host.Env{}, "ask")
+	if code != 1 || !strings.Contains(out, "spec documents in Orbit were NOT read") || strings.Contains(out, "nothing to decide") {
 		t.Fatalf("no credential: exit %d\n%s", code, out)
+	}
+	// Recording another answer while Orbit is unreadable keeps the Orbit
+	// spec's label: whether its question is still asked is unknown.
+	other := filepath.Join(t.TempDir(), "other.md")
+	if err := os.WriteFile(other, []byte("## x\n\nKey: unrelated-answer\nQuestion: q\n\nAnswer: a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := runOrbit(t, dir, host.Env{}, "ask", "--file", other); code != 1 || !strings.Contains(out, "was not read") {
+		t.Fatalf("--file without Orbit: exit %d\n%s", code, out)
+	}
+	got, _ = os.ReadFile(filepath.Join(dir, ".procoder", "ask", "answers.md"))
+	if !strings.Contains(string(got), "## [spec] two-names") {
+		t.Fatalf("the Orbit spec's answer lost its label while Orbit was unreadable:\n%s", got)
 	}
 }

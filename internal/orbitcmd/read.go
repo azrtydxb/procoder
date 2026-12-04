@@ -198,11 +198,19 @@ func Board(ctx context.Context, c *orbit.Conn, out func(string)) int {
 			}
 		}
 	}
+	code := 0
 	for _, m := range p.milestones {
 		out(fmt.Sprintf("MILESTONE %s — target %s, %d issue(s)  [%s]", m.Name, targetOf(m), m.IssueCount, m.State))
+		if m.IssueCount == 0 {
+			continue
+		}
 		members, err := milestoneIssues(ctx, c, m.Id)
 		if err != nil {
-			return NotChecked(out, "board: milestone "+m.Name, err)
+			// One unreadable milestone is said where it stands; the rest of
+			// the board is still the board. Its epics print below, unnested.
+			out("  (its issues NOT checked — " + orbit.Describe(err) + ")")
+			code = 1
+			continue
 		}
 		for _, it := range members {
 			for _, e := range epics {
@@ -239,7 +247,7 @@ func Board(ctx context.Context, c *orbit.Conn, out func(string)) int {
 		summary += " — sprint " + p.active.Name + " active"
 	}
 	out(summary)
-	return 0
+	return code
 }
 
 func (p *project) storyLine(types connTypes, s orbitclient.Issue) string {

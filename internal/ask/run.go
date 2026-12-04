@@ -21,22 +21,29 @@ import (
 // It never answers anything itself. That is the whole point: an invented
 // answer is indistinguishable from a decision once it is written down.
 //
-// extra is questions the caller collected where this package cannot look —
-// the spec documents an Orbit-mode repository keeps in Orbit. They are
+// extra is what the caller collected where this package cannot look — the
+// spec documents an Orbit-mode repository keeps in Orbit. Its questions are
 // asked and recorded like the rest; the hooks, which must stay offline,
-// call Collect without them.
-func Run(root string, in *os.File, out func(string), extra ...Question) int {
+// call Collect without them. When the caller could not read that source,
+// the round is not a complete one: it never reports "nothing to decide",
+// and answers filed under that source keep their labels.
+func Run(root string, in *os.File, out func(string), extra ...Extra) int {
+	more := merged(extra)
 	store, err := answers.Load(root)
 	if err != nil {
 		out("answers NOT read — " + err.Error())
 		out("refusing to ask again over a file that may already hold decisions")
 		return 2
 	}
-	qs, notes := collectWith(root, extra)
+	qs, notes := collectWith(root, more.Questions)
 	for _, n := range notes {
 		out(n)
 	}
 	pending := Unanswered(qs, store)
+	if len(pending) == 0 && more.Unread != "" {
+		out("no question open in what was read — but " + more.Unread + " was not read, so this round is incomplete")
+		return 1
+	}
 	if len(pending) == 0 {
 		if len(qs) == 0 {
 			out("nothing to decide — no domain has a question open")
@@ -47,7 +54,7 @@ func Run(root string, in *os.File, out func(string), extra ...Question) int {
 		return 0
 	}
 	if !copilot.CanAsk(in) {
-		return writeForLater(root, qs, pending, store, out)
+		return writeForLater(root, qs, pending, store, more, out)
 	}
 	answered := askEach(in, out, pending, store)
 	if answered == 0 {
@@ -57,7 +64,7 @@ func Run(root string, in *os.File, out func(string), extra ...Question) int {
 		out(fmt.Sprintf("nothing answered — %d question(s) still open", len(pending)))
 		return 1
 	}
-	if err := WriteAnswers(root, qs, store, time.Now()); err != nil {
+	if err := writeAnswers(root, qs, store, time.Now(), more.Keep); err != nil {
 		out("answers NOT recorded — " + err.Error())
 		return 2
 	}
@@ -72,13 +79,13 @@ func Run(root string, in *os.File, out func(string), extra ...Question) int {
 // writeForLater is the no-terminal path: nobody is there to ask, so the
 // questions go to a file with the route back in. Silence here would leave the
 // coder to guess, which is the failure this package exists to prevent.
-func writeForLater(root string, qs, pending []Question, store Answers, out func(string)) int {
+func writeForLater(root string, qs, pending []Question, store Answers, more Extra, out func(string)) int {
 	if err := WriteQuestions(root, pending, time.Now()); err != nil {
 		out("questions NOT written — " + err.Error())
 		return 2
 	}
 	if !Same(root, store) {
-		if err := WriteAnswers(root, qs, store, time.Now()); err != nil {
+		if err := writeAnswers(root, qs, store, time.Now(), more.Keep); err != nil {
 			out("answers NOT written — " + err.Error())
 			return 2
 		}
@@ -126,7 +133,8 @@ func askEach(in *os.File, out func(string), pending []Question, store Answers) i
 //
 // extra is as for Run: without it, an answer to an Orbit spec's question
 // would be relabelled "(no longer asked)" on every write.
-func FromFile(root, file string, out func(string), extra ...Question) int {
+func FromFile(root, file string, out func(string), extra ...Extra) int {
+	more := merged(extra)
 	raw, err := os.ReadFile(file)
 	if err != nil {
 		out("cannot read " + filepath.ToSlash(file) + " — " + err.Error())
@@ -143,7 +151,7 @@ func FromFile(root, file string, out func(string), extra ...Question) int {
 		out("answers NOT read — " + err.Error())
 		return 2
 	}
-	qs, notes := collectWith(root, extra)
+	qs, notes := collectWith(root, more.Questions)
 	for _, n := range notes {
 		out(n)
 	}
@@ -169,7 +177,7 @@ func FromFile(root, file string, out func(string), extra ...Question) int {
 		store[key] = entry
 		recorded++
 	}
-	if err := WriteAnswers(root, qs, store, time.Now()); err != nil {
+	if err := writeAnswers(root, qs, store, time.Now(), more.Keep); err != nil {
 		out("answers NOT recorded — " + err.Error())
 		return 2
 	}
@@ -179,6 +187,10 @@ func FromFile(root, file string, out func(string), extra ...Question) int {
 	}
 	if left := Unanswered(qs, store); len(left) > 0 {
 		out(fmt.Sprintf("%d question(s) still open", len(left)))
+		return 1
+	}
+	if more.Unread != "" {
+		out(more.Unread + " was not read, so whether anything there is still open is unknown")
 		return 1
 	}
 	return 0
@@ -194,4 +206,25 @@ func Pending(root string) ([]Question, error) {
 	}
 	qs, _ := Collect(root)
 	return Unanswered(qs, store), nil
+}
+
+// Extra is a source of questions this package cannot read itself.
+type Extra struct {
+	Questions []Question
+	// Unread names the source when the caller could not read it ("the spec
+	// documents in Orbit"); Keep is the label prefix its recorded answers
+	// are filed under ("[spec] "), kept as they are while it is unread.
+	Unread, Keep string
+}
+
+// merged folds the callers' extras into one.
+func merged(extra []Extra) Extra {
+	var m Extra
+	for _, e := range extra {
+		m.Questions = append(m.Questions, e.Questions...)
+		if e.Unread != "" {
+			m.Unread, m.Keep = e.Unread, e.Keep
+		}
+	}
+	return m
 }

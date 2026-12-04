@@ -2,8 +2,11 @@ package orbitcmd
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"testing"
+
+	"procoder/internal/orbit/orbittest"
 )
 
 // `backlog close milestone` said NOT checked and blamed Orbit #516 after
@@ -13,7 +16,8 @@ import (
 //
 // proved by: reading only the first page — the open PROC-51 is never named
 // and the close passes; dropping the not-done check — the open milestone
-// closes.
+// closes; dropping the project check — ms-other is judged; dropping the
+// count check — ms-partial reads "all done".
 func TestOrbitCloseMilestone(t *testing.T) {
 	f := newFixture(t)
 	var ids []string
@@ -25,8 +29,10 @@ func TestOrbitCloseMilestone(t *testing.T) {
 	last := f.b.Find(ids[50])
 	last.StatusCategory = "todo"
 	f.b.Milestones = append(f.b.Milestones,
-		map[string]any{"id": "ms-1", "name": "Orbit usable", "state": "open", "issues": ids, "issueCount": len(ids)},
-		map[string]any{"id": "ms-2", "name": "Shipped", "state": "reached"})
+		map[string]any{"id": "ms-1", "name": "Orbit usable", "state": "open", "issues": ids, "issueCount": len(ids), "projectId": f.conn.ProjectID},
+		map[string]any{"id": "ms-2", "name": "Shipped", "state": "reached", "projectId": f.conn.ProjectID},
+		map[string]any{"id": "ms-other", "name": "Elsewhere", "state": "open", "projectId": "another-project"},
+		map[string]any{"id": "ms-partial", "name": "Partial", "state": "open", "issues": ids[:2], "issueCount": 3, "projectId": f.conn.ProjectID})
 	ctx := context.Background()
 
 	if code := CloseMilestone(ctx, f.conn, "ms-1", f.print); code != 1 || !f.said("stays OPEN") || !f.said(last.Key+" [todo]") {
@@ -45,8 +51,20 @@ func TestOrbitCloseMilestone(t *testing.T) {
 	if code := CloseMilestone(ctx, f.conn, "ms-404", f.print); code != 2 || !f.said("no milestone ms-404") {
 		t.Fatalf("unknown: exit %d %q", code, f.out)
 	}
-	if n := len(f.srv.Sent("PATCH", "/milestones/ms-1")); n != 0 {
-		t.Fatal("milestone close wrote to the milestone; a person marks it reached")
+	// Another project's milestone is not this project's to judge.
+	f.out = nil
+	if code := CloseMilestone(ctx, f.conn, "ms-other", f.print); code != 2 || !f.said("no milestone ms-other in") {
+		t.Fatalf("another project's: exit %d %q", code, f.out)
+	}
+	// Fewer issues readable than the milestone counts: no verdict.
+	f.out = nil
+	if code := CloseMilestone(ctx, f.conn, "ms-partial", f.print); code != 1 || !f.said("NOT checked") || f.said("are done") {
+		t.Fatalf("partial: exit %d %q", code, f.out)
+	}
+	for _, r := range f.srv.Requests() {
+		if r.Method != "GET" && strings.Contains(r.Path, "/milestones") {
+			t.Fatalf("milestone close wrote (%s %s); a person marks it reached", r.Method, r.Path)
+		}
 	}
 }
 
@@ -64,7 +82,8 @@ func TestOrbitBoardNestsEpicsUnderMilestones(t *testing.T) {
 	free := f.b.AddIssue("epic", "Free", "")
 	f.b.Milestones = append(f.b.Milestones,
 		map[string]any{"id": "ms-1", "name": "M1", "state": "open", "issues": []string{held.ID}, "issueCount": 1},
-		map[string]any{"id": "ms-2", "name": "M2", "state": "open", "issues": []string{held.ID}, "issueCount": 1})
+		map[string]any{"id": "ms-2", "name": "M2", "state": "open", "issues": []string{held.ID}, "issueCount": 1},
+		map[string]any{"id": "ms-0", "name": "M0", "state": "open", "issueCount": 0})
 
 	if code := Board(context.Background(), f.conn, f.print); code != 0 {
 		t.Fatalf("exit %d: %q", code, f.out)
@@ -79,5 +98,23 @@ func TestOrbitBoardNestsEpicsUnderMilestones(t *testing.T) {
 	}
 	if strings.Index(board, "EPIC "+held.Key) > strings.Index(board, "MILESTONE M2") {
 		t.Fatalf("the held epic is not under its first milestone:\n%s", board)
+	}
+}
+
+// One milestone whose issues cannot be read is said under it; the rest of
+// the board still prints, and the board exits 1.
+//
+// proved by: returning NotChecked on the first failure — the free epic is
+// never printed.
+func TestOrbitBoardSurvivesAnUnreadableMilestone(t *testing.T) {
+	f := newFixture(t)
+	free := f.b.AddIssue("epic", "Free", "")
+	f.b.Milestones = append(f.b.Milestones, map[string]any{"id": "ms-1", "name": "M1", "state": "open", "issueCount": 1})
+	f.srv.Handle("GET", "/milestones/{id}/issues", func(w http.ResponseWriter, r *http.Request) {
+		orbittest.Problem(w, 503, "unavailable", "down")
+	})
+	code := Board(context.Background(), f.conn, f.print)
+	if code != 1 || !f.said("its issues NOT checked") || !f.said("EPIC "+free.Key+" — Free") {
+		t.Fatalf("exit %d:\n%s", code, strings.Join(f.out, "\n"))
 	}
 }

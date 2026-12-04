@@ -1293,11 +1293,10 @@ func (s session) testCmd(args []string) int {
 // human said, and hands the file over.
 func (s session) askCmd(args []string) int {
 	root := s.root()
-	extra := s.orbitSpecQuestions(root)
 	if len(args) > 0 {
 		switch {
 		case args[0] == "--file" && len(args) > 1:
-			return ask.FromFile(root, args[1], s.out, extra...)
+			return ask.FromFile(root, args[1], s.out, s.orbitSpecQuestions(root))
 		case args[0] == "--file":
 			s.out("ask: --file wants the path of the file holding the answers")
 		default:
@@ -1305,7 +1304,7 @@ func (s session) askCmd(args []string) int {
 		}
 		return 2
 	}
-	return ask.Run(root, s.stdinFile, s.out, extra...)
+	return ask.Run(root, s.stdinFile, s.out, s.orbitSpecQuestions(root))
 }
 
 // versionCheckCmd is `procoder version --check`: the version, then what

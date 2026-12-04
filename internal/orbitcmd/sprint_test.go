@@ -270,3 +270,29 @@ func TestOrbitSprintOpenResumesItsStrandedScope(t *testing.T) {
 		t.Fatalf("rerun: exit %d, %q, state %s, %d sprints", code, f.out, stranded.State, len(f.b.Sprints))
 	}
 }
+
+// A failed open left A and B in its planned sprint; the rerun names only A.
+// B still starts with the sprint, so it is judged and named too — and if B
+// went done in between, the open refuses rather than commit it silently.
+//
+// proved by: judging only the keys given — B goes unnamed, and the done B
+// is committed.
+func TestOrbitSprintOpenNamesWhatTheStrandedSprintHolds(t *testing.T) {
+	f := newFixture(t)
+	a := f.b.AddIssue("story", "A", "", "c")
+	b := f.b.AddIssue("story", "B", "", "c")
+	stranded := f.b.AddSprint("001-ship", "future", a, b)
+	stranded.Goal = "ship"
+	a.SprintID, b.SprintID = stranded.ID, stranded.ID
+	sp := f.sprints()
+
+	b.StatusCategory = "done"
+	if code := sp.Open("ship", "2026-12-17", a.Key); code != 1 || !f.said(b.Key+" cannot be committed") || stranded.State != "future" {
+		t.Fatalf("a done story in the stranded sprint: exit %d, %q, state %s", code, f.out, stranded.State)
+	}
+	b.StatusCategory = "todo"
+	f.out = nil
+	if code := sp.Open("ship", "2026-12-17", a.Key); code != 0 || !f.said(a.Key+", "+b.Key+" committed at start") {
+		t.Fatalf("rerun: exit %d, %q", code, f.out)
+	}
+}
