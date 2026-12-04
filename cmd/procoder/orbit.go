@@ -259,7 +259,7 @@ func (s session) orbitClose(ctx context.Context, root string, conn *orbit.Conn, 
 		if len(args) != 2 {
 			return usageErr(s.stderr)
 		}
-		return orbitcmd.CloseMilestone(s.out, args[1])
+		return orbitcmd.CloseMilestone(ctx, conn, args[1], s.out)
 	}
 	return usageErr(s.stderr)
 }

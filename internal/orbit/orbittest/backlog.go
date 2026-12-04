@@ -150,6 +150,7 @@ func (s *Server) WithBacklog() *Backlog {
 	s.Handle("GET", "/milestones", b.listMilestones)
 	s.Handle("GET", "/milestones/{id}", b.getMilestone)
 	s.Handle("POST", "/milestones/{id}/issues", b.idempotent(b.milestoneIssues))
+	s.Handle("GET", "/milestones/{id}/issues", b.listMilestoneIssues)
 	s.Handle("POST", "/milestones", b.idempotent(b.createMilestone))
 	s.Handle("PATCH", "/milestones/{id}", b.patchMilestone)
 	s.Handle("POST", "/documents/markdown:export", b.exportMarkdown)
@@ -1181,8 +1182,8 @@ func (b *Backlog) getMilestone(w http.ResponseWriter, r *http.Request) {
 	Reply(w, 200, m)
 }
 
-// MilestoneIssues is what each milestone was given, by milestone ID —
-// write-only in Orbit (Orbit #516), so a test reads it here.
+// MilestoneIssues is what each milestone was given, by milestone ID, for a
+// test to read without going through the API.
 func (b *Backlog) MilestoneIssues(id string) []string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -1191,6 +1192,36 @@ func (b *Backlog) MilestoneIssues(id string) []string {
 		return ids
 	}
 	return nil
+}
+
+// listMilestoneIssues is listMilestoneIssues (API 0.7.0, Orbit #516): the
+// milestone's issues as summaries, paged 50 at a time as Orbit pages, so a
+// reader that takes only the first page is caught. An issue no longer in
+// the backlog is left out, as Orbit leaves out a deleted one.
+func (b *Backlog) listMilestoneIssues(w http.ResponseWriter, r *http.Request) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	m := b.findMilestone(r.PathValue("id"))
+	if m == nil {
+		Problem(w, 404, "not_found", "no milestone")
+		return
+	}
+	ids, _ := m["issues"].([]string)
+	from, _ := strconv.Atoi(r.URL.Query().Get("cursor"))
+	from = min(from, len(ids))
+	to := min(from+50, len(ids))
+	items := []any{}
+	for _, id := range ids[from:to] {
+		if it := b.Find(id); it != nil {
+			items = append(items, map[string]any{"id": it.ID, "key": it.Key, "status": it.Status,
+				"statusCategory": it.StatusCategory, "summary": it.Summary})
+		}
+	}
+	next := ""
+	if to < len(ids) {
+		next = strconv.Itoa(to)
+	}
+	Reply(w, 200, map[string]any{"items": items, "nextCursor": next})
 }
 
 func (b *Backlog) milestoneIssues(w http.ResponseWriter, r *http.Request) {

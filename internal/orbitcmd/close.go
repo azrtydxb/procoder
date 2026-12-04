@@ -291,12 +291,55 @@ func CloseEpic(ctx context.Context, c *orbit.Conn, key string, out func(string))
 	return 0
 }
 
-// CloseMilestone cannot be judged: Orbit's API does not list a
-// milestone's issues (Orbit #516), and a close that cannot see the
-// children must not say they are done.
-func CloseMilestone(out func(string), id string) int {
-	out("milestone " + id + " NOT checked — Orbit's API cannot list a milestone's issues yet (Orbit #516); check it in Orbit and mark it reached there")
-	return 1
+// CloseMilestone refuses while any issue in the milestone is not done,
+// naming each — the same shape as CloseEpic one level up, read through
+// listMilestoneIssues (API 0.7.0; it was not readable before Orbit #516).
+// When every issue is done it says so and leaves the milestone to a person
+// in Orbit: procoder never moves a milestone to reached.
+func CloseMilestone(ctx context.Context, c *orbit.Conn, id string, out func(string)) int {
+	ms, _, err := c.C.GetMilestone(ctx, orbitclient.GetMilestoneParams{MilestoneID: id})
+	if err != nil {
+		if orbit.Code(err) == "not_found" {
+			out("no milestone " + id + " in " + c.ProjectKey + " — `procoder backlog list` shows what exists")
+			return 2
+		}
+		return NotChecked(out, "milestone "+id, err)
+	}
+	if ms.State != "open" {
+		out("milestone " + ms.Name + " is already " + ms.State)
+		return 0
+	}
+	issues, err := milestoneIssues(ctx, c, ms.Id)
+	if err != nil {
+		return NotChecked(out, "milestone "+ms.Name, err)
+	}
+	var open []string
+	for _, it := range issues {
+		if it.StatusCategory != "done" {
+			open = append(open, fmt.Sprintf("%s [%s] %s", it.Key, it.StatusCategory, it.Summary))
+		}
+	}
+	if len(open) > 0 {
+		out("milestone " + ms.Name + " stays OPEN — these issues are not done:")
+		for _, o := range open {
+			out("  - " + o)
+		}
+		return 1
+	}
+	out(fmt.Sprintf("milestone %s: all %d issues are done — mark it reached in Orbit (%s/projects/%s/plan); procoder does not transition milestones",
+		ms.Name, len(issues), c.URL, c.ProjectKey))
+	return 0
+}
+
+// milestoneIssues is every issue in the milestone, all pages of it.
+func milestoneIssues(ctx context.Context, c *orbit.Conn, id string) ([]orbitclient.IssueSummary, error) {
+	return orbit.Pages(func(cur *string) ([]orbitclient.IssueSummary, string, error) {
+		page, _, err := c.C.ListMilestoneIssues(ctx, orbitclient.ListMilestoneIssuesParams{MilestoneID: id, Cursor: cur})
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Items, page.NextCursor, nil
+	})
 }
 
 func truncate(s string, n int) string {

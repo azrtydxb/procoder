@@ -165,15 +165,17 @@ releases the claim. A batch close paces its claims under Orbit's limit of
 
 `backlog close epic <KEY>` refuses while any child isn't done. When every
 child is done, it tells you to close the epic in Orbit. `backlog close
-milestone` says NOT checked: Orbit's API can't list a milestone's issues
-yet (Orbit #516).
+milestone <id>` does the same one level up: it lists the milestone's
+issues, refuses while any isn't done and names them, and when all are done
+tells you to mark the milestone reached in Orbit. procoder never moves an
+epic to done or a milestone to reached.
 
 ### Sprints
 
 ```sh
 procoder sprint open "ship orbit mode" --ends 2026-12-17
 procoder sprint pull PROC-123 PROC-124
-procoder sprint carry PROC-124 blocked on Orbit #516
+procoder sprint carry PROC-124 blocked on the auth rework
 procoder sprint status
 procoder sprint close
 ```
@@ -380,10 +382,7 @@ stay files.
 
 ## Not available yet
 
-| What                                       | Why                                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                                   |
-| Epics nested under milestones on the board | The same.                                                                                             |
-| `backlog scope`                            | It compares changed files against plan files; Orbit-mode plans are documents. It says so and exits 2. |
-| `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.              |
-| Moving an existing file-mode backlog       | See "Migrating an existing repository" above.                                                         |
+| What              | Why                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `backlog scope`   | It compares changed files against plan files; Orbit-mode plans are documents. It says so and exits 2. |
+| `backlog stalled` | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.              |
