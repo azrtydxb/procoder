@@ -153,7 +153,10 @@ Then procoder claims the issue and submits its evidence once:
 
 Close prints "submitted, awaiting review" with the link. procoder never
 moves an issue to done. A person does that by approving the review in
-Orbit.
+Orbit, and it has to be someone other than the person who operates the
+agent: Orbit refuses a review from the agent's own operator. Until the
+review is decided, Orbit refuses every agent write to the issue, so a
+submitted story can't be edited or carried.
 
 If the submission times out, procoder sends it again under the same key, so
 Orbit can't record it twice. If Orbit refuses the submission, procoder
@@ -177,9 +180,10 @@ procoder sprint close
 
 Orbit starts a sprint only with an end date, so `--ends` is required.
 `carry` writes its reason under `## Carried` in the story's description.
-`close` refuses while a committed story is neither done nor carried, and
-names any that are still awaiting review, so a sprint only closes with
-nothing unfinished in it. If a story was added in Orbit after procoder read
+A story awaiting review can't be carried: `carry` says so before writing
+anything. `close` refuses while a committed story is neither done nor
+carried, and names any that are still awaiting review, so a sprint only
+closes with nothing unfinished in it. If a story was added in Orbit after procoder read
 the sprint, Orbit refuses the close rather than moving that story, and
 procoder asks you to rerun. `pull` judges each story on its own: a done or
 unknown one is refused by name while the rest still pull. Orbit runs a

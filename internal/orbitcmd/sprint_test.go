@@ -61,14 +61,28 @@ func TestOrbitSprintLifecycle(t *testing.T) {
 	// B is submitted and waiting for review: still unfinished, and said so.
 	f.b.Claims["c-b"] = &orbittest.Claim{ID: "c-b", IssueID: b.ID, State: "submitted", Fence: 1}
 	f.out = nil
-	if code := sp.Close(); code != 1 || !f.said(b.Key+" — submitted, awaiting review") {
+	if code := sp.Close(); code != 1 || !f.said(b.Key+" — submitted, awaiting review") || !f.said("cannot be carried while it waits") {
 		t.Fatalf("close with B in review: exit %d, %q", code, f.out)
+	}
+	// Carrying it is refused by name before any write: Orbit refuses every
+	// agent write to a submitted issue, which on PROC surfaced as a bare
+	// fence_required.
+	patches := len(f.srv.Sent("PATCH", "/issues/"+b.ID))
+	f.out = nil
+	if code := sp.Carry(b.Key, "blocked"); code != 1 || !f.said("submitted and awaiting review") {
+		t.Fatalf("carry in review: exit %d, %q", code, f.out)
+	}
+	if len(f.srv.Sent("PATCH", "/issues/"+b.ID)) != patches {
+		t.Fatal("a carry of a story in review wrote to it")
 	}
 	delete(f.b.Claims, "c-b")
 
 	f.out = nil
 	if code := sp.Carry(b.Key, "blocked on Orbit #516"); code != 0 {
 		t.Fatalf("carry: exit %d, %q", code, f.out)
+	}
+	if len(f.srv.Sent("PATCH", "/issues/"+b.ID)) == patches {
+		t.Fatal("the carry's PATCH is not seen at /issues/<id> — the in-review no-write check above checks nothing")
 	}
 	if !strings.Contains(b.Description, "Carried") || !strings.Contains(b.Description, "blocked on Orbit #516") || b.SprintID != "" {
 		t.Fatalf("carry did not record its reason or leave the sprint: %q in %q", b.Description, b.SprintID)
