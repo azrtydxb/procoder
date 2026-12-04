@@ -20,14 +20,19 @@ import (
 //
 // It never answers anything itself. That is the whole point: an invented
 // answer is indistinguishable from a decision once it is written down.
-func Run(root string, in *os.File, out func(string)) int {
+//
+// extra is questions the caller collected where this package cannot look —
+// the spec documents an Orbit-mode repository keeps in Orbit. They are
+// asked and recorded like the rest; the hooks, which must stay offline,
+// call Collect without them.
+func Run(root string, in *os.File, out func(string), extra ...Question) int {
 	store, err := answers.Load(root)
 	if err != nil {
 		out("answers NOT read — " + err.Error())
 		out("refusing to ask again over a file that may already hold decisions")
 		return 2
 	}
-	qs, notes := Collect(root)
+	qs, notes := collectWith(root, extra)
 	for _, n := range notes {
 		out(n)
 	}
@@ -118,7 +123,10 @@ func askEach(in *os.File, out func(string), pending []Question, store Answers) i
 // when there was no terminal to ask on. The file is parsed whole before
 // anything is recorded: a partial reading of somebody's decisions is worse
 // than refusing the file.
-func FromFile(root, file string, out func(string)) int {
+//
+// extra is as for Run: without it, an answer to an Orbit spec's question
+// would be relabelled "(no longer asked)" on every write.
+func FromFile(root, file string, out func(string), extra ...Question) int {
 	raw, err := os.ReadFile(file)
 	if err != nil {
 		out("cannot read " + filepath.ToSlash(file) + " — " + err.Error())
@@ -135,7 +143,7 @@ func FromFile(root, file string, out func(string)) int {
 		out("answers NOT read — " + err.Error())
 		return 2
 	}
-	qs, notes := Collect(root)
+	qs, notes := collectWith(root, extra)
 	for _, n := range notes {
 		out(n)
 	}

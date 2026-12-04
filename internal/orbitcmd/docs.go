@@ -232,3 +232,27 @@ func ADRCheck(ctx context.Context, c *orbit.Conn, out func(string)) int {
 	}
 	return 0
 }
+
+// SpecQuestions is what each spec document in the project still has in its
+// Open questions, by the name its answers are keyed under — the name `spec
+// check` judges it by (docName), read in the author's spelling
+// (orbitText). `procoder ask` puts them to a person; without them, a spec
+// kept in Orbit had questions the gate refused on and nobody was asked.
+func SpecQuestions(ctx context.Context, c *orbit.Conn) (map[string][]string, error) {
+	list, err := documents(ctx, c, KindSpec)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]string{}
+	for _, d := range list {
+		full, _, err := c.C.GetDocument(ctx, orbitclient.GetDocumentParams{DocumentID: d.Id})
+		if err != nil {
+			return nil, err
+		}
+		if qs := spec.QuestionsIn(orbitText(full.BodyMarkdown)); len(qs) > 0 {
+			name := docName(full.Title, full.BodyMarkdown)
+			out[name] = append(out[name], qs...)
+		}
+	}
+	return out, nil
+}

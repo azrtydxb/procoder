@@ -191,3 +191,41 @@ func TestOrbitSprintOpenTakesStoriesAfterTheDate(t *testing.T) {
 		t.Fatalf("exit %d\n%s\nsprints %+v", code, out, b.Sprints)
 	}
 }
+
+// After the cutover `procoder ask` read only .procoder/specs, which no
+// longer exists: a spec kept in Orbit had open questions the gate refused
+// on and nobody was asked, and recording any answer relabelled the specs'
+// earlier answers "(no longer asked)".
+//
+// proved by: dropping the Orbit questions from askCmd — QA.md lacks the
+// question and the recorded answer's heading is "(no longer asked)".
+func TestAskCollectsOrbitSpecQuestions(t *testing.T) {
+	srv := orbittest.New(t)
+	b := srv.WithBacklog()
+	b.AddDocument("spec", "Spec: Two Names", "# Two\n\n## Open questions\n\n- Should \\[S-1\\] ship first?\n\nprocoder-id: spec/two-names\n", nil)
+	dir := orbitRepo(t, srv)
+	env := host.Env{"PROCODER_ORBIT_TOKEN": orbittest.Token, "PROCODER_ORBIT_URL": srv.URL}
+
+	code, out := runOrbit(t, dir, env, "ask")
+	qa := filepath.Join(dir, ".procoder", "ask", "QA.md")
+	raw, err := os.ReadFile(qa)
+	if code != 1 || err != nil || !strings.Contains(string(raw), "[spec] two-names") || !strings.Contains(string(raw), "Should [S-1] ship first?") {
+		t.Fatalf("ask: exit %d\n%s\nQA.md (%v):\n%s", code, out, err, raw)
+	}
+	answered := strings.Replace(string(raw), "\nAnswer:", "\nAnswer: yes, first", 1)
+	if err := os.WriteFile(qa, []byte(answered), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := runOrbit(t, dir, env, "ask", "--file", qa); code == 2 || !strings.Contains(out, "1 answer(s) recorded") {
+		t.Fatalf("ask --file: exit %d\n%s", code, out)
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, ".procoder", "ask", "answers.md"))
+	if !strings.Contains(string(got), "## [spec] two-names") || strings.Contains(string(got), "(no longer asked)") {
+		t.Fatalf("answers.md:\n%s", got)
+	}
+
+	// Orbit unreadable: said, and the rest of ask still runs.
+	if code, out := runOrbit(t, dir, host.Env{}, "ask"); code == 2 || !strings.Contains(out, "spec documents in Orbit were NOT read") {
+		t.Fatalf("no credential: exit %d\n%s", code, out)
+	}
+}

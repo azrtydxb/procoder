@@ -90,6 +90,32 @@ func Collect(root string) ([]Question, []string) {
 	return qs, notes
 }
 
+// collectWith is Collect plus questions gathered elsewhere, each asked once:
+// a spec kept both as a file and in Orbit yields the same key twice.
+func collectWith(root string, extra []Question) ([]Question, []string) {
+	qs, notes := Collect(root)
+	if len(extra) == 0 {
+		return qs, notes
+	}
+	seen := map[string]bool{}
+	for _, q := range qs {
+		seen[q.Key()] = true
+	}
+	for _, q := range extra {
+		if !seen[q.Key()] {
+			seen[q.Key()] = true
+			qs = append(qs, q)
+		}
+	}
+	sort.SliceStable(qs, func(i, j int) bool {
+		if qs[i].Source != qs[j].Source {
+			return qs[i].Source < qs[j].Source
+		}
+		return qs[i].Origin+qs[i].Text < qs[j].Origin+qs[j].Text
+	})
+	return qs, notes
+}
+
 // specQuestions reads what each spec still has undecided. It takes the WHOLE
 // Open questions section, not the `OPEN:` prefix alone: spec.Check blocks on
 // anything left in that section whatever it is called, and a collector that

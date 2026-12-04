@@ -214,7 +214,10 @@ backslash escapes added: `[S-1]` comes back as `\[S-1\]`. `spec check`,
 the controllers read the text, so a spec that passed when you pushed it
 still passes. A migrated document ends in a `procoder-id:` line; it is
 dropped before checking, and the name in it is the name the spec's
-recorded answers are found under.
+recorded answers are found under. `procoder ask` reads the same documents
+and puts their open questions to you with everything else it asks; when
+Orbit can't be read it says so and asks the rest. The gate and the hooks
+never contact Orbit, so they don't see those questions.
 
 ## Migrating an existing repository
 

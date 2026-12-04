@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"procoder/internal/ask"
 	"regexp"
 	"strconv"
 	"strings"
@@ -394,3 +395,32 @@ func resolveDraft(cwd, root, arg string) string {
 
 // issueKey is an Orbit issue key: a project key, a dash, a number.
 var issueKey = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,9}-[1-9][0-9]*$`)
+
+// orbitSpecQuestions is the open questions of the spec documents an
+// Orbit-mode repository keeps in Orbit, for `procoder ask`. Outside Orbit
+// mode it is nothing. When Orbit cannot be read it says so and asks the
+// rest: the other domains' questions do not wait on the network, and a
+// silent gap would read as "nothing to decide".
+func (s session) orbitSpecQuestions(root string) []ask.Question {
+	cfg := config.Load(root)
+	if cfg.BacklogBackend != "orbit" {
+		return nil
+	}
+	conn, ctx, _ := s.orbitOpen(cfg)
+	if conn == nil {
+		s.out("the spec documents in Orbit were NOT read — their open questions are not in this round")
+		return nil
+	}
+	byName, err := orbitcmd.SpecQuestions(ctx, conn)
+	if err != nil {
+		s.out("the spec documents in Orbit were NOT read (" + orbit.Describe(err) + ") — their open questions are not in this round")
+		return nil
+	}
+	var qs []ask.Question
+	for name, texts := range byName {
+		for _, t := range texts {
+			qs = append(qs, ask.Question{Source: "spec", Origin: name, Text: t})
+		}
+	}
+	return qs
+}

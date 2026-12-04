@@ -1293,10 +1293,11 @@ func (s session) testCmd(args []string) int {
 // human said, and hands the file over.
 func (s session) askCmd(args []string) int {
 	root := s.root()
+	extra := s.orbitSpecQuestions(root)
 	if len(args) > 0 {
 		switch {
 		case args[0] == "--file" && len(args) > 1:
-			return ask.FromFile(root, args[1], s.out)
+			return ask.FromFile(root, args[1], s.out, extra...)
 		case args[0] == "--file":
 			s.out("ask: --file wants the path of the file holding the answers")
 		default:
@@ -1304,7 +1305,7 @@ func (s session) askCmd(args []string) int {
 		}
 		return 2
 	}
-	return ask.Run(root, s.stdinFile, s.out)
+	return ask.Run(root, s.stdinFile, s.out, extra...)
 }
 
 // versionCheckCmd is `procoder version --check`: the version, then what
@@ -1821,7 +1822,10 @@ func (s session) todoCmd(args []string) int {
 			out("no task " + args[1] + " — `procoder todo list` shows what exists")
 			return 2
 		}
-		s.stdout.Write(raw)
+		if _, err := s.stdout.Write(raw); err != nil {
+			s.out("todo show: the task was not written — " + err.Error())
+			return 2
+		}
 		return 0
 	case "close":
 		if len(args) < 2 {

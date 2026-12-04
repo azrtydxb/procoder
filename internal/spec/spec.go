@@ -212,6 +212,10 @@ func OpenQuestions(root, path string) []string {
 	return questionsIn(string(raw))
 }
 
+// QuestionsIn is OpenQuestions over text already read — a spec document
+// held in Orbit, say, which has no path under .procoder/specs.
+func QuestionsIn(text string) []string { return questionsIn(text) }
+
 // questionsIn is OpenQuestions over text already read.
 func questionsIn(text string) []string {
 	body := textutil.StripComments(textutil.Section(text, "Open questions"))

@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-04 11:46 UTC. procoder reads this
+Written 2026-12-04 11:57 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -96,14 +96,14 @@ file and the agent writes it. In Orbit mode something has to call the API.
 
 Answer: draft-then-push: the command prints the template, the agent fills a draft, `procoder backlog push <draft>` validates and creates the issue. (Pascal, 2026-12-02)
 
-## (no longer asked)
+## [spec] marketplace-strategy
 
 Key: 2719610abe64
 Question: Which version of the Agent Plugins specification is current? (Research indicates v1.0.0 at agent-plugins.org)
 
 Answer: Keep open, deliberately. Not researched now, and the recorded "v1.0.0"
 
-## (no longer asked)
+## [spec] marketplace-strategy
 
 Key: 27d0beff60e8
 Question: What is the timeline for each marketplace review cycle?
@@ -497,13 +497,10 @@ Question: Which agent runs the procoder migration?
 
 Answer: Register a new agent "Claude Code (procoder)" (Pascal, 2026-12-04)
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 9cce24f54f87
 Question: How should sprint open commit stories before the sprint starts (PROC-343)?
-
-- `sprint open <goal> --ends D PROC-1 PROC-2` (recommended): open takes the stories, adds them to the new sprint while it is planned, then starts it, so they count as committed at start. `sprint pull` after that stays a late add, as Orbit means it. Additive; nothing existing changes.
-- A planning step: `sprint open` creates the sprint without starting it, `sprint pull` adds to it, and a new `sprint start` starts it. Matches Orbit's own flow, but changes what `open` means and differs from file mode, where open starts the sprint.
 
 Answer: Stories on open (Pascal, 2026-12-04)
 
@@ -695,6 +692,13 @@ Question: Does `procoder prune` delete, or print what it would delete?
 
 Answer: report by default, delete on --apply — the safe thing stays the default and the reclaim still happens in one command
 
+## [spec] auto-copilot-leak
+
+Key: be2c71e4e25a
+Question: Q2: How often should auto-copilot checks run? Manual (`copilot-leak`) or automatic (hook/post-tool-use/merge)? -- A: Manual by default, automatic in merge flow only. A periodic background poll is Part B if the user wants it.
+
+Answer: Manual by default, automatic in the merge flow only; a periodic background poll is Part B if the user wants it. (Pascal, 2026-12-04, re-recorded after Orbit re-wrapped the question)
+
 ## [decision] decisions.md
 
 Key: c02f75b2d860
@@ -763,7 +767,7 @@ interface; `[planning] method = "bmad"` is the only seam and it is read-only.
 
 Answer: backend mode: [backlog] backend = "orbit"; backlog, sprint and todo commands read and write Orbit, no local files in that mode. (Pascal, 2026-12-02)
 
-## (no longer asked)
+## [spec] marketplace-strategy
 
 Key: d7c3720d2ad7
 Question: Does the Claude Code marketplace offer a "curated" tier beyond community that requires approval?
@@ -777,14 +781,14 @@ Question: `procoder wizard` (#192): what shape may it take?
 
 Answer: Copy the `procoder run` shape — print by default, execute under an explicit flag, refuse rather than guess. Shipped in #228 as declarative markdown that executes nothing.
 
-## (no longer asked)
+## [spec] auto-copilot-leak
 
 Key: da2ab5da8026
 Question: Q1: Should COPILOT-LEAKS.md be merged into LESSONS.md, or kept separate? Keeping it separate means two files to check; merging means the lessons check sees raw Copilot findings that need classification first. -- A: Keep separate. Raw Copilot notes need a human step to become a real lesson (classify the class: mechanical/judgment/taste, name the adaptation). Merging skips that step.
 
 Answer: Keep separate. Raw Copilot notes need a human step to become a real lesson (classify the class: mechanical/judgment/taste, name the adaptation). Merging skips that step.
 
-## (no longer asked)
+## [spec] marketplace-strategy
 
 Key: de6d0d01265d
 Question: Which sections of this spec's Criteria table are release blockers and which are follow-ups? [C-07] cannot be met on our own schedule — it depends on other people's review queues.
@@ -814,7 +818,7 @@ itself on every run (filed Orbit #508).
 
 Answer: start now: reconcile the specs with the shipped #493/#494 API, seed the backlog, and build against pkg/orbitclient through a temporary replace; swap to the tag before the PR merges.
 
-## (no longer asked)
+## [spec] auto-copilot-leak
 
 Key: e3a6495c7e4b
 Question: Q3: The `copilot[bot]` — should we also check for `copilot[bot]` as issue author? Some instances use `copilot-preview[bot]`. -- A: Check for authors matching `copilot.*\[bot\]` regex. Cover both variants.
@@ -914,6 +918,13 @@ scans) now always ends "SAST was NOT run" — blocking.
 - 90s everywhere, but an over-budget scan is a non-blocking "not checked".
 
 Answer: Hook-only cap: 90s when the PreToolUse hook runs the gate, the old 10m for a direct procoder check and CI. (Pascal, 2026-10-16)
+
+## (no longer asked)
+
+Key: ef80324d83b4
+Question: Error return value of `s.stdout.Write` is not checked (errcheck) (lint) — is this finding worth fixing here, or a false positive to be explained?
+
+Answer: Fix it here: return exit 2 with the error when writing the task fails (Pascal, 2026-12-04)
 
 ## (no longer asked)
 
