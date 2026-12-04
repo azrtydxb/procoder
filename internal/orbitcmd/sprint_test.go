@@ -211,3 +211,62 @@ func TestOrbitSprintOpenLimitCountsBothDates(t *testing.T) {
 		t.Fatalf("55 days away: exit %d, %q", code, f.out)
 	}
 }
+
+// `sprint open` started the sprint at once, so every story pulled after it
+// was a late add: the live PROC sprint reported committed-at-start 0 and
+// added-late 2. Stories named on open are added while the sprint is
+// planned, then it starts; a pull afterwards is a late add, as Orbit means.
+//
+// proved by: starting the sprint before the scope change — A and B land in
+// LateAdds; dropping the pre-check — the done story's open creates a sprint.
+func TestOrbitSprintCommitsPulledScope(t *testing.T) {
+	f := newFixture(t)
+	a := f.b.AddIssue("story", "A", "", "c")
+	b := f.b.AddIssue("story", "B", "", "c")
+	c := f.b.AddIssue("story", "C", "", "c")
+	d := f.b.AddIssue("story", "D", "", "c")
+	d.StatusCategory = "done"
+	sp := f.sprints()
+
+	// One story that cannot be committed refuses the open, and nothing is made.
+	if code := sp.Open("ship", "2026-12-17", a.Key, d.Key); code != 1 || !f.said(d.Key+" cannot be committed") || !f.said("nothing was created") {
+		t.Fatalf("open with a done story: exit %d, %q", code, f.out)
+	}
+	if len(f.b.Sprints) != 0 {
+		t.Fatalf("a refused open left a sprint: %+v", f.b.Sprints)
+	}
+
+	f.out = nil
+	if code := sp.Open("ship", "2026-12-17", a.Key, b.Key); code != 0 || !f.said(a.Key+", "+b.Key+" committed at start") {
+		t.Fatalf("open: exit %d, %q", code, f.out)
+	}
+	s := f.b.Sprints[0]
+	if s.State != "active" || a.SprintID != s.ID || b.SprintID != s.ID || len(s.LateAdds) != 0 {
+		t.Fatalf("want A and B committed at start of an active sprint: state %s, late %v", s.State, s.LateAdds)
+	}
+	f.out = nil
+	if code := sp.Pull([]string{c.Key}); code != 0 {
+		t.Fatalf("pull: exit %d, %q", code, f.out)
+	}
+	if len(s.LateAdds) != 1 || s.LateAdds[0] != c.ID {
+		t.Fatalf("a pull after the start is a late add: %v", s.LateAdds)
+	}
+}
+
+// An open whose scope change failed leaves a planned sprint holding some of
+// its stories; the rerun finishes that sprint instead of refusing those
+// stories as "in another sprint" or creating a second sprint.
+//
+// proved by: refusing a story already in the stranded sprint — the rerun
+// says "cannot be committed".
+func TestOrbitSprintOpenResumesItsStrandedScope(t *testing.T) {
+	f := newFixture(t)
+	a := f.b.AddIssue("story", "A", "", "c")
+	stranded := f.b.AddSprint("001-ship", "future", a)
+	stranded.Goal = "ship"
+	a.SprintID = stranded.ID
+	sp := f.sprints()
+	if code := sp.Open("ship", "2026-12-17", a.Key); code != 0 || stranded.State != "active" || len(f.b.Sprints) != 1 {
+		t.Fatalf("rerun: exit %d, %q, state %s, %d sprints", code, f.out, stranded.State, len(f.b.Sprints))
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"procoder/internal/host"
 	"procoder/internal/orbit/orbittest"
@@ -164,5 +165,29 @@ func TestOrbitSeedTakesATitleWithSpaces(t *testing.T) {
 	code, out := runOrbit(t, dir, env, "backlog", "seed", "Spec: Two Words")
 	if strings.Contains(out, "usage:") || !strings.Contains(out, "no spec Spec: Two Words in") {
 		t.Fatalf("exit %d\n%s", code, out)
+	}
+}
+
+// What follows `--ends <date>` is the stories the sprint commits to; a word
+// there that is not an issue key is refused rather than joined to the goal.
+//
+// proved by: treating the words after the date as goal — the bogus word is
+// accepted.
+func TestOrbitSprintOpenTakesStoriesAfterTheDate(t *testing.T) {
+	srv := orbittest.New(t)
+	b := srv.WithBacklog()
+	story := b.AddIssue("story", "S", "", "c")
+	dir := orbitRepo(t, srv)
+	env := host.Env{"PROCODER_ORBIT_TOKEN": orbittest.Token, "PROCODER_ORBIT_URL": srv.URL}
+	if code, out := runOrbit(t, dir, env, "sprint", "open", "ship", "it", "--ends", "2099-01-01", story.Key, "oops"); code != 2 || !strings.Contains(out, `"oops" after --ends is not an issue key`) {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+	if len(b.Sprints) != 0 {
+		t.Fatal("a refused open reached Orbit")
+	}
+	ends := time.Now().AddDate(0, 0, 7).Format("2006-01-02")
+	code, out := runOrbit(t, dir, env, "sprint", "open", "ship", "it", "--ends", ends, story.Key)
+	if code != 0 || !strings.Contains(out, story.Key+" committed at start") || len(b.Sprints) != 1 || b.Sprints[0].Goal != "ship it" {
+		t.Fatalf("exit %d\n%s\nsprints %+v", code, out, b.Sprints)
 	}
 }

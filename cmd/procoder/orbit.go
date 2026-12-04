@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -267,8 +269,25 @@ func (s session) orbitClose(ctx context.Context, root string, conn *orbit.Conn, 
 func (s session) orbitSprint(sp *orbitcmd.Sprints, args []string) int {
 	switch args[0] {
 	case "open":
-		ends, goal := flagIn(args[1:], "--ends")
-		return sp.Open(goal, ends)
+		// `open <goal words> --ends D [KEY...]`: what follows the date is
+		// the stories the sprint commits to, so a goal word that happens to
+		// look like a key stays in the goal.
+		rest, keys := args[1:], []string(nil)
+		for i := 0; i+1 < len(rest); i++ {
+			if rest[i] == "--ends" {
+				keys = rest[i+2:]
+				rest = rest[:i+2]
+				break
+			}
+		}
+		for _, k := range keys {
+			if !issueKey.MatchString(k) {
+				fmt.Fprintf(s.stderr, "sprint open: %q after --ends is not an issue key — the goal goes before --ends, the stories after it\n", k)
+				return 2
+			}
+		}
+		ends, goal := flagIn(rest, "--ends")
+		return sp.Open(goal, ends, keys...)
 	case "pull":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
@@ -372,3 +391,6 @@ func resolveDraft(cwd, root, arg string) string {
 	}
 	return here
 }
+
+// issueKey is an Orbit issue key: a project key, a dash, a number.
+var issueKey = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,9}-[1-9][0-9]*$`)

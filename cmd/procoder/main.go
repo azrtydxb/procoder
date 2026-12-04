@@ -406,8 +406,10 @@ const usage = `usage: procoder <command> [args]
   security [--deep]    secrets over the changed files (gitleaks — blocking);
                        --deep adds SAST (semgrep) and dependency vulns
                        (osv-scanner) over the whole repository
-  sprint <sub>         scope-boxed sprints over the backlog: open <goal> |
-                       pull <story-id>... | carry <story-id> <reason> |
+  sprint <sub>         scope-boxed sprints over the backlog: open <goal>
+                       (Orbit: --ends YYYY-MM-DD [story-id...], the stories
+                       committed at start) | pull <story-id>... |
+                       carry <story-id> <reason> |
                        status | close — one active sprint at a time, close
                        refuses while a committed story is neither done nor
                        explicitly carried back with a reason

@@ -173,15 +173,19 @@ epic to done or a milestone to reached.
 ### Sprints
 
 ```sh
-procoder sprint open "ship orbit mode" --ends 2026-12-17
-procoder sprint pull PROC-123 PROC-124
+procoder sprint open "ship orbit mode" --ends 2026-12-17 PROC-123 PROC-124
+procoder sprint pull PROC-125
 procoder sprint carry PROC-124 blocked on the auth rework
 procoder sprint status
 procoder sprint close
 ```
 
 Orbit starts a sprint only with an end date, so `--ends` is required.
-`carry` writes its reason under `## Carried` in the story's description.
+The stories named after the date are added while the sprint is still
+planned and then it starts, so Orbit counts them as committed at start.
+If any of them is done, missing, or in another sprint, nothing is created.
+A story pulled after the start is a late add in Orbit's sprint report, as
+it should be; pull the plan on `open`, not after it. `carry` writes its reason under `## Carried` in the story's description.
 A story awaiting review can't be carried: `carry` says so before writing
 anything. `close` refuses while a committed story is neither done nor
 carried, and names any that are still awaiting review, so a sprint only

@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-04 11:10 UTC. procoder reads this
+Written 2026-12-04 11:46 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -413,14 +413,10 @@ Question: The principles hook delivers 2KB of a 10KB document — what do we do 
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
 
-## [decision] decisions.md
+## (no longer asked)
 
 Key: 7ab37c91b301
 Question: Which Orbit issues should be filed from the live check?
-
-- File all four (recommended): Reject on a proposed decision record does nothing and says nothing; the review page labels the evidence's repository URL "Pull request"; documents (specs, plans, decision records) can't be archived or deleted in the API or the UI; a pending review on an archived issue stays in the Reviews queue with no way to close it.
-- File only the two bugs: the silent Reject and the "Pull request" label.
-- Don't file.
 
 Answer: File all four (Pascal, 2026-12-04)
 
@@ -500,6 +496,16 @@ Key: 9c4955832543
 Question: Which agent runs the procoder migration?
 
 Answer: Register a new agent "Claude Code (procoder)" (Pascal, 2026-12-04)
+
+## [decision] decisions.md
+
+Key: 9cce24f54f87
+Question: How should sprint open commit stories before the sprint starts (PROC-343)?
+
+- `sprint open <goal> --ends D PROC-1 PROC-2` (recommended): open takes the stories, adds them to the new sprint while it is planned, then starts it, so they count as committed at start. `sprint pull` after that stays a late add, as Orbit means it. Additive; nothing existing changes.
+- A planning step: `sprint open` creates the sprint without starting it, `sprint pull` adds to it, and a new `sprint start` starts it. Matches Orbit's own flow, but changes what `open` means and differs from file mode, where open starts the sprint.
+
+Answer: Stories on open (Pascal, 2026-12-04)
 
 ## [decision] decisions.md
 

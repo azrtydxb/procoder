@@ -866,6 +866,10 @@ type Sprint struct {
 	ID, Name, Goal, State, Retrospective string
 	Version                              int64
 	Members                              []string // issue IDs in scope, ever
+	// LateAdds is the members added while the sprint was active: Orbit's
+	// late_add, which its report counts as added after start rather than
+	// committed at start (internal/sprints/service.go, addedLate).
+	LateAdds []string
 	// Removed is the members that left at the close, unfinished.
 	Removed []string
 	// CreatedAt, StartedAt and ClosedAt are the sprint's own times;
@@ -1099,6 +1103,9 @@ func (b *Backlog) sprintStep(step string) http.HandlerFunc {
 					return
 				}
 				sp.Members = append(sp.Members, id)
+				if sp.State == "active" {
+					sp.LateAdds = append(sp.LateAdds, id)
+				}
 				b.Find(id).SprintID = sp.ID
 			}
 			for _, id := range in.Remove {
