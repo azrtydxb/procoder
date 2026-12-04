@@ -564,3 +564,17 @@ check` had passed both of them, as had `procoder format`, which called
   `TestMigrateVerifyAcceptsOrbitsSpelling` pin the behaviour. The run now
   backs off on `lock_timeout`, and verify compares against Orbit's own
   round-trip of the file's text. Against PROC: 418 of 418 items verified.
+
+## 2026-12-04 orbit migration (self) — a file procoder writes that procoder's gate refuses
+
+- Class: mechanical
+
+- Adaptation: `--cleanup` requires `.procoder/orbit-map.json` to be
+  committed, but the first real map, 418 items, could not be. The gate's
+  secret scan read every `"idempotencyKey": "<sha256>"` as a leaked
+  credential, and Prettier found the file unformatted. The tests applied
+  and resumed maps but never put one through the gate. A complete entry
+  now drops its derivable key, and `Save` writes short arrays the way
+  Prettier does. `TestTheMapOfACompleteRunCanBeCommitted` runs the real
+  secret scan and formatter over an applied fixture's map. A file procoder
+  asks the user to commit has to pass procoder's own gate in a test.

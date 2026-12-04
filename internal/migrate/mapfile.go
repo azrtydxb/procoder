@@ -26,9 +26,14 @@ const (
 
 // Entry is one item's replay state.
 type Entry struct {
-	Key            *string  `json:"key"`
-	ID             *string  `json:"id"`
-	IdempotencyKey string   `json:"idempotencyKey"`
+	Key *string `json:"key"`
+	ID  *string `json:"id"`
+	// IdempotencyKey is the create's key, derived from the repository,
+	// the project and the ref (CreateKey). It is kept only while the item
+	// is in flight: a complete entry sends nothing more, and a hex value
+	// under a name ending in "key" reads to a secret scanner as a
+	// credential, which would stop the map being committed.
+	IdempotencyKey string   `json:"idempotencyKey,omitempty"`
 	SourceSHA256   string   `json:"sourceSha256"`
 	State          string   `json:"state"`
 	Done           []string `json:"done"`
@@ -93,24 +98,79 @@ func LoadMap(root string) (*Map, error) {
 // Save, and an unwritable map stops the run: an unmapped create would be
 // duplicated on resume.
 func (m *Map) Save() error {
+	for _, e := range m.Items {
+		if e.State == StateComplete {
+			e.IdempotencyKey = ""
+		}
+	}
 	raw, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return err
 	}
+	raw = inlineShortArrays(raw)
 	if err := store.WriteFile(m.root, MapFile, append(raw, '\n'), 0o644); err != nil {
 		return fmt.Errorf("cannot write %s: %v — stopping before the next write, since an unmapped create would be duplicated on resume", MapFile, err)
 	}
 	return nil
 }
 
-// Entry is the entry for ref, created pending when absent.
+// Entry is the entry for ref, created pending when absent. An entry read
+// back without its key (a complete one) gets it derived again.
 func (m *Map) Entry(ref, createKey, sha string) *Entry {
 	e := m.Items[ref]
 	if e == nil {
 		e = &Entry{IdempotencyKey: createKey, SourceSHA256: sha, State: StatePending, Done: []string{}}
 		m.Items[ref] = e
 	}
+	if e.IdempotencyKey == "" {
+		e.IdempotencyKey = createKey
+	}
 	return e
+}
+
+// prettierWidth is prettier's default print width, which the repository's
+// formatter applies to the map like any other JSON file.
+const prettierWidth = 80
+
+// inlineShortArrays puts an array of plain values on one line when it fits
+// in prettierWidth, as prettier does, so the map comes out formatted and
+// the gate accepts it as written. MarshalIndent puts every element on its
+// own line; a longer array stays that way, which is also prettier's form.
+func inlineShortArrays(raw []byte) []byte {
+	lines := strings.Split(string(raw), "\n")
+	var out []string
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		if !strings.HasSuffix(l, "[") {
+			out = append(out, l)
+			continue
+		}
+		var elems []string
+		j := i + 1
+		for ; j < len(lines); j++ {
+			t := strings.TrimSpace(lines[j])
+			if strings.HasPrefix(t, "]") {
+				break
+			}
+			if strings.HasSuffix(t, "{") || strings.HasSuffix(t, "[") {
+				j = -1 // nested: leave the array as it is
+				break
+			}
+			elems = append(elems, strings.TrimSuffix(t, ","))
+		}
+		if j < 0 || j >= len(lines) {
+			out = append(out, l)
+			continue
+		}
+		one := l + strings.Join(elems, ", ") + strings.TrimSpace(lines[j])
+		if len(one) > prettierWidth {
+			out = append(out, l)
+			continue
+		}
+		out = append(out, one)
+		i = j
+	}
+	return []byte(strings.Join(out, "\n"))
 }
 
 // Refs is every mapped ref, sorted.

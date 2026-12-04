@@ -308,8 +308,10 @@ this migration did not create, and says how many.
 
 It records every step in `.procoder/orbit-map.json`: each item before its
 create is sent, with the `Idempotency-Key` derived from the repository and the
-procoder ID, and again after each later step. Commit that file; it stays after
-cleanup so an old ID still resolves.
+procoder ID, and again after each later step. Once an item is complete its
+entry keeps no key, so the finished map passes the gate's secret scan and
+formatting as written. Commit that file; it stays after cleanup so an old ID
+still resolves.
 
 **Resuming.** If the run stops (network, Ctrl-C, a refused grant, a 412),
 fix the cause and run the same command again. It resends every `pending`
