@@ -165,20 +165,28 @@ releases the claim. A batch close paces its claims under Orbit's limit of
 
 `backlog close epic <KEY>` refuses while any child isn't done. When every
 child is done, it tells you to close the epic in Orbit. `backlog close
-milestone` says NOT checked: Orbit's API can't list a milestone's issues
-yet (Orbit #516).
+milestone <id>` does the same one level up: it lists the milestone's
+issues, refuses while any isn't done and names them, and when all are done
+tells you to mark the milestone reached in Orbit. procoder never moves an
+epic to done or a milestone to reached.
 
 ### Sprints
 
 ```sh
-procoder sprint open "ship orbit mode" --ends 2026-12-17
-procoder sprint pull PROC-123 PROC-124
-procoder sprint carry PROC-124 blocked on Orbit #516
+procoder sprint open "ship orbit mode" --ends 2026-12-17 PROC-123 PROC-124
+procoder sprint pull PROC-125
+procoder sprint carry PROC-124 blocked on the auth rework
 procoder sprint status
 procoder sprint close
 ```
 
 Orbit starts a sprint only with an end date, so `--ends` is required.
+The stories named after the date are added while the sprint is still
+planned and then it starts, so Orbit counts them as committed at start.
+If any of them is done, missing, or in another sprint, nothing is created.
+A story pulled after the start is a late add in Orbit's sprint report, as
+it should be; pull the plan on `open`, not after it.
+
 `carry` writes its reason under `## Carried` in the story's description.
 A story awaiting review can't be carried: `carry` says so before writing
 anything. `close` refuses while a committed story is neither done nor
@@ -208,7 +216,10 @@ backslash escapes added: `[S-1]` comes back as `\[S-1\]`. `spec check`,
 the controllers read the text, so a spec that passed when you pushed it
 still passes. A migrated document ends in a `procoder-id:` line; it is
 dropped before checking, and the name in it is the name the spec's
-recorded answers are found under.
+recorded answers are found under. `procoder ask` reads the same documents
+and puts their open questions to you with everything else it asks; when
+Orbit can't be read it says so and asks the rest. The gate and the hooks
+never contact Orbit, so they don't see those questions.
 
 ## Migrating an existing repository
 
@@ -380,10 +391,7 @@ stay files.
 
 ## Not available yet
 
-| What                                       | Why                                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `backlog close milestone`                  | Orbit can't list a milestone's issues (Orbit #516).                                                   |
-| Epics nested under milestones on the board | The same.                                                                                             |
-| `backlog scope`                            | It compares changed files against plan files; Orbit-mode plans are documents. It says so and exits 2. |
-| `backlog stalled`                          | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.              |
-| Moving an existing file-mode backlog       | See "Migrating an existing repository" above.                                                         |
+| What              | Why                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `backlog scope`   | It compares changed files against plan files; Orbit-mode plans are documents. It says so and exits 2. |
+| `backlog stalled` | It reads backlog files' git history, which Orbit mode doesn't have. It says NOT checked.              |

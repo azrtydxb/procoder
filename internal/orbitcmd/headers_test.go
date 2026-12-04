@@ -2,6 +2,7 @@ package orbitcmd
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -90,13 +91,21 @@ func TestOrbitClientHeaders(t *testing.T) {
 	})
 	t.Run("a newer minor warns and continues", func(t *testing.T) {
 		s := orbittest.New(t)
-		s.APIVersion = "0.9.0"
+		// One minor past the client's own version, so the case stays
+		// "newer" through every client bump (it was a literal 0.9.0, which
+		// the v0.9.0 client made equal).
+		var major, minor int
+		if _, err := fmt.Sscanf(orbitclient.SpecVersion, "%d.%d", &major, &minor); err != nil {
+			t.Fatalf("client SpecVersion %q: %v", orbitclient.SpecVersion, err)
+		}
+		newer := fmt.Sprintf("%d.%d.0", major, minor+1)
+		s.APIVersion = newer
 		var warned []string
 		if _, err := orbit.Open(ctx, s.Config(), s.Env(), "test", func(w string) { warned = append(warned, w) }); err != nil {
 			t.Fatal(err)
 		}
-		if len(warned) != 1 || !strings.Contains(warned[0], "0.9.0") {
-			t.Fatalf("want one warning naming 0.9.0, got %v", warned)
+		if len(warned) != 1 || !strings.Contains(warned[0], newer) {
+			t.Fatalf("want one warning naming %s, got %v", newer, warned)
 		}
 	})
 	t.Run("go.mod requires the client at a release tag", func(t *testing.T) {

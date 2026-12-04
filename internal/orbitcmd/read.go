@@ -161,10 +161,10 @@ func List(ctx context.Context, c *orbit.Conn, out func(string)) int {
 	return 0
 }
 
-// Board prints the tree: milestones, each epic with its stories, then
-// stories without an epic. Milestone membership cannot be read through
-// Orbit's API (Orbit #516), so epics are not nested under milestones and
-// the board says so rather than nesting them wrongly.
+// Board prints the tree: each milestone with its epics, each epic with its
+// stories, then the epics no milestone holds, then stories without an epic.
+// Membership is read through listMilestoneIssues (API 0.7.0); an epic is
+// printed once, under the first milestone that holds it.
 func Board(ctx context.Context, c *orbit.Conn, out func(string)) int {
 	p, err := readProject(ctx, c)
 	if err != nil {
@@ -184,20 +184,45 @@ func Board(ctx context.Context, c *orbit.Conn, out func(string)) int {
 		out("the backlog in " + c.ProjectKey + " is empty — `procoder backlog epic <title>` drafts one to push")
 		return 0
 	}
-	for _, m := range p.milestones {
-		out(fmt.Sprintf("MILESTONE %s — target %s, %d issue(s)  [%s]", m.Name, targetOf(m), m.IssueCount, m.State))
-	}
-	if len(p.milestones) > 0 {
-		out("  (which epics belong to which milestone is not readable through Orbit's API yet — Orbit #516)")
-	}
 	epicIDs := map[string]bool{}
 	for _, e := range epics {
 		epicIDs[e.Id] = true
-		out(fmt.Sprintf("  EPIC %s — %s  [%s]", e.Key, e.Summary, e.StatusCategory))
+	}
+	printed := map[string]bool{}
+	epic := func(e orbitclient.Issue, indent string) {
+		printed[e.Id] = true
+		out(fmt.Sprintf("%sEPIC %s — %s  [%s]", indent, e.Key, e.Summary, e.StatusCategory))
 		for _, s := range stories {
 			if s.ParentId != nil && *s.ParentId == e.Id {
-				out(p.storyLine(types, s))
+				out(indent + p.storyLine(types, s))
 			}
+		}
+	}
+	code := 0
+	for _, m := range p.milestones {
+		out(fmt.Sprintf("MILESTONE %s — target %s, %d issue(s)  [%s]", m.Name, targetOf(m), m.IssueCount, m.State))
+		if m.IssueCount == 0 {
+			continue
+		}
+		members, err := milestoneIssues(ctx, c, m.Id)
+		if err != nil {
+			// One unreadable milestone is said where it stands; the rest of
+			// the board is still the board. Its epics print below, unnested.
+			out("  (its issues NOT checked — " + orbit.Describe(err) + ")")
+			code = 1
+			continue
+		}
+		for _, it := range members {
+			for _, e := range epics {
+				if e.Id == it.Id && !printed[e.Id] {
+					epic(e, "  ")
+				}
+			}
+		}
+	}
+	for _, e := range epics {
+		if !printed[e.Id] {
+			epic(e, "")
 		}
 	}
 	headed := false
@@ -222,7 +247,7 @@ func Board(ctx context.Context, c *orbit.Conn, out func(string)) int {
 		summary += " — sprint " + p.active.Name + " active"
 	}
 	out(summary)
-	return 0
+	return code
 }
 
 func (p *project) storyLine(types connTypes, s orbitclient.Issue) string {

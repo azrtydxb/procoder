@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"procoder/internal/host"
 	"procoder/internal/orbit/orbittest"
@@ -164,5 +165,84 @@ func TestOrbitSeedTakesATitleWithSpaces(t *testing.T) {
 	code, out := runOrbit(t, dir, env, "backlog", "seed", "Spec: Two Words")
 	if strings.Contains(out, "usage:") || !strings.Contains(out, "no spec Spec: Two Words in") {
 		t.Fatalf("exit %d\n%s", code, out)
+	}
+}
+
+// What follows `--ends <date>` is the stories the sprint commits to; a word
+// there that is not an issue key is refused rather than joined to the goal.
+//
+// proved by: treating the words after the date as goal — the bogus word is
+// accepted.
+func TestOrbitSprintOpenTakesStoriesAfterTheDate(t *testing.T) {
+	srv := orbittest.New(t)
+	b := srv.WithBacklog()
+	story := b.AddIssue("story", "S", "", "c")
+	dir := orbitRepo(t, srv)
+	env := host.Env{"PROCODER_ORBIT_TOKEN": orbittest.Token, "PROCODER_ORBIT_URL": srv.URL}
+	if code, out := runOrbit(t, dir, env, "sprint", "open", "ship", "it", "--ends", "2099-01-01", story.Key, "oops"); code != 2 || !strings.Contains(out, `"oops" after --ends is not an issue key`) {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+	if len(b.Sprints) != 0 {
+		t.Fatal("a refused open reached Orbit")
+	}
+	ends := time.Now().AddDate(0, 0, 7).Format("2006-01-02")
+	code, out := runOrbit(t, dir, env, "sprint", "open", "ship", "it", "--ends", ends, story.Key)
+	if code != 0 || !strings.Contains(out, story.Key+" committed at start") || len(b.Sprints) != 1 || b.Sprints[0].Goal != "ship it" {
+		t.Fatalf("exit %d\n%s\nsprints %+v", code, out, b.Sprints)
+	}
+}
+
+// After the cutover `procoder ask` read only .procoder/specs, which no
+// longer exists: a spec kept in Orbit had open questions the gate refused
+// on and nobody was asked, and recording any answer relabelled the specs'
+// earlier answers "(no longer asked)".
+//
+// proved by: dropping the Orbit questions from askCmd — QA.md lacks the
+// question and the recorded answer's heading is "(no longer asked)";
+// passing no Keep while Orbit is unreadable — the label is lost; returning
+// Run's own code when Orbit was not read — the unreadable round exits 0.
+func TestAskCollectsOrbitSpecQuestions(t *testing.T) {
+	srv := orbittest.New(t)
+	b := srv.WithBacklog()
+	b.AddDocument("spec", "Spec: Two Names", "# Two\n\n## Open questions\n\n- Should \\[S-1\\] ship first?\n\nprocoder-id: spec/two-names\n", nil)
+	dir := orbitRepo(t, srv)
+	env := host.Env{"PROCODER_ORBIT_TOKEN": orbittest.Token, "PROCODER_ORBIT_URL": srv.URL}
+
+	code, out := runOrbit(t, dir, env, "ask")
+	qa := filepath.Join(dir, ".procoder", "ask", "QA.md")
+	raw, err := os.ReadFile(qa)
+	if code != 1 || err != nil || !strings.Contains(string(raw), "[spec] two-names") || !strings.Contains(string(raw), "Should [S-1] ship first?") {
+		t.Fatalf("ask: exit %d\n%s\nQA.md (%v):\n%s", code, out, err, raw)
+	}
+	answered := strings.Replace(string(raw), "\nAnswer:", "\nAnswer: yes, first", 1)
+	if err := os.WriteFile(qa, []byte(answered), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := runOrbit(t, dir, env, "ask", "--file", qa); code == 2 || !strings.Contains(out, "1 answer(s) recorded") {
+		t.Fatalf("ask --file: exit %d\n%s", code, out)
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, ".procoder", "ask", "answers.md"))
+	if !strings.Contains(string(got), "## [spec] two-names") || strings.Contains(string(got), "(no longer asked)") {
+		t.Fatalf("answers.md:\n%s", got)
+	}
+
+	// Orbit unreadable: said, the rest of ask still runs, and the round is
+	// not reported clean — exit 1, never "nothing to decide".
+	code, out = runOrbit(t, dir, host.Env{}, "ask")
+	if code != 1 || !strings.Contains(out, "spec documents in Orbit were NOT read") || strings.Contains(out, "nothing to decide") {
+		t.Fatalf("no credential: exit %d\n%s", code, out)
+	}
+	// Recording another answer while Orbit is unreadable keeps the Orbit
+	// spec's label: whether its question is still asked is unknown.
+	other := filepath.Join(t.TempDir(), "other.md")
+	if err := os.WriteFile(other, []byte("## x\n\nKey: unrelated-answer\nQuestion: q\n\nAnswer: a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := runOrbit(t, dir, host.Env{}, "ask", "--file", other); code != 1 || !strings.Contains(out, "was not read") {
+		t.Fatalf("--file without Orbit: exit %d\n%s", code, out)
+	}
+	got, _ = os.ReadFile(filepath.Join(dir, ".procoder", "ask", "answers.md"))
+	if !strings.Contains(string(got), "## [spec] two-names") {
+		t.Fatalf("the Orbit spec's answer lost its label while Orbit was unreadable:\n%s", got)
 	}
 }

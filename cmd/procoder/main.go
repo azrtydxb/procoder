@@ -406,8 +406,10 @@ const usage = `usage: procoder <command> [args]
   security [--deep]    secrets over the changed files (gitleaks — blocking);
                        --deep adds SAST (semgrep) and dependency vulns
                        (osv-scanner) over the whole repository
-  sprint <sub>         scope-boxed sprints over the backlog: open <goal> |
-                       pull <story-id>... | carry <story-id> <reason> |
+  sprint <sub>         scope-boxed sprints over the backlog: open <goal>
+                       (Orbit: --ends YYYY-MM-DD [story-id...], the stories
+                       committed at start) | pull <story-id>... |
+                       carry <story-id> <reason> |
                        status | close — one active sprint at a time, close
                        refuses while a committed story is neither done nor
                        explicitly carried back with a reason
@@ -1294,7 +1296,7 @@ func (s session) askCmd(args []string) int {
 	if len(args) > 0 {
 		switch {
 		case args[0] == "--file" && len(args) > 1:
-			return ask.FromFile(root, args[1], s.out)
+			return ask.FromFile(root, args[1], s.out, s.orbitSpecQuestions(root))
 		case args[0] == "--file":
 			s.out("ask: --file wants the path of the file holding the answers")
 		default:
@@ -1302,7 +1304,7 @@ func (s session) askCmd(args []string) int {
 		}
 		return 2
 	}
-	return ask.Run(root, s.stdinFile, s.out)
+	return ask.Run(root, s.stdinFile, s.out, s.orbitSpecQuestions(root))
 }
 
 // versionCheckCmd is `procoder version --check`: the version, then what
@@ -1819,7 +1821,10 @@ func (s session) todoCmd(args []string) int {
 			out("no task " + args[1] + " — `procoder todo list` shows what exists")
 			return 2
 		}
-		s.stdout.Write(raw)
+		if _, err := s.stdout.Write(raw); err != nil {
+			s.out("todo show: the task was not written — " + err.Error())
+			return 2
+		}
 		return 0
 	case "close":
 		if len(args) < 2 {

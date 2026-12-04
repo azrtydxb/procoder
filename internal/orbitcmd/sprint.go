@@ -54,7 +54,7 @@ func (sp *Sprints) active() (*orbitclient.Sprint, error) {
 
 // Open creates and starts a sprint. ends is required: Orbit starts a
 // sprint only with an end date, and procoder does not invent one.
-func (sp *Sprints) Open(goal, ends string) int {
+func (sp *Sprints) Open(goal, ends string, keys ...string) int {
 	out := sp.Out
 	if strings.TrimSpace(goal) == "" || textutil.Slug(goal) == "" {
 		out("a sprint needs a goal — `procoder sprint open <goal words...> --ends YYYY-MM-DD`")
@@ -106,6 +106,27 @@ func (sp *Sprints) Open(goal, ends string) int {
 			"(procoder never writes it; [sprint] retro = \"off\" turns this gate off)")
 		return 1
 	}
+	// The stories this sprint commits to, judged before anything is
+	// created: one that cannot be committed refuses the whole open, so a
+	// refusal leaves no sprint behind.
+	// A stranded sprint already holds what the failed open added: those
+	// stories start with it too, so they are judged and named like the
+	// ones given now — a story that went done since is not committed
+	// silently.
+	if stranded != nil {
+		members, err := sprintMembers(sp.Ctx, sp.Conn, stranded.Id)
+		if err != nil {
+			return NotChecked(out, "sprint open", err)
+		}
+		for _, m := range members {
+			keys = append(keys, m.IssueKey)
+		}
+	}
+	stories, ok := sp.committable(keys, stranded)
+	if !ok {
+		out("sprint not opened — nothing was created")
+		return 1
+	}
 	created := stranded
 	name := ""
 	if created != nil {
@@ -120,6 +141,23 @@ func (sp *Sprints) Open(goal, ends string) int {
 			return 1
 		}
 	}
+	// Added while the sprint is planned, Orbit counts them as committed at
+	// start; added after StartSprint, every one is a late add, and the
+	// sprint's committed scope and velocity read as nothing planned.
+	var add, pulled []string
+	for _, it := range stories {
+		if it.SprintId == nil || *it.SprintId != created.Id {
+			add = append(add, it.Id)
+		}
+		pulled = append(pulled, it.Key)
+	}
+	if len(add) > 0 {
+		if err := sp.scope(created, add, nil); err != nil {
+			out("sprint " + name + " created but its stories were not added (" + orbit.Describe(err) +
+				") — not started; rerun the same `procoder sprint open` to finish it")
+			return 1
+		}
+	}
 	_, resp, err := sp.Conn.C.GetSprint(sp.Ctx, orbitclient.GetSprintParams{SprintID: created.Id})
 	if err != nil {
 		out("sprint " + name + " created but not started: " + orbit.Describe(err) + " — start it in Orbit")
@@ -131,8 +169,42 @@ func (sp *Sprints) Open(goal, ends string) int {
 		out("sprint " + name + " created but not started: " + orbit.Describe(err) + " — start it in Orbit")
 		return 1
 	}
-	out("sprint " + name + " started, ends " + ends + " — pull the stories this goal needs with `procoder sprint pull <KEY>...`")
+	if len(pulled) > 0 {
+		out("sprint " + name + " started, ends " + ends + ", with " + strings.Join(pulled, ", ") +
+			" committed at start — a later `procoder sprint pull` is a late add")
+		return 0
+	}
+	out("sprint " + name + " started, ends " + ends + " — pull the stories this goal needs with `procoder sprint pull <KEY>...`" +
+		" (stories named on `sprint open` count as committed at start; pulled now, they are late adds)")
 	return 0
+}
+
+// committable reads each story an open names and refuses, by name, one
+// that does not exist, is done, or is already in another open sprint. A
+// story already in the stranded sprint being resumed is fine. ok is false
+// when any was refused.
+func (sp *Sprints) committable(keys []string, stranded *orbitclient.Sprint) ([]orbitclient.Issue, bool) {
+	var stories []orbitclient.Issue
+	ok := true
+	seen := map[string]bool{}
+	for _, k := range keys {
+		it, _, err := sp.Conn.C.GetIssue(sp.Ctx, orbitclient.GetIssueParams{IssueRef: k})
+		switch {
+		case err != nil:
+			sp.Out(k + " cannot be committed: " + orbit.Describe(err))
+			ok = false
+		case done(*it):
+			sp.Out(k + " cannot be committed: already done — nothing to commit to")
+			ok = false
+		case it.SprintId != nil && (stranded == nil || *it.SprintId != stranded.Id):
+			sp.Out(k + " cannot be committed: it is already in another sprint — carry it out of that one first")
+			ok = false
+		case !seen[it.Id]:
+			seen[it.Id] = true
+			stories = append(stories, *it)
+		}
+	}
+	return stories, ok
 }
 
 // scope adds or removes issues from the active sprint, with If-Match.

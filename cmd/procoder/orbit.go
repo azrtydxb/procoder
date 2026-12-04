@@ -2,9 +2,13 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"procoder/internal/ask"
+	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -259,7 +263,7 @@ func (s session) orbitClose(ctx context.Context, root string, conn *orbit.Conn, 
 		if len(args) != 2 {
 			return usageErr(s.stderr)
 		}
-		return orbitcmd.CloseMilestone(s.out, args[1])
+		return orbitcmd.CloseMilestone(ctx, conn, args[1], s.out)
 	}
 	return usageErr(s.stderr)
 }
@@ -267,8 +271,25 @@ func (s session) orbitClose(ctx context.Context, root string, conn *orbit.Conn, 
 func (s session) orbitSprint(sp *orbitcmd.Sprints, args []string) int {
 	switch args[0] {
 	case "open":
-		ends, goal := flagIn(args[1:], "--ends")
-		return sp.Open(goal, ends)
+		// `open <goal words> --ends D [KEY...]`: what follows the date is
+		// the stories the sprint commits to, so a goal word that happens to
+		// look like a key stays in the goal.
+		rest, keys := args[1:], []string(nil)
+		for i := 0; i+1 < len(rest); i++ {
+			if rest[i] == "--ends" {
+				keys = rest[i+2:]
+				rest = rest[:i+2]
+				break
+			}
+		}
+		for _, k := range keys {
+			if !issueKey.MatchString(k) {
+				fmt.Fprintf(s.stderr, "sprint open: %q after --ends is not an issue key — the goal goes before --ends, the stories after it\n", k)
+				return 2
+			}
+		}
+		ends, goal := flagIn(rest, "--ends")
+		return sp.Open(goal, ends, keys...)
 	case "pull":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
@@ -371,4 +392,44 @@ func resolveDraft(cwd, root, arg string) string {
 		return fromRoot
 	}
 	return here
+}
+
+// issueKey is an Orbit issue reference as Orbit accepts one (its MCP
+// schema's pattern): a key — project key, dash, number — or an issue ID.
+var issueKey = regexp.MustCompile(`^([A-Z][A-Z0-9]{1,9}-[1-9][0-9]*|[0-9a-fA-F-]{36})$`)
+
+// orbitSpecQuestions is the open questions of the spec documents an
+// Orbit-mode repository keeps in Orbit, for `procoder ask`. Outside Orbit
+// mode it is nothing. When Orbit cannot be read it says so and asks the
+// rest: the other domains' questions do not wait on the network, and a
+// silent gap would read as "nothing to decide".
+func (s session) orbitSpecQuestions(root string) ask.Extra {
+	cfg := config.Load(root)
+	if cfg.BacklogBackend != "orbit" {
+		return ask.Extra{}
+	}
+	const what = "the spec documents in Orbit"
+	unread := ask.Extra{Unread: what, Keep: "[spec] "}
+	conn, ctx, _ := s.orbitOpen(cfg)
+	if conn == nil {
+		s.out(what + " were NOT read — their open questions are not in this round")
+		return unread
+	}
+	byName, err := orbitcmd.SpecQuestions(ctx, conn)
+	if err != nil {
+		s.out(what + " were NOT read (" + orbit.Describe(err) + ") — their open questions are not in this round")
+		return unread
+	}
+	names := make([]string, 0, len(byName))
+	for name := range byName {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var qs []ask.Question
+	for _, name := range names {
+		for _, t := range byName[name] {
+			qs = append(qs, ask.Question{Source: "spec", Origin: name, Text: t})
+		}
+	}
+	return ask.Extra{Questions: qs}
 }

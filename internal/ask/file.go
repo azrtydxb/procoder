@@ -67,6 +67,14 @@ func WriteQuestions(root string, qs []Question, now time.Time) error {
 // WriteAnswers records the decisions. Questions are carried alongside their
 // answers so the file reads as a record rather than a list of hashes.
 func WriteAnswers(root string, qs []Question, decided Answers, now time.Time) error {
+	return writeAnswers(root, qs, decided, now, "")
+}
+
+// writeAnswers is WriteAnswers that keeps the recorded heading of an entry
+// filed under keep (a label prefix such as "[spec] ") when no collected
+// question claims it: that source was not read this time, so whether its
+// question is still asked is unknown, and unknown is not "no longer asked".
+func writeAnswers(root string, qs []Question, decided Answers, now time.Time, keep string) error {
 	known := map[string]Question{}
 	for _, q := range qs {
 		known[q.Key()] = q
@@ -88,6 +96,8 @@ func WriteAnswers(root string, qs []Question, decided Answers, now time.Time) er
 		heading, question := "(no longer asked)", entry.Question
 		if q, ok := known[key]; ok {
 			heading, question = q.Label(), q.Text
+		} else if keep != "" && strings.HasPrefix(entry.Heading, keep) {
+			heading = entry.Heading
 		}
 		fmt.Fprintf(&b, "\n%s%s\n\n", answers.HeadingPrefix, heading)
 		b.WriteString(answers.KeyPrefix + key + "\n")
