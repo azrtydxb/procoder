@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"os/exec"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -21,6 +22,25 @@ type gitStatus struct {
 type gitFacts struct {
 	First    time.Time
 	Statuses []gitStatus
+	// Criteria is when each criterion line (its first line's text, whatever
+	// its box) was first added to the file.
+	Criteria map[string]time.Time
+}
+
+var criterionAddedRe = regexp.MustCompile(`^\+\s*- \[[ xX-]\]\s*(.+?)\s*$`)
+
+// criterionAdded is when git first saw criterion text: the earliest line
+// whose text is the criterion's first line, or the start of it when the
+// criterion is continued over several lines. The zero time when git never
+// saw it.
+func (f gitFacts) criterionAdded(text string) time.Time {
+	var best string
+	for k := range f.Criteria {
+		if (text == k || strings.HasPrefix(text, k+" ")) && len(k) > len(best) {
+			best = k
+		}
+	}
+	return f.Criteria[best]
 }
 
 // gitHistory reads one file's history in a single `git log -p`. A file git
@@ -46,6 +66,14 @@ func gitHistory(root, rel string) gitFacts {
 			at = t.UTC()
 			if f.First.IsZero() {
 				f.First = at
+			}
+		case criterionAddedRe.MatchString(l):
+			k := criterionAddedRe.FindStringSubmatch(l)[1]
+			if f.Criteria == nil {
+				f.Criteria = map[string]time.Time{}
+			}
+			if _, seen := f.Criteria[k]; !seen {
+				f.Criteria[k] = at
 			}
 		case strings.HasPrefix(l, "+Status:"):
 			f.Statuses = append(f.Statuses, gitStatus{At: at, Status: strings.TrimSpace(l[len("+Status:"):])})
@@ -75,6 +103,9 @@ func (inv *Inventory) History(root string) {
 		}
 		if !inv.statusEvents(it, facts) {
 			continue
+		}
+		for _, c := range it.Criteria {
+			it.CriterionAdded = append(it.CriterionAdded, facts.criterionAdded(c.Text))
 		}
 		prev := created
 		for i := range it.Events {

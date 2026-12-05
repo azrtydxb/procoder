@@ -124,7 +124,7 @@ func (r *Runner) replayCriteria(it *Item, e *Entry) error {
 		return r.fail(it, "replay", err)
 	}
 	state := func(i int) string { return it.Criteria[i].State() }
-	if sameCriteria(it, list) {
+	if sameCriteria(it, list, it.allIdx()) {
 		for i, cr := range list.Items {
 			if cr.State == state(i) {
 				continue

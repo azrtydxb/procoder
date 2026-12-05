@@ -201,9 +201,14 @@ type Timeline struct {
 	Create, Checklist time.Time
 	States            []time.Time // one per criterion
 	Transitions       []time.Time // one per status change after the creation
-	Restore           []time.Time // one per criterion, when each is reopened after a done step; empty when none were
-	Evidence          time.Time
+	// Late is when each late criterion (Item.late) is added and, when it is
+	// not open, when its state is decided, by file index.
+	Late     map[int]LateStep
+	Evidence time.Time
 }
+
+// LateStep dates a criterion added after the item was done.
+type LateStep struct{ Add, Decide time.Time }
 
 // TimelineOf computes the dates of an issue's replay.
 func TimelineOf(it *Item) Timeline {
@@ -239,10 +244,15 @@ func TimelineOf(it *Item) Timeline {
 	for _, e := range it.Events[1:] {
 		tl.Transitions = append(tl.Transitions, step(e.At))
 	}
-	if it.reopens() {
-		for range it.Criteria {
-			tl.Restore = append(tl.Restore, step(last.Add(gap)))
+	for _, i := range it.lateOrder() {
+		if tl.Late == nil {
+			tl.Late = map[int]LateStep{}
 		}
+		ls := LateStep{Add: step(it.CriterionAdded[i])}
+		if it.Criteria[i].State() != "open" {
+			ls.Decide = step(ls.Add.Add(gap))
+		}
+		tl.Late[i] = ls
 	}
 	tl.Evidence = step(last.Add(gap))
 	return tl

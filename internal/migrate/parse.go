@@ -118,6 +118,7 @@ func Read(root string) *Inventory {
 	sort.Strings(inv.Files)
 	inv.link(root)
 	inv.History(root)
+	inv.checkOpenAtDone()
 	inv.limits()
 	inv.checkMilestones()
 	inv.checkDocuments()
@@ -377,13 +378,34 @@ func checkFinished(inv *Inventory, it *Item, st string) {
 			}
 		}
 	}
-	// A done story whose criterion is still open cannot be carried: Orbit
-	// refuses a transition to done while a required criterion is open
-	// (checklist_incomplete), and finds out only when --apply gets there.
-	if it.Done() && (it.Kind == KStory || it.Kind == KTodo) {
+}
+
+// checkOpenAtDone names every criterion Orbit cannot be told the truth about:
+// one that was open when the item was done. Orbit refuses a transition to
+// done while a required criterion is open (checklist_incomplete), which used
+// to surface only part-way through --apply, and a criterion marked met only
+// to get past it would be a false record. Two cases:
+//
+//   - the item is done now and the criterion is still `- [ ]`;
+//   - the item was done in its history and is open or cancelled now, and the
+//     criterion's line is older than that last done step. A line git first
+//     saw after it is not this case: it was added with what came next, and
+//     the migration adds it then (Item.late).
+func (inv *Inventory) checkOpenAtDone() {
+	for _, it := range inv.Items {
+		if it.Kind != KStory && it.Kind != KTodo || len(it.Events) == 0 {
+			continue
+		}
+		done, wasDone := it.lastDone()
 		for i, c := range it.Criteria {
-			if !c.Checked && !c.NotApplicable {
+			if c.State() != "open" {
+				continue
+			}
+			switch {
+			case it.Done():
 				inv.problem(it, "is done but acceptance criterion %d (%q) is unchecked — Orbit refuses to complete an issue with an open criterion; mark it `- [-]` (not applicable) or make the item `Status: cancelled YYYY-MM-DD`", i+1, firstLine(c.Text, 60))
+			case wasDone && !it.late(i):
+				inv.problem(it, "was done on %s with acceptance criterion %d (%q) still open — Orbit cannot record a done step over an open criterion, and writing it met would be false; mark it `- [-]` (not applicable) or make the item `Status: cancelled YYYY-MM-DD`", done.Format("2006-01-02"), i+1, firstLine(c.Text, 60))
 			}
 		}
 	}

@@ -248,18 +248,24 @@ func TestMigrateReplaysDoneToCancelledAndBack(t *testing.T) {
 	}
 }
 
-// proved by: writing a criterion in its final (open) state before the done
-// step of the history replays — Orbit refuses that step with
-// checklist_incomplete, mid-apply — or never reopening it afterwards.
-func TestMigrateReplaysAStoryDoneInHistoryAndOpenNow(t *testing.T) {
+// proved by: writing a criterion added after the done step into the
+// checklist before that step replays (Orbit refuses the step with
+// checklist_incomplete mid-apply), marking something met that the file never
+// had checked, or dating the addition by anything but the day git first saw
+// the line.
+func TestMigrateAddsACriterionThatCameAfterTheDoneStep(t *testing.T) {
 	for name, final := range map[string]string{"reopened": "open", "dropped": "cancelled 2026-09-06"} {
 		t.Run(name, func(t *testing.T) {
 			r := fixture(t)
-			r.write(".procoder/backlog/stories/st1.md", story("`TestOne`: the first", final, "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp",
-				"- [x] first criterion\n- [ ] second criterion\n  continued here", "- `go test ./...` green\n- Fingerprint: 0123456789ab"))
-			r.commit("2026-09-05", "st1 changes its mind")
+			st1 := func(criteria string) string {
+				return story("`TestOne`: the first", final, "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp", criteria, "- `go test ./...` green\n- Fingerprint: 0123456789ab")
+			}
+			r.write(".procoder/backlog/stories/st1.md", st1("- [x] first criterion\n- [x] second criterion\n  continued here"))
+			r.commit("2026-09-05", "st1 is reopened")
+			r.write(".procoder/backlog/stories/st1.md", st1("- [x] first criterion\n- [x] second criterion\n  continued here\n- [ ] a third one, found later"))
+			r.commit("2026-09-10", "st1 gains a criterion")
 			if got := problems(r); got != "" {
-				t.Fatalf("a story done in history and open now reads clean, got:\n%s", got)
+				t.Fatalf("a criterion added after the done step reads clean, got:\n%s", got)
 			}
 			o := newOrbit(t)
 			if code := o.apply(r, nil); code != 0 {
@@ -269,12 +275,45 @@ func TestMigrateReplaysAStoryDoneInHistoryAndOpenNow(t *testing.T) {
 			if want := map[string]string{"reopened": "todo", "dropped": "cancelled"}[name]; it.StatusCategory != want {
 				t.Errorf("st1 is %q, want %q", it.StatusCategory, want)
 			}
-			if len(it.Criteria) != 2 || it.Criteria[0].State != "met" || it.Criteria[1].State != "open" {
-				t.Errorf("criteria %+v: want met, open", it.Criteria)
+			if len(it.Criteria) != 3 || it.Criteria[0].State != "met" || it.Criteria[1].State != "met" || it.Criteria[2].State != "open" {
+				t.Fatalf("criteria %+v: want met, met, open", it.Criteria)
+			}
+			var added bool
+			for _, h := range it.History {
+				if at, _ := h["occurredAt"].(string); strings.HasPrefix(at, "2026-09-10") {
+					added = true
+				}
+			}
+			if !added {
+				t.Errorf("no history entry on 2026-09-10, the day the criterion was added: %v", it.History)
 			}
 			r.commit("2026-09-07", "the map")
 			if code, out := o.verify(r); code != 0 {
 				t.Fatalf("verify %d:\n%s", code, out)
+			}
+		})
+	}
+}
+
+// proved by: letting a story that was done with a criterion open through the
+// dry run, or writing that criterion met to get past Orbit's refusal — the
+// record would say something the file never did.
+func TestMigrateFlagsAStoryThatWasDoneWithAnOpenCriterion(t *testing.T) {
+	for name, final := range map[string]string{"reopened": "open", "dropped": "cancelled 2026-09-06"} {
+		t.Run(name, func(t *testing.T) {
+			r := fixture(t)
+			r.write(".procoder/backlog/stories/st1.md", story("`TestOne`: the first", final, "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp",
+				"- [x] first criterion\n- [ ] second criterion\n  continued here", "- `go test ./...` green\n- Fingerprint: 0123456789ab"))
+			r.commit("2026-09-05", "st1 unticks a criterion")
+			got := problems(r)
+			for _, want := range []string{"stories/st1.md: was done on 2026-08-26 with acceptance criterion 2", "`- [-]`", "Status: cancelled"} {
+				if !strings.Contains(got, want) {
+					t.Fatalf("want %q in:\n%s", want, got)
+				}
+			}
+			o := newOrbit(t)
+			if code := o.apply(r, nil); code != 1 || len(o.srv.Writes()) != 0 {
+				t.Fatalf("apply exit %d with %d write(s); a flagged backlog sends nothing", code, len(o.srv.Writes()))
 			}
 		})
 	}

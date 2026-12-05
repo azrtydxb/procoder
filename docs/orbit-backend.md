@@ -318,7 +318,8 @@ apply:
 - a broken reference (a story naming an epic or sprint that is not there), or
   a second open sprint;
 - an open sprint with no stated end date (see below);
-- a done story or todo with an unchecked (`- [ ]`) criterion, named by file.
+- a done story or todo with an unchecked (`- [ ]`) criterion, or one that was
+  done in git history over a criterion still open, named by file.
   Orbit refuses to complete an issue while a criterion is open
   (`checklist_incomplete`), which used to surface only part-way through
   `--apply`. Mark the criterion `- [-]` (not applicable) if the work was
@@ -350,9 +351,15 @@ issue for a cancelled file and still reports a file that says done against an
 issue Orbit holds cancelled, or the reverse. A cancelled story committed to a
 sprint the migration closes is not unfinished: Orbit's close counts it as
 cancelled and expects only the rest. A story that git saw done and the file
-now says open or cancelled with a criterion still `- [ ]` is carried in its
-history: the criterion reads met while the done step replays and is reopened
-after the last status change.
+now says open or cancelled is carried in its history, with one rule about
+criteria. A criterion git first saw after the last done step was added with
+what came next, so it is added to the checklist as a dated write on the day
+the line appeared, after the done step replays. A criterion that was already
+in the file at the done step and is still `- [ ]` is something Orbit cannot
+record, since it refuses a done step over an open criterion and marking it
+met would be false: the preview names the file and criterion as a problem, and
+`--apply` writes nothing. Mark it `- [-]`, or the item `Status: cancelled`
+if it was dropped.
 
 In Orbit mode a cancelled issue is finished, not done: `close` says it is
 cancelled and leaves it, epic and milestone closes and `sprint close` do not

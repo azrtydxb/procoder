@@ -13,6 +13,7 @@ package migrate
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"sort"
 	"strings"
 	"time"
 )
@@ -110,7 +111,10 @@ type Item struct {
 	// The parts the Orbit object is built from.
 	Sections []Section // every ## section, in file order
 	Criteria []Criterion
-	Evidence string // the Evidence section, comments stripped; "" when none
+	// CriterionAdded is when git first saw each criterion's line, parallel to
+	// Criteria; the zero time where git has no answer.
+	CriterionAdded []time.Time
+	Evidence       string // the Evidence section, comments stripped; "" when none
 
 	// References, as procoder IDs (kind/id); resolved while reading.
 	Parent string // story/todo: the epic; epic: the milestone
@@ -146,37 +150,64 @@ func (it *Item) Done() bool      { return it.Class == classDone }
 func (it *Item) Cancelled() bool { return it.Class == classCancelled }
 func (it *Item) Finished() bool  { return it.Class != classOpen }
 
-// reopens reports whether the item was done in its history and is not now:
-// git saw it finished, and then reopened or dropped. Orbit completes nothing
-// with a required criterion open, so its still-open criteria must read met
-// while that done transition replays, and are put back after the last one.
-func (it *Item) reopens() bool {
-	if it.Done() {
-		return false
-	}
-	var wasDone bool
+// lastDone is when the item was last done in its history, and whether it
+// ever was.
+func (it *Item) lastDone() (time.Time, bool) {
+	var at time.Time
+	var ok bool
 	for _, e := range it.Events {
-		wasDone = wasDone || e.Class == classDone
-	}
-	if !wasDone {
-		return false
-	}
-	for _, c := range it.Criteria {
-		if c.State() == "open" {
-			return true
+		if e.Class == classDone {
+			at, ok = e.At, true
 		}
 	}
-	return false
+	return at, ok
 }
 
-// replayState is the state criterion i is written in before the item's
-// status changes replay: its own, except that an open one reads met while
-// the item passes through done (see reopens).
-func (it *Item) replayState(i int) string {
-	if st := it.Criteria[i].State(); st != "open" || !it.reopens() {
-		return st
+// late reports whether criterion i was added after the item's last done
+// step, going by git: the work was done, and the criterion came with what
+// was done next (a reopening). Orbit takes it as a later write to the
+// checklist. A criterion git cannot date is never late, so it is written
+// with the rest and judged against the done step like any other.
+func (it *Item) late(i int) bool {
+	if it.Done() || i >= len(it.CriterionAdded) || it.CriterionAdded[i].IsZero() {
+		return false
 	}
-	return "met"
+	done, ok := it.lastDone()
+	return ok && it.CriterionAdded[i].After(done)
+}
+
+// lateOrder is the late criteria by the date git first saw them, then file
+// order: the order their writes must be made in.
+func (it *Item) lateOrder() []int {
+	var idx []int
+	for i := range it.Criteria {
+		if it.late(i) {
+			idx = append(idx, i)
+		}
+	}
+	sort.SliceStable(idx, func(a, b int) bool { return it.CriterionAdded[idx[a]].Before(it.CriterionAdded[idx[b]]) })
+	return idx
+}
+
+// allIdx is every criterion's file index.
+func (it *Item) allIdx() []int {
+	idx := make([]int, len(it.Criteria))
+	for i := range idx {
+		idx[i] = i
+	}
+	return idx
+}
+
+// initial is the file indices of the criteria written with the item's
+// checklist, in file order: every one that is not late.
+func (it *Item) initial() []int {
+	var idx []int
+	for i := range it.Criteria {
+		if !it.late(i) {
+			idx = append(idx, i)
+		}
+	}
+	return idx
 }
 
 // Ref is the item's procoder ID, "kind/id".
