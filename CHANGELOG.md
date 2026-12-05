@@ -51,6 +51,24 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.12.0 — 2026-12-05
+
+_In Orbit mode, a close finishes the story where the project lets an agent
+approve its own work. Needs Orbit 0.12.0._
+
+**Added — `todo close` and `backlog close story` approve and complete under
+Orbit agent review.**
+([#367](https://github.com/azrtydxb/procoder/pull/367)) Where the project's
+agent policy in Orbit allows agent review, the agent that submitted approves
+its own submission once procoder's gates pass, then moves the story to done
+through the workflow's transition that resolves it as done. Orbit counts it
+as an ordinary approval and its audit log records that an agent decided.
+Where agent review is refused, the default, the story waits for a person as
+before. Rerunning a close finishes an earlier submission, and finishes a
+story already approved whose move to done didn't land, without claiming it
+again. procoder approves only its own submission: another agent's is left
+with its reviewer.
+
 ## 3.11.0 — 2026-12-04
 
 _Orbit mode, checked end to end against a live Orbit: specs read back
