@@ -12,8 +12,8 @@ import (
 // capped by the cgroup CPU quota, at least one.
 //
 // runtime.NumCPU() counts the host's cores (minus the affinity mask), not
-// the container's quota, and go.mod's `go 1.23` keeps Go 1.25's
-// container-aware GOMAXPROCS off. On a CI job pod that sees 256 cores but
+// the container's quota — Go 1.25's container-aware GOMAXPROCS changes
+// GOMAXPROCS, never NumCPU. On a CI job pod that sees 256 cores but
 // may use 16, sizing by NumCPU started hundreds of formatter processes,
 // which then missed their deadline and were reported as not checked.
 func CPUs() int { return cpusFrom("/sys/fs/cgroup", runtime.NumCPU()) }

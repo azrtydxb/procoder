@@ -314,6 +314,29 @@ procoder cannot read is reported as unread, never as nothing waiting.
   while the rest still close.
 - `close epic <id>` / `close milestone <id>` — refuse while any child
   is open; epic close warns on spec drift (never blocks on it).
+- `push <draft>` — Orbit mode only: validate a draft with the file-mode
+  checks and create it in Orbit, refusing a duplicate by kind, title and
+  parent. See [Run the backlog in Kuvryn Orbit](orbit-backend.md).
+- `criterion <KEY>` / `criterion <KEY> <n> met|not_applicable|open`
+  with any of `--commit <sha>`, `--url <url>`, `--note <text>` — Orbit
+  mode only: list a story's criteria, or link evidence to criterion `n`
+  and set its state; `met` without linked evidence is refused.
+- `migrate [--apply | --verify | --cleanup]`, with
+  `--org O --project P --board B` and `--sprint-ends ID=YYYY-MM-DD` — move
+  a file backlog into Kuvryn Orbit, with its history dated as the files
+  and git record it. With no mode it is a dry run: it writes nothing, lists every item's target, and exits 1
+  on anything that would stop the apply. `--apply` replays it and can be
+  rerun after a stop. `--verify` checks Orbit against the files as they are
+  now. `--cleanup` stages the removal of the migrated files once verify
+  passes, and never commits. See
+  [Migrating an existing repository](orbit-backend.md#migrating-an-existing-repository).
+
+With `[backlog] backend = "orbit"` these subcommands read and write
+Kuvryn Orbit instead of `.procoder/backlog/`, with the same refusals.
+Creates print a draft for `push`; `stalled` and `close milestone` report
+NOT checked there, and `scope` is not available yet; see
+[Run the backlog in Kuvryn Orbit](orbit-backend.md), which lists what is
+not available yet.
 
 **`backlog scope`** — did the change stay where the plans said it would?
 
@@ -366,13 +389,25 @@ for is reported as NOT checked, never as unstalled.
   plans declaring no files, reports `scope NOT checked` — genuinely nothing
   to compare against, which is not the same as a change being surgical.
 
+#### `procoder orbit login`
+
+Prints the command that stores this repository's Orbit agent credential in
+the operating system's keychain (`security` on macOS, `secret-tool` on
+Linux), keyed to its `orbit_url`, `orbit_org` and `orbit_project`. procoder
+never runs it: you paste the token at the keychain's prompt. Afterwards,
+every Orbit-mode command in this repository reads that credential whenever
+`PROCODER_ORBIT_TOKEN` is unset, so several repositories on one machine each
+use their own project's agent. See
+[Run the backlog in Kuvryn Orbit](orbit-backend.md).
+
 #### `procoder sprint <sub>`
 
 Scope-boxed sprints over the backlog — a goal plus the stories pulled
 into it, no story points, no calendar enforcement.
 
 - `open <goal>` — refuses while another sprint is active (one active
-  sprint is the WIP limit); prints the sprint file.
+  sprint is the WIP limit); prints the sprint file. In Orbit mode it
+  creates and starts the sprint and needs `--ends YYYY-MM-DD`.
 - `pull <story-id>...` — commits stories to the active sprint; done,
   missing, or already-committed stories are refused individually while
   the rest still pull.

@@ -136,8 +136,13 @@ func checkOne(root, path string, out func(string)) int {
 		out(filepath.Base(path) + ": unreadable — " + err.Error())
 		return 2
 	}
-	text := string(raw)
-	name := strings.TrimSuffix(filepath.Base(path), ".md")
+	return CheckText(strings.TrimSuffix(filepath.Base(path), ".md"), string(raw), out)
+}
+
+// CheckText is the controller over a plan's text, wherever it is kept: a
+// file here, an Orbit document in Orbit mode. One judgement, so the two
+// can never disagree about whether a plan is ready.
+func CheckText(name, text string, out func(string)) int {
 	stripped := textutil.StripComments(text)
 	var gaps []string
 

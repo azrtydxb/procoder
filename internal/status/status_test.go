@@ -199,7 +199,7 @@ func TestALongSprintIsCappedAndCounted(t *testing.T) {
 func TestReportStaysInsideTheBudget(t *testing.T) {
 	root := fullRepo(t)
 	start := time.Now()
-	Report(root)
+	ReportDataEnv(root, os.Getenv)
 	if elapsed := time.Since(start); elapsed > Budget {
 		t.Fatalf("report took %s — the SessionStart budget is %s", elapsed, Budget)
 	} else {
@@ -210,7 +210,7 @@ func TestReportStaysInsideTheBudget(t *testing.T) {
 func TestRunPrintsTheHeaderAndExitsZero(t *testing.T) {
 	root := gitRepo(t)
 	var got []string
-	if code := Run(root, func(s string) { got = append(got, s) }); code != 0 {
+	if code := Run(root, os.Getenv, func(s string) { got = append(got, s) }); code != 0 {
 		t.Fatalf("status exit %d — a report cannot fail", code)
 	}
 	if len(got) == 0 || got[0] != Header {
@@ -405,7 +405,7 @@ func TestReportDataAgreesWithItsLines(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	data, lines := ReportData(root)
+	data, lines := ReportDataEnv(root, os.Getenv)
 	if data.Branch != "probe" {
 		t.Errorf("branch is %q, want probe", data.Branch)
 	}

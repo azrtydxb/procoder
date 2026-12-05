@@ -172,11 +172,8 @@ func Check(root string, out func(string)) []Finding {
 			findings = append(findings, Finding{File: r.File,
 				Message: "status " + strconv.Quote(r.Status) + " — proposed, accepted, or superseded-by-NNNN"})
 		}
-		for _, name := range []string{"Context", "Decision", "Consequences"} {
-			if strings.TrimSpace(textutil.StripComments(textutil.Section(r.text, name))) == "" {
-				findings = append(findings, Finding{File: r.File,
-					Message: name + " is empty — a record without it decides nothing"})
-			}
+		for _, m := range SectionGaps(r.text) {
+			findings = append(findings, Finding{File: r.File, Message: m})
 		}
 	}
 	for _, num := range sortedKeys(numbers) {
@@ -265,4 +262,27 @@ func sortedKeys(m map[string][]string) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// SectionGaps is the hollow-record rule over a record's text: Context,
+// Decision and Consequences must each say something. Shared with Orbit
+// mode, where the record is a draft before it is a decision record.
+func SectionGaps(text string) []string {
+	var out []string
+	for _, name := range []string{"Context", "Decision", "Consequences"} {
+		if strings.TrimSpace(textutil.StripComments(textutil.Section(text, name))) == "" {
+			out = append(out, name+" is empty — a record without it decides nothing")
+		}
+	}
+	return out
+}
+
+// OrbitTemplate is Template for Orbit mode, where the record is an Orbit
+// decision record: Orbit numbers it and dates the decision when a person
+// accepts it, so the draft carries neither, and Supersedes: names the
+// record (PROJ-ADR-n) this one replaces, if any.
+func OrbitTemplate(title string) string {
+	body := fmt.Sprintf(Template, "0000", title, "-")
+	body = strings.Replace(body, "# 0000 — ", "# ", 1)
+	return strings.Replace(body, "Status: proposed\nDate: -\n", "Supersedes:\n", 1)
 }

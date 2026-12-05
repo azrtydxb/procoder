@@ -263,7 +263,12 @@ const usage = `usage: procoder <command> [args]
                        share one gate and suite run) | close epic|milestone
                        <id>; stories carry todo-task rigor, closes REFUSE
                        until the controller is satisfied (todo itself stays
-                       the standalone list for non-spec work)
+                       the standalone list for non-spec work); migrate
+                       [--apply | --verify | --cleanup] [--org O --project P
+                       --board B] [--sprint-ends ID=YYYY-MM-DD] moves the
+                       file backlog into Kuvryn Orbit: a dry run, then the
+                       replay with its history, then the proof, then the
+                       staged removal of the files
   adr <sub>            architecture decision records under .procoder/adr/:
                        new <title> | list | check — durable decisions with
                        their date and context; check refuses hollow records,
@@ -352,6 +357,9 @@ const usage = `usage: procoder <command> [args]
   maintain             the maintainability report: dead-code candidates from
                        the index, complexity and function length — judgment
                        calls, never blocking
+  orbit login          the command that stores this repository's Orbit
+                       credential in the OS keychain, keyed to its orbit_url,
+                       org and project — printed, never run
   plan <sub> [arg]     implementation plans under .procoder/plans/, the
                        spec → plan → todo middle link:
                        template <name> | list | check [name|all] — check
@@ -401,8 +409,10 @@ const usage = `usage: procoder <command> [args]
   security [--deep]    secrets over the changed files (gitleaks — blocking);
                        --deep adds SAST (semgrep) and dependency vulns
                        (osv-scanner) over the whole repository
-  sprint <sub>         scope-boxed sprints over the backlog: open <goal> |
-                       pull <story-id>... | carry <story-id> <reason> |
+  sprint <sub>         scope-boxed sprints over the backlog: open <goal>
+                       (Orbit: --ends YYYY-MM-DD [story-id...], the stories
+                       committed at start) | pull <story-id>... |
+                       carry <story-id> <reason> |
                        status | close — one active sprint at a time, close
                        refuses while a committed story is neither done nor
                        explicitly carried back with a reason
@@ -610,7 +620,7 @@ func run(args []string, s session) int {
 		case "install-git":
 			return hook.InstallGit(s.root(), s.out)
 		case "stop":
-			return hook.Stop(s.stdin, s.root())
+			return hook.Stop(s.stdin, s.root(), s.env.Read)
 		default:
 			return usageErr(s.stderr)
 		}
@@ -629,7 +639,7 @@ func run(args []string, s session) int {
 		return s.serveCmd(args[1:])
 	case "status":
 		root := s.root()
-		data, lines := status.ReportData(root)
+		data, lines := status.ReportDataEnv(root, s.env.Read)
 		s.col.setStatus(&api.Status{Branch: data.Branch, Default: data.Default, Dirty: data.Dirty})
 		s.out(status.Header)
 		for _, line := range lines {
@@ -648,9 +658,17 @@ func run(args []string, s session) int {
 			return usageErr(s.stderr)
 		}
 		return runcmd.Run(s.root(), exec, s.out)
+	case "orbit":
+		if len(args) != 2 || args[1] != "login" {
+			return usageErr(s.stderr)
+		}
+		return s.orbitLogin()
 	case "adr":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if code, ok := s.orbitRoute("adr", args[1:]); ok {
+			return code
 		}
 		return s.adrCmd(args[1:])
 	case "bench":
@@ -688,10 +706,19 @@ func run(args []string, s session) int {
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if args[1] == "migrate" {
+			return s.migrateCmd(args[2:])
+		}
+		if code, ok := s.orbitRoute("backlog", args[1:]); ok {
+			return code
+		}
 		return s.backlogCmd(args[1:])
 	case "sprint":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if code, ok := s.orbitRoute("sprint", args[1:]); ok {
+			return code
 		}
 		return s.sprintCmd(args[1:])
 	case "check":
@@ -859,15 +886,24 @@ func run(args []string, s session) int {
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("todo", args[1:]); ok {
+			return code
+		}
 		return s.todoCmd(args[1:])
 	case "spec":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
 		}
+		if code, ok := s.orbitRoute("spec", args[1:]); ok {
+			return code
+		}
 		return s.specCmd(args[1:])
 	case "plan":
 		if len(args) < 2 {
 			return usageErr(s.stderr)
+		}
+		if code, ok := s.orbitRoute("plan", args[1:]); ok {
+			return code
 		}
 		return s.planCmd(args[1:])
 	case "debt":
@@ -1268,7 +1304,7 @@ func (s session) askCmd(args []string) int {
 	if len(args) > 0 {
 		switch {
 		case args[0] == "--file" && len(args) > 1:
-			return ask.FromFile(root, args[1], s.out)
+			return ask.FromFile(root, args[1], s.out, s.orbitSpecQuestions(root))
 		case args[0] == "--file":
 			s.out("ask: --file wants the path of the file holding the answers")
 		default:
@@ -1276,7 +1312,7 @@ func (s session) askCmd(args []string) int {
 		}
 		return 2
 	}
-	return ask.Run(root, s.stdinFile, s.out)
+	return ask.Run(root, s.stdinFile, s.out, s.orbitSpecQuestions(root))
 }
 
 // versionCheckCmd is `procoder version --check`: the version, then what
@@ -1793,7 +1829,10 @@ func (s session) todoCmd(args []string) int {
 			out("no task " + args[1] + " — `procoder todo list` shows what exists")
 			return 2
 		}
-		s.stdout.Write(raw)
+		if _, err := s.stdout.Write(raw); err != nil {
+			s.out("todo show: the task was not written — " + err.Error())
+			return 2
+		}
 		return 0
 	case "close":
 		if len(args) < 2 {

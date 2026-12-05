@@ -5,6 +5,18 @@ production) — the escape is the bug; the finding is its symptom. Every
 entry names which layer should have caught it and the adaptation that now
 does. `procoder lessons` flags entries with no adaptation.
 
+## 2026-12-02 PR#349 (Copilot) — migration resume trusted identity as completion
+
+- Class: judgment
+- Missed by: rubric
+- Adaptation: REVIEW.md rubric line "RESUMABLE MULTI-STEP WORK". The checkpoint records each step and records intent before the side effect, so a lost create response is reconciled, not refused as foreign. The orbit-migration spec now records per-item replay state and pins it with TestMigrateResumesUnfinishedReplay and TestMigrateLostCreateResponse.
+
+## 2026-12-02 PR#349 (Copilot) — migration verify compared only the processed set, and presence instead of content
+
+- Class: judgment
+- Missed by: rubric
+- Adaptation: REVIEW.md rubric line "A VERIFY OVER THE PROCESSED SET". Reconciliation compares the current source inventory and each item's content, not just processed items and presence. The orbit-migration spec's verify gains inventory, per-file SHA-256 and full-content checks, pinned by TestMigrateVerifyContentAndInventory.
+
 ## 2026-09-18 PR#271 (Copilot) — analysis confused source and repository paths
 
 - Class: taste
@@ -483,3 +495,118 @@ closes #209` — and after merging a PR that claimed to close more than
   those hunks last and hardest, or re-run the reviewer over the fix diff.
   REVIEW.md now carries it, alongside the budget-excludes-its-own-overhead
   shape that was the concrete form it took here.
+
+## 2026-12-03 orbit backend (self) — the format check forgave a trailing blank line that gofmt does not
+
+- Class: mechanical
+
+- Adaptation: PR #350 went red on CI's `gofmt is clean` step. Two files
+  ended in a blank line, left behind by scripted edits, and `procoder
+check` had passed both of them, as had `procoder format`, which called
+  them "already formatted". The comparison in `internal/format` is meant
+  to forgive one difference that carries no information, a missing final
+  newline. `normalizeEOF` actually trimmed every trailing newline. So a
+  file the formatter would change still compared as equal to its
+  formatted form.
+
+  The gate and CI disagreed on the same question, and the gate is the
+  layer that exists to answer it before CI does. `normalizeEOF` now
+  forgives exactly one newline, and `TestTrailingBlankLineIsUnformatted`
+  pins both halves: a trailing blank line is unformatted, and a missing
+  final newline is still clean. The test fails against the old trim.
+
+## 2026-12-03 orbit backend (self) — a stricter check, run only over the branch's own files
+
+- Class: judgment
+
+- Adaptation: the fix for the previous lesson made the formatter comparison
+  stricter: it now forgives one trailing newline, where it used to forgive
+  any number. Before the PR, the new binary was run over every file the
+  branch changed, and all of them came out clean. After the merge, CI's
+  `gate over the tracked tree` failed on main with 8 Markdown files under
+  `.procoder/` that end in a blank line. The branch had never touched any
+  of them, and the PR's checks don't run the tracked-tree gate.
+
+  A change to what a check judges moves the verdict on every file in the
+  tree, not only on the files the change edits. REVIEW.md now asks for
+  `git ls-files | procoder check --paths-from -` before the PR whenever a
+  check's rule changes. The 8 files are reformatted; each loses one
+  trailing blank line and nothing else.
+
+## 2026-12-03 orbit backend (self) — a limit copied from the contract without its counting rule
+
+- Class: mechanical
+
+- Adaptation: `sprint open --ends` refused a date more than 56 days away,
+  but Orbit counts both the start and the end date (`internal/sprints`
+  `MaxDays`), so it refuses a sprint ending 56 days away too. procoder
+  creates the sprint before starting it, so that one date stranded a
+  future sprint. The review of the migrate branch found it, because that
+  branch had read Orbit's rule and used 55. The fake Orbit never enforced
+  the limit, so no test could see the difference. The fake's start step
+  now refuses exactly what Orbit refuses (422 `sprint_dates_invalid`), and
+  `TestOrbitSprintOpenLimitCountsBothDates` pins the 55/56 boundary. The
+  fake follows Orbit's rule, not procoder's copy of it.
+
+## 2026-12-04 orbit migration (self) — a fake that is kinder than the server
+
+- Class: mechanical
+
+- Adaptation: the first real migration, into PROC on orbit.azrty.com, found
+  two things the fake Orbit had hidden. Orbit answered one evidence write
+  with `409 lock_timeout` ("retry shortly"), and the run stopped because it
+  waited out only 429. Then `--verify` reported 246 mismatches on unchanged
+  text, because Orbit hands Markdown back in its own spelling and the fake
+  echoed it verbatim. The fake now does both: `Busy` answers 409
+  `lock_timeout`, and `Respell` spells exported Markdown and document bodies
+  the way Orbit does. `TestMigrateWaitsOutABusyRow`,
+  `TestMigrateStopsOnARowThatStaysBusy` and
+  `TestMigrateVerifyAcceptsOrbitsSpelling` pin the behaviour. The run now
+  backs off on `lock_timeout`, and verify compares against Orbit's own
+  round-trip of the file's text. Against PROC: 418 of 418 items verified.
+
+## 2026-12-04 orbit migration (self) — a file procoder writes that procoder's gate refuses
+
+- Class: mechanical
+
+- Adaptation: `--cleanup` requires `.procoder/orbit-map.json` to be
+  committed, but the first real map, 418 items, could not be. The gate's
+  secret scan read every `"idempotencyKey": "<sha256>"` as a leaked
+  credential, and Prettier found the file unformatted. The tests applied
+  and resumed maps but never put one through the gate. A complete entry
+  now drops its derivable key, and `Save` writes short arrays the way
+  Prettier does. `TestTheMapOfACompleteRunCanBeCommitted` runs the real
+  secret scan and formatter over an applied fixture's map. A file procoder
+  asks the user to commit has to pass procoder's own gate in a test.
+
+## 2026-12-04 release (self) — the one job no pull request runs
+
+- Class: mechanical
+
+- Adaptation: the 3.10.1 tag passed every test and then built nothing.
+  The release job used the runner's preinstalled Go 1.26, `go.mod` had
+  moved to 1.27 in #350, and `GOTOOLCHAIN=local` refused to fetch another
+  compiler. The release job runs only on a tag, so no pull request could
+  show the gap; the test jobs read `go.mod` and passed. The release job
+  now installs the toolchain `go.mod` names.
+  `TestEveryJobThatRunsGoInstallsTheGoModToolchain` reads `ci.yml` and
+  fails for any job that runs Go without that step, so a job only a tag
+  reaches is checked on every pull request.
+
+## 2026-12-04 orbit e2e (self) — the fake served documents as they were sent
+
+- Class: mechanical
+
+- Adaptation: the first live run of Orbit mode on PROC found every
+  migrated spec read NOT ready by `spec check`, although each had passed
+  as a file. Orbit hands a stored document back with backslash escapes
+  (`\[S-1\]`, `\<!-- --\>`), migration appends a `procoder-id:` line, and
+  the answers are keyed by the file name, not the Orbit title. The fake
+  Orbit returned documents byte for byte, so the suite never saw any of
+  it. `orbitText` and `docName` now read Orbit's spelling, and
+  `TestOrbitSpecCheckReadsOrbitsSpelling` serves the spec the way the
+  live server does and requires the same verdict as the file. The same
+  run found `backlog push` unable to read a draft outside the repository
+  root and `backlog seed` refusing any title with a space; both have
+  command-level tests now. A fake that only echoes is a test of the
+  client, not of the server it stands in for.

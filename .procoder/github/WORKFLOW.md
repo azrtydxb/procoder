@@ -43,4 +43,3 @@ The watcher follows this protocol, not naive fixed-interval polling:
 Clean up: delete the remote branch (merge with `--delete-branch`), delete the
 local branch, remove the worktree if one was used, run `git fetch --prune`,
 and return to an updated default branch.
-

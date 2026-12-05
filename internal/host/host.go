@@ -53,6 +53,11 @@ var envKeys = []string{
 	"VIRTUAL_ENV",
 	"PROCODER_PUPPETEER_CONFIG",
 	"PATH",
+	// The Orbit backend's credential and its destination (spec
+	// orbit-backend). The daemon runs the command, so it needs them from
+	// the caller; they travel only over the local socket, like the rest.
+	"PROCODER_ORBIT_TOKEN",
+	"PROCODER_ORBIT_URL",
 }
 
 // ProcessEnv is this process's answer to envKeys — what the CLI sends when

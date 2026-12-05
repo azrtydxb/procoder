@@ -21,6 +21,7 @@ import (
 	"procoder/internal/codeindex"
 	"procoder/internal/config"
 	"procoder/internal/lessons"
+	"procoder/internal/orbitcmd"
 	"procoder/internal/planning"
 	"procoder/internal/store"
 	"procoder/internal/testrun"
@@ -67,16 +68,12 @@ type Data struct {
 	Dirty int
 }
 
-// Report is the state of play as the lines a person reads.
-func Report(root string) []string {
-	lines, _ := reportData(root, Budget)
-	return lines
-}
-
-// ReportData is Report plus the values behind it, for a caller that wants
-// the state as data.
-func ReportData(root string) (Data, []string) {
-	lines, data := reportData(root, Budget)
+// ReportDataEnv is the state of play — the lines a person reads, and the
+// values behind them — over the CALLER's environment. There is no variant
+// that reads this process's own: the daemon answers for many sessions, and
+// an Orbit-mode repository's credential is the caller's, never the daemon's.
+func ReportDataEnv(root string, env func(string) string) (Data, []string) {
+	lines, data := reportData(root, Budget, env)
 	return data, lines
 }
 
@@ -88,11 +85,11 @@ func ReportData(root string) (Data, []string) {
 // assert git's speed on a loaded CI runner as well, which is not what any
 // of them was written to check.
 func report(root string, budget time.Duration) []string {
-	lines, _ := reportData(root, budget)
+	lines, _ := reportData(root, budget, func(string) string { return "" })
 	return lines
 }
 
-func reportData(root string, budget time.Duration) ([]string, Data) {
+func reportData(root string, budget time.Duration, env func(string) string) ([]string, Data) {
 	ctx, cancel := context.WithTimeout(context.Background(), budget-reserve)
 	defer cancel()
 
@@ -112,12 +109,24 @@ func reportData(root string, budget time.Duration) ([]string, Data) {
 	// A repository that plans in BMad reads its own sprint state back,
 	// not an empty procoder backlog beside the one being worked.
 	var project []string
-	if cfg := config.Load(root); cfg.Planning() == "bmad" {
+	cfg := config.Load(root)
+	// Orbit mode reads the project layer over the network, inside the same
+	// budget as git: a slow Orbit costs the session a "not checked" line,
+	// never a wait.
+	var orbitLines chan []string
+	if cfg.BacklogBackend == "orbit" {
+		orbitLines = make(chan []string, 1)
+		go func() { orbitLines <- orbitcmd.StatusLines(ctx, cfg, env, config.Version) }()
+	}
+	switch {
+	case orbitLines != nil:
+		// filled below, after git, from Orbit
+	case cfg.Planning() == "bmad":
 		project = append(planning.Report(root, "bmad"), taskLine(root), lessonLine(root))
-	} else {
+	default:
 		project = append(sprintLines(root), taskLine(root), lessonLine(root))
 	}
-	if d := deferredLine(root); d != "" {
+	if d := deferredLine(root); d != "" && orbitLines == nil {
 		project = append(project, d)
 	}
 
@@ -134,6 +143,17 @@ func reportData(root string, budget time.Duration) ([]string, Data) {
 	case <-ctx.Done():
 		timedOut = true
 	}
+	if orbitLines != nil {
+		select {
+		case got := <-orbitLines:
+			project = append(got, lessonLine(root))
+		case <-ctx.Done():
+			project = []string{"Orbit: not checked (timeout)", lessonLine(root)}
+		}
+		if d := deferredLine(root); d != "" {
+			project = append(project, d)
+		}
+	}
 	lines = append(lines, project...)
 	lines = append(lines, indexLine(root, head, timedOut))
 	if timedOut {
@@ -144,9 +164,10 @@ func reportData(root string, budget time.Duration) ([]string, Data) {
 
 // Run prints the report. Exit 0 always — a report cannot fail; the lines say
 // what could not be read.
-func Run(root string, out func(string)) int {
+func Run(root string, env func(string) string, out func(string)) int {
 	out(Header)
-	for _, line := range Report(root) {
+	_, lines := ReportDataEnv(root, env)
+	for _, line := range lines {
 		out(line)
 	}
 	return 0

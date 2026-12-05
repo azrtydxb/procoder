@@ -167,9 +167,11 @@ func run(bin string, tool *tools.Tool, file string, src []byte, root string) ([]
 
 // normalizeEOF: a single trailing-newline difference is the one disagreement
 // between formatters and editors that carries no information; comparing raw
-// would flag files no human or agent considers unformatted.
+// would flag files no human or agent considers unformatted. Exactly one
+// newline is forgiven, never more: trimming them all called a file ending in
+// a blank line clean, which gofmt -l (and CI) rejects.
 func normalizeEOF(b []byte) []byte {
-	return append(bytes.TrimRight(b, "\n"), '\n')
+	return bytes.TrimSuffix(b, []byte("\n"))
 }
 
 func firstLine(b []byte) string {

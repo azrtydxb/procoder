@@ -529,7 +529,7 @@ var Commands = map[string]bool{
 	"context": true, "copilot-leak": true, "debt": true, "deps": true, "dispatch": true, "docs": true,
 	"doctor": true, "env": true, "evidence": true, "format": true, "git": true, "hook": true,
 	"index": true, "learn": true, "infra": true, "init": true, "lessons": true, "lint": true,
-	"maintain": true, "plan": true, "principles": true, "prune": true,
+	"maintain": true, "orbit": true, "plan": true, "principles": true, "prune": true,
 	"release": true, "review": true, "run": true, "scrub": true,
 	"security": true, "self-upgrade": true, "serve": true, "spec": true, "sprint": true,
 	"status": true, "templates": true, "test": true, "todo": true,

@@ -7,6 +7,9 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -158,6 +161,17 @@ type Config struct {
 	// so asking the wrong one fails validation on valid code (#286, #295).
 	TerraformBinary string
 
+	// BacklogBackend is where the backlog lives: "files" (the default,
+	// .procoder/backlog and .procoder/todo) or "orbit" (Kuvryn Orbit, spec
+	// orbit-backend). The Orbit* keys say which Orbit, organization,
+	// project and board; all four are required under "orbit", and the
+	// token is never one of them — it comes from PROCODER_ORBIT_TOKEN.
+	BacklogBackend string
+	OrbitURL       string
+	OrbitOrg       string
+	OrbitProject   string
+	OrbitBoard     string
+
 	// Problems are settings the file names that could not be used. They
 	// block: a config that silently falls back lets a team believe a
 	// setting is in force when it never was.
@@ -199,11 +213,13 @@ func Load(root string) Config {
 		"service.mode":            "off",
 		"service.exec":            "false",
 		"infra.terraform_binary":  "auto",
+		"backlog.backend":         "files",
 		// listed so a non-empty list prints as a relaxation of it
 		"lint.skip_tools": "[]",
 	}
 	cfg.ServiceMode = "off"
 	cfg.TerraformBinary = "auto"
+	cfg.BacklogBackend = "files"
 	raw, err := store.LoadDoc(root, ".procoder/config.toml")
 	if err != nil {
 		cfg.Settings = defaultSettings(defaults)
@@ -211,9 +227,23 @@ func Load(root string) Config {
 	}
 	seen := map[string]Setting{}
 	section := ""
+	backendLine := 0
 	for n, line := range strings.Split(string(raw), "\n") {
 		lineNo := n + 1
 		line = strings.TrimSpace(line)
+		// An Orbit credential in a tracked file is a leaked credential,
+		// in a comment too. The finding names the key and never repeats
+		// the value: the Problem text is printed by the gate, the report
+		// and CI logs. A line with no key of its own is named by number.
+		if OrbitTokenRe.MatchString(line) {
+			text := "<redacted line>"
+			if k, _, ok := strings.Cut(line, "="); ok && !OrbitTokenRe.MatchString(k) && !strings.HasPrefix(k, "#") {
+				text = strings.TrimSpace(k) + " = <redacted>"
+			}
+			cfg.Problems = append(cfg.Problems, Problem{Line: lineNo, Text: text,
+				Reason: "an Orbit token in config.toml — remove it, revoke it in Orbit, and set PROCODER_ORBIT_TOKEN instead"})
+			continue
+		}
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
@@ -274,6 +304,26 @@ func Load(root string) Config {
 				continue
 			}
 			cfg.LintSkipTools = parseList(value)
+		case "backlog.backend":
+			if value != "files" && value != "orbit" {
+				cfg.Problems = append(cfg.Problems, Problem{Line: lineNo, Text: line,
+					Reason: "not a backlog backend procoder knows — it has files, orbit"})
+				continue
+			}
+			cfg.BacklogBackend = value
+			backendLine = lineNo
+		case "backlog.orbit_url":
+			if reason := orbitURLProblem(value); reason != "" {
+				cfg.Problems = append(cfg.Problems, Problem{Line: lineNo, Text: line, Reason: reason})
+				continue
+			}
+			cfg.OrbitURL = value
+		case "backlog.orbit_org":
+			cfg.OrbitOrg = value
+		case "backlog.orbit_project":
+			cfg.OrbitProject = value
+		case "backlog.orbit_board":
+			cfg.OrbitBoard = value
 		case "gate.scope":
 			cfg.GateScope = value
 		case "planning.method":
@@ -389,8 +439,83 @@ func Load(root string) Config {
 		seen[key] = Setting{Key: key, Value: value,
 			Source: fmt.Sprintf(".procoder/config.toml:%d", lineNo)}
 	}
+	if cfg.BacklogBackend == "orbit" {
+		// Orbit mode with a missing companion key would fail at the first
+		// command, far from the line that caused it. Said here, on the line
+		// that turned the mode on.
+		for _, k := range []struct{ key, val string }{
+			{"orbit_url", cfg.OrbitURL}, {"orbit_org", cfg.OrbitOrg},
+			{"orbit_project", cfg.OrbitProject}, {"orbit_board", cfg.OrbitBoard},
+		} {
+			if k.val == "" {
+				cfg.Problems = append(cfg.Problems, Problem{Line: backendLine, Text: `backend = "orbit"`,
+					Reason: "Orbit mode needs [backlog] " + k.key})
+			}
+		}
+	}
 	cfg.Settings = mergeSettings(defaults, seen)
 	return cfg
+}
+
+// OrbitTokenRe is anything shaped like an Orbit credential — agent,
+// personal, external and SCIM tokens all share the orb_<kind>_ shape. It is
+// the one pattern: this package refuses it in config.toml, and package
+// orbit redacts it from every sentence it hands out.
+var OrbitTokenRe = regexp.MustCompile(`orb_[a-z]+_[A-Za-z0-9_-]+`)
+
+// orbitURLProblem says why raw cannot be the Orbit the token is sent to,
+// or "" when it can. It is OrbitOrigin's refusal: config and the
+// connection judge the URL with the same code.
+func orbitURLProblem(raw string) string {
+	if _, err := OrbitOrigin(raw); err != nil {
+		return "orbit_url " + err.Error()
+	}
+	return ""
+}
+
+// OrbitOrigin is the comparable form of an Orbit base URL: scheme and host
+// lower-cased, the scheme's default port made explicit, the path without a
+// trailing slash. Userinfo, a query or a fragment refuse outright; plain
+// http is accepted only to a loopback address.
+func OrbitOrigin(raw string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return "", fmt.Errorf("%q is not a URL", raw)
+	}
+	if u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return "", fmt.Errorf("%q carries userinfo, a query or a fragment", raw)
+	}
+	scheme := strings.ToLower(u.Scheme)
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	switch scheme {
+	case "https":
+		if port == "" {
+			port = "443"
+		}
+	case "http":
+		if !IsLoopback(host) {
+			return "", fmt.Errorf("%q is plain http to a host that is not this machine — use https", raw)
+		}
+		if port == "" {
+			port = "80"
+		}
+	default:
+		return "", fmt.Errorf("%q is not an http(s) URL", raw)
+	}
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	return scheme + "://" + host + ":" + port + strings.TrimRight(u.EscapedPath(), "/"), nil
+}
+
+// IsLoopback reports whether host names this machine.
+func IsLoopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // defaultSettings is the effective set for a repository with no config.
