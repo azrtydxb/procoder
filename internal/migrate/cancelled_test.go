@@ -318,3 +318,74 @@ func TestMigrateFlagsAStoryThatWasDoneWithAnOpenCriterion(t *testing.T) {
 		})
 	}
 }
+
+// lateFixture is st1 done on 2026-08-26 and reopened on 2026-09-05, gaining
+// a third criterion on 2026-09-10.
+func lateFixture(t *testing.T) (*repo, func(third string) string) {
+	t.Helper()
+	r := fixture(t)
+	st1 := func(third string) string {
+		crit := "- [x] first criterion\n- [x] second criterion\n  continued here"
+		if third != "" {
+			crit += "\n" + third
+		}
+		return story("`TestOne`: the first", "open", "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp", crit, "- `go test ./...` green\n- Fingerprint: 0123456789ab")
+	}
+	r.write(".procoder/backlog/stories/st1.md", st1(""))
+	r.commit("2026-09-05", "st1 is reopened")
+	r.write(".procoder/backlog/stories/st1.md", st1("- [ ] a third one, found later"))
+	r.commit("2026-09-10", "st1 gains a criterion")
+	return r, st1
+}
+
+func daysOf(history []map[string]any) string {
+	var days []string
+	for _, h := range history {
+		if at, _ := h["occurredAt"].(string); len(at) >= 10 {
+			days = append(days, at[:10])
+		}
+	}
+	return strings.Join(days, " ")
+}
+
+// proved by: dating a late criterion's met state at its addition (or a few
+// seconds after) instead of at the commit that first ticked it, or dating it
+// before the commit that added it.
+func TestMigrateDatesALateCriterionByTheCommitThatTickedIt(t *testing.T) {
+	r, st1 := lateFixture(t)
+	r.write(".procoder/backlog/stories/st1.md", st1("- [x] a third one, found later"))
+	r.commit("2026-09-15", "st1 ticks the criterion")
+	o := newOrbit(t)
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("apply exit %d: %v", code, o.out)
+	}
+	it := o.issueOf("story/st1")
+	if len(it.Criteria) != 3 || it.Criteria[2].State != "met" {
+		t.Fatalf("criteria %+v", it.Criteria)
+	}
+	days := daysOf(it.History)
+	if !strings.Contains(days, "2026-09-10") || !strings.Contains(days, "2026-09-15") {
+		t.Errorf("history days %q: want the addition on 2026-09-10 and the tick on 2026-09-15", days)
+	}
+	r.commit("2026-09-16", "the map")
+	if code, out := o.verify(r); code != 0 {
+		t.Fatalf("verify %d:\n%s", code, out)
+	}
+}
+
+// proved by: dating a criterion ticked in the working tree only (never
+// committed ticked) before the file's last commit, or at its addition.
+func TestMigrateDatesAnUncommittedTickByTheFilesLastCommit(t *testing.T) {
+	r, st1 := lateFixture(t)
+	r.write(".procoder/backlog/stories/st1.md", strings.Replace(st1("- [ ] a third one, found later"), "Why it matters.", "Why it matters, said better.", 1))
+	r.commit("2026-09-12", "reword")
+	r.write(".procoder/backlog/stories/st1.md", strings.Replace(st1("- [x] a third one, found later"), "Why it matters.", "Why it matters, said better.", 1))
+	o := newOrbit(t)
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("apply exit %d: %v", code, o.out)
+	}
+	it := o.issueOf("story/st1")
+	if it.Criteria[2].State != "met" || !strings.Contains(daysOf(it.History), "2026-09-12") {
+		t.Fatalf("criteria %+v, history days %q: want the tick dated 2026-09-12", it.Criteria, daysOf(it.History))
+	}
+}

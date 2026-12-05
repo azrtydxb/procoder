@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -244,14 +245,27 @@ func TimelineOf(it *Item) Timeline {
 	for _, e := range it.Events[1:] {
 		tl.Transitions = append(tl.Transitions, step(e.At))
 	}
-	for _, i := range it.lateOrder() {
+	// Every late criterion is added first, in the order git saw them, and
+	// then the ones the file has decided are decided, in the order git saw
+	// that: the order the writes are made in, so no step is dated before the
+	// one it follows.
+	order := it.lateOrder()
+	for _, i := range order {
 		if tl.Late == nil {
 			tl.Late = map[int]LateStep{}
 		}
-		ls := LateStep{Add: step(it.CriterionAdded[i])}
+		tl.Late[i] = LateStep{Add: step(it.CriterionAdded[i])}
+	}
+	var decide []int
+	for _, i := range order {
 		if it.Criteria[i].State() != "open" {
-			ls.Decide = step(ls.Add.Add(gap))
+			decide = append(decide, i)
 		}
+	}
+	sort.SliceStable(decide, func(a, b int) bool { return it.CriterionDecided[decide[a]].Before(it.CriterionDecided[decide[b]]) })
+	for _, i := range decide {
+		ls := tl.Late[i]
+		ls.Decide = step(it.CriterionDecided[i])
 		tl.Late[i] = ls
 	}
 	tl.Evidence = step(last.Add(gap))

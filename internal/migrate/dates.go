@@ -25,22 +25,53 @@ type gitFacts struct {
 	// Criteria is when each criterion line (its first line's text, whatever
 	// its box) was first added to the file.
 	Criteria map[string]time.Time
+	// Decided is when each criterion line (key as in Criteria) was first
+	// seen with its box ticked, "met" or "na" for `- [-]`.
+	Decided map[decidedKey]time.Time
+	// Last is the file's last commit.
+	Last time.Time
 }
 
-var criterionAddedRe = regexp.MustCompile(`^\+\s*- \[[ xX-]\]\s*(.+?)\s*$`)
+type decidedKey struct {
+	Text  string
+	State string // met | not_applicable
+}
+
+var criterionAddedRe = regexp.MustCompile(`^\+\s*- \[([ xX-])\]\s*(.+?)\s*$`)
 
 // criterionAdded is when git first saw criterion text: the earliest line
 // whose text is the criterion's first line, or the start of it when the
 // criterion is continued over several lines. The zero time when git never
 // saw it.
 func (f gitFacts) criterionAdded(text string) time.Time {
+	return f.Criteria[f.criterionKey(text)]
+}
+
+// criterionKey is the recorded line text a criterion's text starts with: the
+// longest, so a continued criterion finds its first line.
+func (f gitFacts) criterionKey(text string) string {
 	var best string
 	for k := range f.Criteria {
 		if (text == k || strings.HasPrefix(text, k+" ")) && len(k) > len(best) {
 			best = k
 		}
 	}
-	return f.Criteria[best]
+	return best
+}
+
+// criterionDecided is when the criterion's line first read as its final
+// state (met or not applicable), from git; failing that the file's last
+// commit, which is when the file was last known to say so. Never earlier
+// than added.
+func (f gitFacts) criterionDecided(text, state string, added time.Time) time.Time {
+	at, ok := f.Decided[decidedKey{f.criterionKey(text), state}]
+	if !ok {
+		at = f.Last
+	}
+	if at.Before(added) {
+		at = added
+	}
+	return at
 }
 
 // gitHistory reads one file's history in a single `git log -p`. A file git
@@ -64,16 +95,23 @@ func gitHistory(root, rel string) gitFacts {
 				continue
 			}
 			at = t.UTC()
+			f.Last = at
 			if f.First.IsZero() {
 				f.First = at
 			}
 		case criterionAddedRe.MatchString(l):
-			k := criterionAddedRe.FindStringSubmatch(l)[1]
+			m := criterionAddedRe.FindStringSubmatch(l)
+			k := m[2]
 			if f.Criteria == nil {
 				f.Criteria = map[string]time.Time{}
+				f.Decided = map[decidedKey]time.Time{}
 			}
 			if _, seen := f.Criteria[k]; !seen {
 				f.Criteria[k] = at
+			}
+			state := map[string]string{"x": "met", "X": "met", "-": "not_applicable"}[m[1]]
+			if _, seen := f.Decided[decidedKey{k, state}]; state != "" && !seen {
+				f.Decided[decidedKey{k, state}] = at
 			}
 		case strings.HasPrefix(l, "+Status:"):
 			f.Statuses = append(f.Statuses, gitStatus{At: at, Status: strings.TrimSpace(l[len("+Status:"):])})
@@ -105,7 +143,13 @@ func (inv *Inventory) History(root string) {
 			continue
 		}
 		for _, c := range it.Criteria {
-			it.CriterionAdded = append(it.CriterionAdded, facts.criterionAdded(c.Text))
+			added := facts.criterionAdded(c.Text)
+			it.CriterionAdded = append(it.CriterionAdded, added)
+			decided := time.Time{}
+			if st := c.State(); st != "open" && !added.IsZero() {
+				decided = facts.criterionDecided(c.Text, st, added)
+			}
+			it.CriterionDecided = append(it.CriterionDecided, decided)
 		}
 		prev := created
 		for i := range it.Events {

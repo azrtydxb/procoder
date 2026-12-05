@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
@@ -175,66 +176,95 @@ func (r *Runner) issueTransitions(it *Item, e *Entry) error {
 // later ones came with what was done next. A resumed run skips what is
 // already there.
 func (r *Runner) addLateCriteria(it *Item, e *Entry, tl Timeline) error {
-	for _, i := range it.lateOrder() {
-		list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
-		if err != nil {
-			return r.fail(it, "transitions", err)
+	order := it.lateOrder()
+	for _, i := range order {
+		if err := r.addLateCriterion(it, e, tl, i); err != nil {
+			return err
 		}
-		want := plain(plainDoc(it.Criteria[i].Text))
-		at := -1
-		for n, c := range list.Items {
-			if plain(c.Statement) == want {
-				at = n
-			}
+	}
+	decide := order[:0:0]
+	for _, i := range order {
+		if !tl.Late[i].Decide.IsZero() {
+			decide = append(decide, i)
 		}
-		if at < 0 {
-			// The whole checklist as it stands plus this criterion, in file
-			// order among the ones already written; the written ones keep
-			// their IDs and their states.
-			items := make([]orbitclient.AcceptanceCriterionInput, 0, len(list.Items)+1)
-			used := 0
-			for j := range it.Criteria {
-				if j == i {
-					items = append(items, orbitclient.AcceptanceCriterionInput{Statement: plainDoc(it.Criteria[j].Text), Required: ptr(true)})
-					continue
-				}
-				if used < len(list.Items) && plain(list.Items[used].Statement) == plain(plainDoc(it.Criteria[j].Text)) {
-					c := list.Items[used]
-					items = append(items, orbitclient.AcceptanceCriterionInput{Id: &c.Id, Statement: plainDoc(it.Criteria[j].Text), Required: ptr(true), State: ptr(c.State)})
-					used++
-				}
-			}
-			err = r.send(func() error {
-				_, _, err := r.Conn.C.ReplaceAcceptanceCriteria(r.Ctx,
-					orbitclient.ReplaceAcceptanceCriteriaParams{IssueRef: *e.ID, IfMatch: resp.ETag},
-					&orbitclient.AcceptanceChecklistReplace{Items: items, OccurredAt: ptr(rfc(tl.Late[i].Add))})
-				return err
-			})
-			if err != nil {
-				return r.fail(it, "transitions", err)
-			}
-			if list, resp, err = rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID}); err != nil {
-				return r.fail(it, "transitions", err)
-			}
-			for n, c := range list.Items {
-				if plain(c.Statement) == want {
-					at = n
-				}
-			}
-		}
-		if st := it.Criteria[i].State(); st != "open" && at >= 0 && list.Items[at].State != st {
-			err = r.send(func() error {
-				_, _, err := r.Conn.C.UpdateAcceptanceCriterion(r.Ctx,
-					orbitclient.UpdateAcceptanceCriterionParams{IssueRef: *e.ID, CriterionID: list.Items[at].Id, IfMatch: resp.ETag},
-					&orbitclient.AcceptanceCriterionPatch{State: ptr(st), OccurredAt: ptr(rfc(tl.Late[i].Decide))})
-				return err
-			})
-			if err != nil {
-				return r.fail(it, "transitions", err)
-			}
+	}
+	sort.SliceStable(decide, func(a, b int) bool { return tl.Late[decide[a]].Decide.Before(tl.Late[decide[b]].Decide) })
+	for _, i := range decide {
+		if err := r.decideLateCriterion(it, e, tl, i); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// addLateCriterion writes the dated replace that adds criterion i, unless
+// the checklist already holds it.
+func (r *Runner) addLateCriterion(it *Item, e *Entry, tl Timeline, i int) error {
+	list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+	if err != nil {
+		return r.fail(it, "transitions", err)
+	}
+	want := plain(plainDoc(it.Criteria[i].Text))
+	for _, c := range list.Items {
+		if plain(c.Statement) == want {
+			return nil
+		}
+	}
+	// The whole checklist as it stands plus this criterion, in file order
+	// among the ones already written; the written ones keep their IDs and
+	// their states.
+	items := make([]orbitclient.AcceptanceCriterionInput, 0, len(list.Items)+1)
+	used := 0
+	for j := range it.Criteria {
+		if j == i {
+			items = append(items, orbitclient.AcceptanceCriterionInput{Statement: plainDoc(it.Criteria[j].Text), Required: ptr(true)})
+			continue
+		}
+		if used < len(list.Items) && plain(list.Items[used].Statement) == plain(plainDoc(it.Criteria[j].Text)) {
+			c := list.Items[used]
+			items = append(items, orbitclient.AcceptanceCriterionInput{Id: &c.Id, Statement: plainDoc(it.Criteria[j].Text), Required: ptr(true), State: ptr(c.State)})
+			used++
+		}
+	}
+	err = r.send(func() error {
+		_, _, err := r.Conn.C.ReplaceAcceptanceCriteria(r.Ctx,
+			orbitclient.ReplaceAcceptanceCriteriaParams{IssueRef: *e.ID, IfMatch: resp.ETag},
+			&orbitclient.AcceptanceChecklistReplace{Items: items, OccurredAt: ptr(rfc(tl.Late[i].Add))})
+		return err
+	})
+	if err != nil {
+		return r.fail(it, "transitions", err)
+	}
+	return nil
+}
+
+// decideLateCriterion sets criterion i to the state the file gives it, dated
+// by the commit git first saw it so.
+func (r *Runner) decideLateCriterion(it *Item, e *Entry, tl Timeline, i int) error {
+	list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+	if err != nil {
+		return r.fail(it, "transitions", err)
+	}
+	want, st := plain(plainDoc(it.Criteria[i].Text)), it.Criteria[i].State()
+	for _, c := range list.Items {
+		if plain(c.Statement) != want {
+			continue
+		}
+		if c.State == st {
+			return nil
+		}
+		err = r.send(func() error {
+			_, _, err := r.Conn.C.UpdateAcceptanceCriterion(r.Ctx,
+				orbitclient.UpdateAcceptanceCriterionParams{IssueRef: *e.ID, CriterionID: c.Id, IfMatch: resp.ETag},
+				&orbitclient.AcceptanceCriterionPatch{State: ptr(st), OccurredAt: ptr(rfc(tl.Late[i].Decide))})
+			return err
+		})
+		if err != nil {
+			return r.fail(it, "transitions", err)
+		}
+		return nil
+	}
+	return fmt.Errorf("%s (transitions): the checklist lost %q before it was decided", it.Ref(), firstLine(it.Criteria[i].Text, 40))
 }
 
 // categoryOf is the Orbit status category a class is reached by: open is

@@ -114,7 +114,11 @@ type Item struct {
 	// CriterionAdded is when git first saw each criterion's line, parallel to
 	// Criteria; the zero time where git has no answer.
 	CriterionAdded []time.Time
-	Evidence       string // the Evidence section, comments stripped; "" when none
+	// CriterionDecided is when git first saw each decided (met or not
+	// applicable) criterion in that state; zero for an open one or one git
+	// has no answer for.
+	CriterionDecided []time.Time
+	Evidence         string // the Evidence section, comments stripped; "" when none
 
 	// References, as procoder IDs (kind/id); resolved while reading.
 	Parent string // story/todo: the epic; epic: the milestone
