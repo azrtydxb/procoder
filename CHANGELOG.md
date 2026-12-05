@@ -51,6 +51,25 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.13.0 — 2026-12-05
+
+_In Orbit mode, each repository on a machine can use its own project's agent
+credential, kept in the OS keychain._
+
+**Added — a credential per repository from the OS keychain.**
+([#371](https://github.com/azrtydxb/procoder/pull/371)) `PROCODER_ORBIT_TOKEN`
+is one variable per machine, so with several repositories bound to different
+Orbit projects, all but one sent the wrong project's token. When it is unset,
+procoder now reads the credential stored in the keychain (`security` on macOS,
+`secret-tool` on Linux) under the repository's `orbit_url`, `orbit_org` and
+`orbit_project`, and sends it only to that `orbit_url`. `procoder orbit login`
+prints the command that stores it; you paste the token at the keychain's
+prompt. A token in the environment still wins.
+
+**Fixed — the Orbit setup guide said procoder never needs the `transition`
+grant.** ([#371](https://github.com/azrtydxb/procoder/pull/371)) Under agent
+review (3.12.0) procoder moves the story it approved to done, which needs it.
+
 ## 3.12.0 — 2026-12-05
 
 _In Orbit mode, a close finishes the story where the project lets an agent
