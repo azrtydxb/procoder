@@ -767,3 +767,17 @@ invents a date.
 - Migrate it as a future sprint (not started): its stories are carried in
   scope, and a person starts it in Orbit with real dates.
 - Keep the 14-day default, printed as a note.
+
+## Who approves agent work in Orbit when procoder's gates pass
+
+Pascal (2026-12-04): the agent should approve its own work when procoder's
+gates say it is done, with no person in the loop. Orbit refuses every agent
+reviewer, and a designated reviewer service may not approve its own
+operator's agents (owner decision 2026-10-27).
+
+- A separate "procoder gate" reviewer service, designated on the project and
+  allowed under a new project setting to approve its own operator's agents;
+  `procoder` approves with that credential only after the close's gates
+  pass; labelled not independent. (recommended)
+- Let the submitting agent approve its own submission under a project
+  setting; no second identity.

@@ -26,6 +26,11 @@ type Backlog struct {
 	Submissions []map[string]any
 	Claims      map[string]*Claim // claim ID → claim
 	Sprints     []*Sprint
+	// Reviews are the reviews submissions opened, in order.
+	Reviews []*Review
+	// AgentReview is the project's agentReview policy (Orbit ADR 0092): when
+	// true, the agent that submitted the work may decide its review.
+	AgentReview bool
 	// Submit is the submissions handler, so a test that wraps the route
 	// can still reach Orbit's behaviour behind it.
 	Submit http.HandlerFunc
@@ -137,6 +142,7 @@ func (s *Server) WithBacklog() *Backlog {
 	s.Handle("POST", "/issues/{ref}/submissions", b.Submit)
 	s.Handle("GET", "/issues/{ref}/submissions", b.listSubmissions)
 	s.Handle("POST", "/claims/{id}/release", b.release)
+	b.reviewRoutes(s)
 	s.Handle("GET", "/sprints", b.listSprints)
 	s.Handle("GET", "/me", func(w http.ResponseWriter, r *http.Request) {
 		Reply(w, 200, map[string]any{"principal": map[string]any{"id": Agent, "kind": "agent", "displayName": "procoder"}})
@@ -580,9 +586,11 @@ func (b *Backlog) submit(w http.ResponseWriter, r *http.Request) {
 		Problem(w, 404, "not_found", "no issue")
 		return
 	}
-	if id, _ := in["claimId"].(string); b.Claims[id] != nil {
+	id, _ := in["claimId"].(string)
+	if b.Claims[id] != nil {
 		b.Claims[id].State = "submitted"
 	}
+	in["reviewId"] = b.openReview(it.ID, id).ID
 	in["id"] = b.next("sub")
 	in["issueId"] = it.ID
 	in["state"] = "pending"
@@ -1380,6 +1388,10 @@ func (b *Backlog) transition(w http.ResponseWriter, r *http.Request) {
 	}
 	if pick == nil {
 		Problem(w, 409, "transition_not_allowed", "no such transition from "+it.Status)
+		return
+	}
+	if pick["toStatusCategory"] == "done" && b.awaitsReview(it.ID) {
+		Problem(w, 409, "completion_requires_review", "the agent's work awaits its review")
 		return
 	}
 	if pick["requiresResolution"] == true && in.Resolution == "" {
