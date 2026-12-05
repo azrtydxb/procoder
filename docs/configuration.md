@@ -452,8 +452,10 @@ same commands work against Kuvryn Orbit (see
 line. `orbit_url` must be `https`; plain `http` is accepted only to a
 loopback address, for tests.
 
-The token is never a config key. It comes from `PROCODER_ORBIT_TOKEN`, and
-an Orbit token (anything shaped `orb_<kind>_…`) anywhere in `config.toml`,
+The token is never a config key. It comes from `PROCODER_ORBIT_TOKEN` or,
+when that is unset, from the OS keychain under this repository's
+`orbit_url`, `orbit_org` and `orbit_project` (`procoder orbit login` prints
+the command that stores it). An Orbit token (anything shaped `orb_<kind>_…`) anywhere in `config.toml`,
 a comment included, is a blocking finding. It names the key, or only the
 line number when the line has no key of its own, and never prints the
 value.

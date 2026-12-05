@@ -52,29 +52,65 @@ four grants:
 | `submit` | Submitting a story's evidence for review.                                                    |
 
 An agent can't create a board, so create `orbit_board` in Orbit first.
-procoder never needs the `transition` grant: a person moves work to done by
-approving its review.
+Where the project allows agent review (see Closing below), also grant
+`transition`: procoder moves the story it approved to done. Without agent
+review it never needs `transition`, since a person moves the work to done.
 
-### 3. Set the environment
+### 3. Give procoder the credential
+
+On a machine where procoder works in one Orbit project, the environment is
+enough:
 
 ```sh
 export PROCODER_ORBIT_TOKEN=orb_agt_…
 export PROCODER_ORBIT_URL=https://orbit.azrty.com
 ```
 
-The token only ever comes from `PROCODER_ORBIT_TOKEN`. `PROCODER_ORBIT_URL`
-must name the same Orbit as `orbit_url`. Scheme and host case, a default
-port and a trailing slash don't matter. Userinfo, a query or a fragment are
-refused. If either variable is missing, or the two URLs disagree, every
-Orbit-mode command refuses before it sends a request. procoder also never
-follows a redirect to another host.
+`PROCODER_ORBIT_URL` must name the same Orbit as `orbit_url`. Scheme and
+host case, a default port and a trailing slash don't matter. Userinfo, a
+query or a fragment are refused. If the token is set and the URL is missing,
+or the two URLs disagree, every Orbit-mode command refuses before it sends a
+request. procoder also never follows a redirect to another host.
+
+Where procoder works in several repositories, each bound to its own project
+and agent, one variable can't hold every credential. Store each one in the
+operating system's keychain instead, from inside the repository:
+
+```sh
+procoder orbit login
+# Store this repository's Orbit agent credential (https://orbit.azrty.com:443/<org>/PROC) — run it yourself and paste the token at its prompt:
+#   security add-generic-password -U -s procoder-orbit -a 'https://orbit.azrty.com:443/<org>/PROC' -w
+```
+
+procoder prints the command and never runs it. You paste the token at the
+keychain's prompt, so it never appears in procoder, your shell history or the
+process list. On macOS the keychain is read with `security`, on Linux with
+`secret-tool` (the Secret Service). Elsewhere, use the environment.
+
+When `PROCODER_ORBIT_TOKEN` is unset, procoder reads the credential stored
+for this repository's `orbit_url`, `orbit_org` and `orbit_project`, and sends
+it only to that `orbit_url`. `PROCODER_ORBIT_URL` is then optional, and must
+agree if set. A token in the environment always wins over the keychain.
 
 **What the binding defends against, and what it doesn't.** It stops an edit
 to a repository file from sending your token somewhere else: changing
 `orbit_url` in `config.toml` alone makes procoder refuse rather than follow
-it. It doesn't defend against whoever controls the environment. Anyone who
-can set both variables decides where the token goes. That includes an agent
-whose shell you let it change.
+it. From the keychain, the credential is stored under `orbit_url` itself, so
+an edited `orbit_url` finds nothing stored. Changing `orbit_project` reads the
+credential you stored for that other project, sent to the same Orbit. The
+whole `orbit_url`, path included, is part of what the credential is stored
+under, so an Orbit served under a path never shares one with another on the
+same host. `orbit_org` and `orbit_project` may not hold a `/`, a space or a
+control character, so two bindings never share a keychain item.
+
+It doesn't defend against whoever controls the environment or the keychain.
+Anyone who can set both variables, or store a keychain item, decides where
+the token goes. That includes an agent whose shell you let it change. The
+keychain isn't a wall against an agent either: an item stored with the
+command above is readable by any process running as you, without a prompt.
+The procoder daemon reads it too when a command it runs has no token in the
+environment. Its socket is yours alone, so that gives no one a credential
+they couldn't already read.
 
 ## Day to day
 
@@ -263,7 +299,8 @@ the credential needs more than the four grants above:
 
 Set `PROCODER_ORBIT_TOKEN` and `PROCODER_ORBIT_URL` as in step 3. A
 repository with no `orbit_url` yet takes its Orbit from `PROCODER_ORBIT_URL`
-alone; one that has it must agree. Name the target with `--org`, `--project`
+alone, and can't use the keychain until it has one; a repository that has it
+must agree. Name the target with `--org`, `--project`
 and `--board` (or the `[backlog]` keys). Create the board in Orbit first.
 
 ### 1. Preview

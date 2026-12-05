@@ -2,12 +2,14 @@ package orbit_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
 
+	"procoder/internal/config"
 	"procoder/internal/orbit"
 	"procoder/internal/orbit/orbittest"
 )
@@ -78,6 +80,7 @@ func TestOrbitURLMustMatchEnv(t *testing.T) {
 	})
 
 	t.Run("token unset", func(t *testing.T) {
+		stubKeyring(t, map[string]string{})
 		s := orbittest.New(t)
 		_, err := orbit.Open(context.Background(), s.Config(), func(k string) string {
 			if k == orbit.EnvURL {
@@ -170,5 +173,138 @@ func TestKeyIsDeterministicAndUnambiguous(t *testing.T) {
 	}
 	if orbit.Key("ab", "c") == orbit.Key("a", "bc") {
 		t.Fatal("part boundaries are not part of the key")
+	}
+}
+
+// stubKeyring replaces the keychain with accounts for the test, and
+// records every account read.
+func stubKeyring(t *testing.T, stored map[string]string) *[]string {
+	t.Helper()
+	var read []string
+	prev := orbit.Keyring
+	orbit.Keyring = func(account string) (string, error) {
+		read = append(read, account)
+		return stored[account], nil
+	}
+	t.Cleanup(func() { orbit.Keyring = prev })
+	return &read
+}
+
+// proved by: reading one credential for every repository, keying the
+// keychain on something other than the orbit_url the token goes to, or
+// letting PROCODER_ORBIT_URL disagree once the token comes from the
+// keychain. Each repository reads its own project's credential (#370).
+func TestOrbitCredentialFromTheKeychain(t *testing.T) {
+	s := orbittest.New(t)
+	cfg := s.Config()
+	account, err := orbit.Account(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := strings.TrimRight(mustOrigin(t, s.URL), "/") + "/" + orbittest.Org + "/" + strings.ToUpper(orbittest.Project); account != want {
+		t.Fatalf("account %q, want %q", account, want)
+	}
+	none := func(string) string { return "" }
+
+	t.Run("stored for this binding", func(t *testing.T) {
+		read := stubKeyring(t, map[string]string{account: orbittest.Token})
+		if _, err := orbit.Open(context.Background(), cfg, none, "test", nil); err != nil {
+			t.Fatalf("open: %v", err)
+		}
+		if len(*read) != 1 || (*read)[0] != account {
+			t.Fatalf("read %q, want only %q", *read, account)
+		}
+	})
+
+	t.Run("orbit_url edited to another host", func(t *testing.T) {
+		stubKeyring(t, map[string]string{account: orbittest.Token})
+		moved := cfg
+		moved.OrbitURL = "https://orbit.evil.example"
+		_, err := orbit.Bind(moved, none)
+		if err == nil || !strings.Contains(err.Error(), "no credential is stored for https://orbit.evil.example") {
+			t.Fatalf("want a refusal naming the other account, got %v", err)
+		}
+	})
+
+	t.Run("another project reads its own", func(t *testing.T) {
+		read := stubKeyring(t, map[string]string{})
+		other := cfg
+		other.OrbitProject = "owl"
+		if _, err := orbit.Bind(other, none); err == nil || !strings.Contains(err.Error(), "procoder orbit login") {
+			t.Fatalf("want a refusal pointing at orbit login, got %v", err)
+		}
+		if !strings.HasSuffix((*read)[0], "/"+orbittest.Org+"/OWL") {
+			t.Fatalf("read %q", *read)
+		}
+	})
+
+	t.Run("PROCODER_ORBIT_URL still has to agree", func(t *testing.T) {
+		read := stubKeyring(t, map[string]string{account: orbittest.Token})
+		env := func(k string) string {
+			if k == orbit.EnvURL {
+				return "https://orbit.evil.example"
+			}
+			return ""
+		}
+		if _, err := orbit.Bind(cfg, env); err == nil || !strings.Contains(err.Error(), "only where both agree") {
+			t.Fatalf("want the URL refusal, got %v", err)
+		}
+		if len(*read) != 0 {
+			t.Fatal("the keychain was read for a disagreeing URL")
+		}
+	})
+
+	t.Run("the environment wins", func(t *testing.T) {
+		read := stubKeyring(t, map[string]string{account: "stored"})
+		if tg, err := orbit.Bind(cfg, s.Env()); err != nil || tg.Token != orbittest.Token || len(*read) != 0 {
+			t.Fatalf("token %q, err %v, keychain read %d times", tg.Token, err, len(*read))
+		}
+	})
+
+	t.Run("org and project can't share an account", func(t *testing.T) {
+		for _, c := range []struct{ org, project string }{
+			{orbittest.Org, "b/c"}, {orbittest.Org + "/b", "C"}, {"a b", "P"}, {orbittest.Org, "P\nX"},
+		} {
+			bad := cfg
+			bad.OrbitOrg, bad.OrbitProject = c.org, c.project
+			if a, err := orbit.Account(bad); err == nil {
+				t.Errorf("org %q project %q accepted as %q", c.org, c.project, a)
+			}
+		}
+		pathed := cfg
+		pathed.OrbitURL = s.URL + "/tenant"
+		if a, _ := orbit.Account(pathed); a == account {
+			t.Fatal("an Orbit under a path shares the account of the one at the root")
+		}
+	})
+
+	t.Run("an unreadable keychain is said", func(t *testing.T) {
+		prev := orbit.Keyring
+		orbit.Keyring = func(string) (string, error) { return "", errors.New("locked") }
+		t.Cleanup(func() { orbit.Keyring = prev })
+		if _, err := orbit.Bind(cfg, none); err == nil || !strings.Contains(err.Error(), "locked") {
+			t.Fatalf("got %v", err)
+		}
+	})
+}
+
+func mustOrigin(t *testing.T, raw string) string {
+	t.Helper()
+	o, err := config.OrbitOrigin(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return o
+}
+
+// proved by: putting the token in the command, or quoting the account so a
+// quote in it breaks out. The token is typed at the prompt, never passed.
+func TestStoreCommandTakesNoToken(t *testing.T) {
+	cmd := orbit.StoreCommand("https://o:443/org/P'X")
+	if cmd == "" {
+		t.Skip("no keychain procoder reads on this platform")
+	}
+	if !strings.Contains(cmd, `'https://o:443/org/P'\''X'`) || strings.Contains(cmd, orbittest.Token) {
+		t.Fatalf("command %q", cmd)
 	}
 }

@@ -22,7 +22,7 @@ var Commands = []string{
 	"adr", "agents", "analyze", "ask", "audit", "backlog", "bench", "check", "ci", "claims",
 	"config", "context", "copilot-leak", "debt", "deps", "dispatch", "docs", "doctor", "env", "evidence",
 	"format", "git", "hook", "index", "learn", "infra", "init", "lessons", "lint",
-	"maintain", "plan", "principles", "prune", "release", "review", "run", "scrub", "security", "spec",
+	"maintain", "orbit", "plan", "principles", "prune", "release", "review", "run", "scrub", "security", "spec",
 	"self-upgrade", "serve", "sprint", "status", "templates", "test", "todo", "version", "wizard",
 }
 
