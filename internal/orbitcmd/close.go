@@ -2,6 +2,7 @@ package orbitcmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -37,6 +38,8 @@ type Closer struct {
 	// run tells this command's claims apart from an earlier close's, so an
 	// Idempotency-Key never replays a claim that was since released.
 	run string
+	// meID is the principal this credential authenticates as, read once.
+	meID string
 }
 
 // CloseStories closes each key in turn and returns the worst exit code.
@@ -79,11 +82,29 @@ func (cl *Closer) closeOne(key string, gate func() bool, suite func() (bool, str
 		out(key + " is already done")
 		return 0, false
 	}
-	if pending, err := cl.awaitingReview(v.issue.Id); err != nil {
+	// A story already submitted is awaiting review. Where the project lets
+	// the submitting agent decide (Orbit ADR 0092) and the submission is
+	// this agent's, the close goes on: the gates below are judged again, and
+	// the review is approved rather than the story claimed a second time.
+	// A story this agent already approved, whose move to done failed, is
+	// finished rather than claimed again.
+	var pending, approved *orbitclient.Review
+	if waiting, err := cl.awaitingReview(v.issue.Id); err != nil {
 		return NotChecked(out, key, err), false
-	} else if pending {
-		out(key + " is submitted and awaiting review in Orbit — " + c.URL + "/issue/" + key)
-		return 0, false
+	} else if waiting {
+		if pending, err = cl.pendingReview(v.issue.Id); err != nil {
+			return NotChecked(out, key, err), false
+		}
+		mine, err := cl.submittedByMe(pending)
+		if err != nil {
+			return NotChecked(out, key, err), false
+		}
+		if !mine {
+			out(key + " is submitted and awaiting review in Orbit — " + c.URL + "/issue/" + key)
+			return 0, false
+		}
+	} else if approved, err = cl.approvedByMe(v.issue.Id); err != nil {
+		return NotChecked(out, key, err), false
 	}
 
 	var missing []string
@@ -118,6 +139,13 @@ func (cl *Closer) closeOne(key string, gate func() bool, suite func() (bool, str
 		}
 		return 1, false
 	}
+	if pending != nil {
+		return cl.approve(key, v.issue.Id, pending.Id), false
+	}
+	if approved != nil {
+		out(key + " was approved earlier by this agent — finishing the move to done")
+		return cl.complete(key, v.issue.Id, approved.Id), false
+	}
 
 	claim, err := cl.claim(v.issue.Id)
 	if err != nil {
@@ -132,13 +160,13 @@ func (cl *Closer) closeOne(key string, gate func() bool, suite func() (bool, str
 	ev := cl.evidence(v)
 	sub := &orbitclient.SubmissionCreate{ClaimId: claim.Id, Fence: claim.Fence, Evidence: ev}
 	params := orbitclient.CreateSubmissionParams{IssueRef: v.issue.Id, IdempotencyKey: orbit.Key(v.issue.Id, claim.Id)}
-	_, _, err = c.C.CreateSubmission(ctx, params, sub)
+	submitted, _, err := c.C.CreateSubmission(ctx, params, sub)
 	if err != nil && orbit.Unreachable(err) {
 		// A submission that timed out may have landed. The same key replays
 		// it if it did and creates it if it did not, so it is sent again —
 		// and never answered with a release, which would throw away work
 		// Orbit may already hold.
-		_, _, err = c.C.CreateSubmission(ctx, params, sub)
+		submitted, _, err = c.C.CreateSubmission(ctx, params, sub)
 		if err != nil && orbit.Unreachable(err) {
 			out(key + ": the submission's fate is unknown (" + orbit.Describe(err) + ") — rerun the close: it reports the story awaiting review if the submission landed, and otherwise reuses this agent's claim")
 			return 1, true
@@ -160,8 +188,126 @@ func (cl *Closer) closeOne(key string, gate func() bool, suite func() (bool, str
 		}
 		return 1, true
 	}
-	out(key + " submitted, awaiting review in Orbit — " + c.URL + "/issue/" + key)
-	return 0, true
+	if submitted.ReviewId == nil {
+		out(key + " submitted, awaiting review in Orbit — " + c.URL + "/issue/" + key)
+		return 0, true
+	}
+	return cl.approve(key, v.issue.Id, *submitted.ReviewId), true
+}
+
+// approve decides the review of this agent's own submission, then moves
+// the story to done — only where the project's agentReview policy allows
+// it (Orbit ADR 0092), and only after the gates above passed. Anywhere else
+// the story stays awaiting review, decided by a person. Orbit records the
+// decision as an ordinary approval and audits that the agent made it.
+func (cl *Closer) approve(key, issueID, reviewID string) int {
+	ctx, c, out := cl.Ctx, cl.Conn, cl.Out
+	awaiting := key + " submitted, awaiting review in Orbit — " + c.URL + "/issue/" + key
+	rv, resp, err := c.C.GetReview(ctx, orbitclient.GetReviewParams{ReviewID: reviewID})
+	if err != nil {
+		out(awaiting)
+		out("  the review was not read, so it was not approved: " + orbit.Describe(err))
+		return 1
+	}
+	if !rv.AgentReviewAllowed {
+		out(awaiting)
+		return 0
+	}
+	params := orbitclient.DecideReviewParams{ReviewID: rv.Id, IfMatch: resp.ETag,
+		IdempotencyKey: orbit.Key(rv.Id, "approve", strconv.FormatInt(rv.Version, 10), rv.EvidenceDigest)}
+	body := &orbitclient.ReviewDecisionCreate{Decision: "approve", EvidenceDigest: rv.EvidenceDigest}
+	_, _, err = c.C.DecideReview(ctx, params, body)
+	if err != nil && orbit.Unreachable(err) {
+		// Orbit fingerprints a keyed decision with its If-Match, and replays
+		// the first answer to the same key and version, so a resend under
+		// the same ETag is safe even when the first one landed.
+		_, _, err = c.C.DecideReview(ctx, params, body)
+	}
+	if orbit.Code(err) == "reviewer_not_independent" {
+		// The setting was turned off since, or Orbit judges the work another's.
+		out(awaiting)
+		return 0
+	}
+	if err != nil {
+		out(awaiting)
+		out("  the approval was refused: " + orbit.Describe(err) + " — rerun the close to try again")
+		return 1
+	}
+	out(key + " approved — the project lets the agent that submitted approve its own work, and procoder's gates passed")
+	return cl.complete(key, issueID, rv.Id)
+}
+
+// complete moves an approved story to done through the workflow's own
+// transition: one that lands in a done status and resolves the issue as
+// done (never a "won't do"). Where the workflow has no straight path it
+// takes one step toward it first.
+func (cl *Closer) complete(key, issueID, reviewID string) int {
+	ctx, c, out := cl.Ctx, cl.Conn, cl.Out
+	left := func(why string) int {
+		out("  " + key + " is approved but not done: " + why + " — move it to done in Orbit: " + c.URL + "/issue/" + key)
+		return 1
+	}
+	for hop := range 2 {
+		iss, resp, err := c.C.GetIssue(ctx, orbitclient.GetIssueParams{IssueRef: issueID})
+		if err != nil {
+			return left(orbit.Describe(err))
+		}
+		page, _, err := c.C.ListIssueTransitions(ctx, orbitclient.ListIssueTransitionsParams{IssueRef: issueID})
+		if err != nil {
+			return left(orbit.Describe(err))
+		}
+		pick := completing(page.Items, hop == 0)
+		if pick == nil {
+			return left(fmt.Sprintf("the workflow offers no transition from %q that completes it", iss.Status))
+		}
+		req := &orbitclient.TransitionRequest{Transition: pick.Key}
+		if pick.RequiresResolution {
+			req.Resolution = ptr("done")
+		}
+		if pick.ReasonMode == "required" {
+			req.Reason = ptr("approved by the agent that did the work under the project's agent review; procoder's gates passed")
+		}
+		tp := orbitclient.TransitionIssueParams{IssueRef: issueID, IfMatch: resp.ETag, IdempotencyKey: orbit.Key(issueID, pick.Key, reviewID)}
+		done, _, err := c.C.TransitionIssue(ctx, tp, req)
+		if err != nil && orbit.Unreachable(err) {
+			done, _, err = c.C.TransitionIssue(ctx, tp, req)
+		}
+		if err != nil {
+			return left(orbit.Describe(err))
+		}
+		if done.StatusCategory == "done" {
+			out(key + " is done in Orbit — " + c.URL + "/issue/" + key)
+			return 0
+		}
+	}
+	return left("still not done after a step toward it")
+}
+
+// completing picks the transition that finishes an issue: into a done
+// status whose resolution is done. One whose default resolution says done
+// wins; one without a default is taken only when it asks for no
+// resolution, so a "won't do" without a default is never resolved as done.
+// When none is offered and a first step is still allowed, it picks one
+// into a status in progress.
+func completing(ts []orbitclient.Transition, step bool) *orbitclient.Transition {
+	for i, t := range ts {
+		if t.ToStatusCategory == "done" && t.DefaultResolution != nil && *t.DefaultResolution == "done" {
+			return &ts[i]
+		}
+	}
+	for i, t := range ts {
+		if t.ToStatusCategory == "done" && t.DefaultResolution == nil && !t.RequiresResolution {
+			return &ts[i]
+		}
+	}
+	if step {
+		for i, t := range ts {
+			if t.ToStatusCategory == "in_progress" {
+				return &ts[i]
+			}
+		}
+	}
+	return nil
 }
 
 // evidence is the submission's evidence: a result per criterion, the
@@ -257,9 +403,88 @@ func (cl *Closer) awaitingReview(issueID string) (bool, error) {
 	return false, nil
 }
 
+// pendingReview is the issue's review still waiting on a decision, or nil.
+func (cl *Closer) pendingReview(issueID string) (*orbitclient.Review, error) {
+	page, _, err := cl.Conn.C.ListReviews(cl.Ctx, orbitclient.ListReviewsParams{IssueRef: &issueID, State: ptr("pending")})
+	if err != nil {
+		return nil, err
+	}
+	for i := range page.Items {
+		if page.Items[i].IssueId == issueID {
+			return &page.Items[i], nil
+		}
+	}
+	return nil, nil
+}
+
+// me is the principal this credential authenticates as, read once.
+func (cl *Closer) me() (string, error) {
+	if cl.meID == "" {
+		me, _, err := cl.Conn.C.GetMe(cl.Ctx)
+		if err != nil {
+			return "", err
+		}
+		if me.Principal == nil {
+			return "", errors.New("orbit names no principal for this credential")
+		}
+		cl.meID = me.Principal.Id
+	}
+	return cl.meID, nil
+}
+
+// submittedByMe reports whether a pending review may be decided by this
+// agent: the project allows agent review and the submission is this
+// agent's own. procoder never approves another's work, whatever Orbit
+// would admit.
+func (cl *Closer) submittedByMe(rv *orbitclient.Review) (bool, error) {
+	if rv == nil || !rv.AgentReviewAllowed || rv.Submission == nil || rv.Submission.Submitter == nil {
+		return false, nil
+	}
+	me, err := cl.me()
+	return err == nil && rv.Submission.Submitter.Id == me, err
+}
+
+// approvedByMe is the issue's latest review when this agent approved it
+// and no claim on the issue is still open: an approval whose move to done
+// did not land. Anything else is nil, and the close claims as usual.
+func (cl *Closer) approvedByMe(issueID string) (*orbitclient.Review, error) {
+	page, _, err := cl.Conn.C.ListReviews(cl.Ctx, orbitclient.ListReviewsParams{IssueRef: &issueID})
+	if err != nil {
+		return nil, err
+	}
+	var latest *orbitclient.Review
+	for i := range page.Items {
+		if rv := &page.Items[i]; rv.IssueId == issueID && (latest == nil || rv.CreatedAt > latest.CreatedAt) {
+			latest = rv
+		}
+	}
+	if latest == nil || latest.State != "approved" {
+		return nil, nil
+	}
+	me, err := cl.me()
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range latest.Decisions {
+		if d.Decision == "approve" && d.Reviewer != nil && d.Reviewer.Id == me {
+			claims, err := cl.claims(issueID)
+			if err != nil {
+				return nil, err
+			}
+			for _, c := range claims {
+				if c.State == "active" || c.State == "submitted" {
+					return nil, nil
+				}
+			}
+			return latest, nil
+		}
+	}
+	return nil, nil
+}
+
 // CloseEpic refuses while any child of the epic is not done. When every
 // child is, it says so and leaves the epic to a person in Orbit: procoder
-// never transitions an issue.
+// never moves an epic to done.
 func CloseEpic(ctx context.Context, c *orbit.Conn, key string, out func(string)) int {
 	epic, _, err := c.C.GetIssue(ctx, orbitclient.GetIssueParams{IssueRef: key})
 	if err != nil {
@@ -286,7 +511,7 @@ func CloseEpic(ctx context.Context, c *orbit.Conn, key string, out func(string))
 		}
 		return 1
 	}
-	out(fmt.Sprintf("epic %s: all %d children are done — close it in Orbit (%s/issue/%s); procoder does not transition issues",
+	out(fmt.Sprintf("epic %s: all %d children are done — close it in Orbit (%s/issue/%s); procoder does not transition epics",
 		key, len(children), c.URL, key))
 	return 0
 }

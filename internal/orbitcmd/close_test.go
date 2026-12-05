@@ -68,7 +68,7 @@ func TestOrbitCloseSubmits(t *testing.T) {
 		t.Fatalf("criteria results wrong: %+v", got)
 	}
 	for _, w := range f.writes() {
-		if strings.Contains(w.Path, "/transitions") || strings.HasSuffix(w.Path, "/release") {
+		if strings.Contains(w.Path, "/transitions") || strings.HasSuffix(w.Path, "/release") || strings.HasSuffix(w.Path, "/decisions") {
 			t.Fatalf("close sent %s %s", w.Method, w.Path)
 		}
 	}
@@ -266,5 +266,157 @@ func TestOrbitCloseReusesItsOwnClaim(t *testing.T) {
 	}
 	if n := len(f.srv.Sent("POST", "/issues/"+o.ID+"/submissions")); n != 0 {
 		t.Fatal("submitted under somebody else's claim")
+	}
+}
+
+// proved by: approving where the project has not allowed agent review (the
+// default above), sending the decision without the review's digest or
+// version, not moving the story to done, or moving it without resolving
+// it as done.
+func TestOrbitCloseApprovesWhereAgentReviewIsAllowed(t *testing.T) {
+	f := newFixture(t)
+	gitRepo(t, f.root)
+	f.b.AgentReview = true
+	s := f.readyStory()
+	if code := f.closer(true).CloseStories([]string{s.Key}); code != 0 || !f.said("approved") || !f.said("is done in Orbit") {
+		t.Fatalf("exit %d: %q", code, f.out)
+	}
+	rv := f.b.Reviews[0]
+	decisions := f.srv.Sent("POST", "/reviews/"+rv.ID+"/decisions")
+	if len(decisions) != 1 || decisions[0].Header.Get("If-Match") != `"v1"` || decisions[0].Header.Get("Idempotency-Key") == "" {
+		t.Fatalf("want one keyed, versioned decision, got %d", len(decisions))
+	}
+	var d struct{ Decision, EvidenceDigest string }
+	decisions[0].JSON(t, &d)
+	if d.Decision != "approve" || d.EvidenceDigest != rv.Digest {
+		t.Fatalf("decision body wrong: %+v", d)
+	}
+	if rv.State != "approved" || s.StatusCategory != "done" || s.Resolution != "done" {
+		t.Fatalf("review %s, issue %s/%q", rv.State, s.StatusCategory, s.Resolution)
+	}
+}
+
+// proved by: approving a pending review before the gates are judged again,
+// or claiming a story that is already submitted. A close interrupted after
+// its submission is finished by the next one.
+func TestOrbitCloseFinishesAnEarlierSubmission(t *testing.T) {
+	f := newFixture(t)
+	gitRepo(t, f.root)
+	s := f.readyStory()
+	f.closer(true).CloseStories([]string{s.Key}) // submitted under refused
+	f.b.AgentReview = true
+	f.out = nil
+	if code := f.closer(false).CloseStories([]string{s.Key}); code != 1 || !f.said("gate is not clean") {
+		t.Fatalf("dirty gate: exit %d, %q", code, f.out)
+	}
+	if n := len(f.srv.Sent("POST", "/reviews/"+f.b.Reviews[0].ID+"/decisions")); n != 0 {
+		t.Fatalf("approved with a dirty gate (%d decisions)", n)
+	}
+	f.out = nil
+	if code := f.closer(true).CloseStories([]string{s.Key}); code != 0 || !f.said("is done in Orbit") {
+		t.Fatalf("clean gate: exit %d, %q", code, f.out)
+	}
+	if n := len(f.srv.Sent("POST", "/issues/"+s.ID+"/claims")); n != 1 {
+		t.Fatalf("a submitted story was claimed again (%d claims)", n)
+	}
+}
+
+// proved by: judging the gates before asking whose submission it is,
+// sending a decision for another's work, or moving the story anyway.
+// Another agent's submission stays with its reviewer, dirty tree or not.
+func TestOrbitCloseLeavesAnotherAgentsSubmission(t *testing.T) {
+	f := newFixture(t)
+	gitRepo(t, f.root)
+	f.b.AgentReview = true
+	s := f.readyStory()
+	c := &orbittest.Claim{ID: "claim-other", IssueID: s.ID, State: "submitted", Fence: 3, Holder: "agent-other"}
+	f.b.Claims[c.ID] = c
+	f.b.Reviews = append(f.b.Reviews, &orbittest.Review{ID: "review-other", IssueID: s.ID, ClaimID: c.ID,
+		SubmittedBy: c.Holder, Digest: "sha256:x", State: "pending", Version: 1})
+	if code := f.closer(false).CloseStories([]string{s.Key}); code != 0 || !f.said("awaiting review") || f.said("stays OPEN") {
+		t.Fatalf("exit %d: %q", code, f.out)
+	}
+	for _, w := range f.writes() {
+		if strings.Contains(w.Path, "/transitions") || strings.Contains(w.Path, "/claims") || strings.Contains(w.Path, "/decisions") {
+			t.Fatalf("close sent %s %s", w.Method, w.Path)
+		}
+	}
+	if s.StatusCategory == "done" {
+		t.Fatal("another agent's work was moved to done")
+	}
+}
+
+// proved by: claiming again a story this agent already approved, or
+// leaving it approved and not done. An approval whose move to done was
+// refused is finished by the next close, with no second claim or
+// submission.
+func TestOrbitCloseFinishesAnApprovedStory(t *testing.T) {
+	f := newFixture(t)
+	gitRepo(t, f.root)
+	f.b.AgentReview = true
+	s := f.readyStory()
+	f.srv.Refuse("POST", "/issues/*/transitions", 1)
+	if code := f.closer(true).CloseStories([]string{s.Key}); code != 1 || !f.said("approved but not done") {
+		t.Fatalf("refused move: exit %d, %q", code, f.out)
+	}
+	f.out = nil
+	if code := f.closer(true).CloseStories([]string{s.Key}); code != 0 || !f.said("is done in Orbit") {
+		t.Fatalf("rerun: exit %d, %q", code, f.out)
+	}
+	if c, sub := len(f.srv.Sent("POST", "/issues/"+s.ID+"/claims")), len(f.srv.Sent("POST", "/issues/"+s.ID+"/submissions")); c != 1 || sub != 1 {
+		t.Fatalf("%d claims, %d submissions; want one of each", c, sub)
+	}
+	if len(f.b.Reviews) != 1 || s.StatusCategory != "done" {
+		t.Fatalf("%d reviews, issue %s", len(f.b.Reviews), s.StatusCategory)
+	}
+}
+
+// proved by: resending a decision under the ETag it already moved on, or
+// reporting a landed approval as refused. A decision whose answer was lost
+// is read back, not failed.
+func TestOrbitCloseSurvivesALostDecision(t *testing.T) {
+	f := newFixture(t)
+	gitRepo(t, f.root)
+	f.b.AgentReview = true
+	s := f.readyStory()
+	f.srv.DropResponse("POST", "/reviews/*/decisions", 1)
+	if code := f.closer(true).CloseStories([]string{s.Key}); code != 0 || !f.said("is done in Orbit") {
+		t.Fatalf("exit %d: %q", code, f.out)
+	}
+	if rv := f.b.Reviews[0]; rv.State != "approved" || rv.Version != 2 {
+		t.Fatalf("review %s v%d", rv.State, rv.Version)
+	}
+}
+
+// proved by: taking any transition into a done status — a "won't do" is
+// one — or taking no step where the workflow has no straight path.
+func TestCompletingPicksTheDoneResolution(t *testing.T) {
+	wont, done := "wont_do", "done"
+	ts := []orbitclient.Transition{
+		{Key: "drop", ToStatusCategory: "done", DefaultResolution: &wont},
+		{Key: "start", ToStatusCategory: "in_progress"},
+		{Key: "finish", ToStatusCategory: "done", DefaultResolution: &done},
+	}
+	if got := completing(ts, false); got == nil || got.Key != "finish" {
+		t.Fatalf("picked %+v", got)
+	}
+	if got := completing(ts[:2], true); got == nil || got.Key != "start" {
+		t.Fatalf("first step: picked %+v", got)
+	}
+	if got := completing(ts[:2], false); got != nil {
+		t.Fatalf("second step took %+v", got)
+	}
+	bare := []orbitclient.Transition{
+		{Key: "abandon", ToStatusCategory: "done", RequiresResolution: true},
+		{Key: "close", ToStatusCategory: "done"},
+	}
+	if got := completing(append(bare[:1:1], ts[2]), false); got == nil || got.Key != "finish" {
+		t.Fatalf("a resolution-less done transition won over finish: %+v", got)
+	}
+	if got := completing(bare, false); got == nil || got.Key != "close" {
+		t.Fatalf("picked %+v; want the done transition that asks no resolution", got)
+	}
+	if got := completing(bare[:1], false); got != nil {
+		t.Fatalf("resolved %+v as done with no default saying so", got)
 	}
 }

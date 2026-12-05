@@ -151,12 +151,32 @@ Then procoder claims the issue and submits its evidence once:
   never `pass`;
 - the repository and `HEAD`.
 
-Close prints "submitted, awaiting review" with the link. procoder never
-moves an issue to done. A person does that by approving the review in
-Orbit, and it has to be someone other than the person who operates the
-agent: Orbit refuses a review from the agent's own operator. Until the
-review is decided, Orbit refuses every agent write to the issue, so a
-submitted story can't be edited or carried.
+What happens next depends on the project's agent policy in Orbit (Project
+settings → Agent work):
+
+- **Agent review allowed** ("Let an agent approve its own work"): the
+  agent that submitted approves its own review, and procoder then moves the
+  story to done through the workflow's transition that resolves it as done.
+  Close prints "approved" and "is done in Orbit". Orbit counts it as an
+  ordinary approval and its audit log records that the agent made it.
+- **Agent review refused** (the default): close prints "submitted, awaiting
+  review" with the link, and a person decides in Orbit. Who may is the
+  project's call: by default someone other than the person who operates the
+  agent, unless the project also allows operator review.
+
+Until the review is decided, Orbit refuses every agent write to the issue,
+so a submitted story can't be edited or carried. A close rerun on a story
+awaiting review approves it where agent review is allowed, after judging
+the gates again, and otherwise reports it still awaiting review. procoder
+approves only its own submission: another agent's stays with its reviewer,
+and the close exits 0 without judging the gates.
+
+When the approval lands but the move to done does not, close prints
+"approved but not done" and exits 1. Rerun it: a story this agent approved,
+with no claim still open on it, is moved to done without a second claim or
+submission. The transition it takes resolves the story as done: one whose
+default resolution is "done", or one into a done status that asks for no
+resolution. Where the workflow offers neither, move it in Orbit.
 
 If the submission times out, procoder sends it again under the same key, so
 Orbit can't record it twice. If Orbit refuses the submission, procoder
@@ -168,7 +188,8 @@ child is done, it tells you to close the epic in Orbit. `backlog close
 milestone <id>` does the same one level up: it lists the milestone's
 issues, refuses while any isn't done and names them, and when all are done
 tells you to mark the milestone reached in Orbit. procoder never moves an
-epic to done or a milestone to reached.
+epic to done or a milestone to reached; the only issue it ever moves is a
+story it just approved under agent review.
 
 ### Sprints
 

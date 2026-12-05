@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-04 11:57 UTC. procoder reads this
+Written 2026-12-04 14:13 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -766,6 +766,25 @@ interface; `[planning] method = "bmad"` is the only seam and it is read-only.
 - read-only view, like bmad: status and board read Orbit, nothing writes.
 
 Answer: backend mode: [backlog] backend = "orbit"; backlog, sprint and todo commands read and write Orbit, no local files in that mode. (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: d085d4432a0f
+Question: Who approves agent work in Orbit when procoder's gates pass
+
+Pascal (2026-12-04): the agent should approve its own work when procoder's
+gates say it is done, with no person in the loop. Orbit refuses every agent
+reviewer, and a designated reviewer service may not approve its own
+operator's agents (owner decision 2026-10-27).
+
+- A separate "procoder gate" reviewer service, designated on the project and
+  allowed under a new project setting to approve its own operator's agents;
+  `procoder` approves with that credential only after the close's gates
+  pass; labelled not independent. (recommended)
+- Let the submitting agent approve its own submission under a project
+  setting; no second identity.
+
+Answer: The submitting agent approves its own submission, and the approval counts as an ordinary one. Whether agents may approve is a per-project setting: off by default (a third-party reviewer is required); when the project turns it on, its agents can approve once procoder's gates pass. (Pascal, 2026-12-04)
 
 ## [spec] marketplace-strategy
 

@@ -457,6 +457,6 @@ func (sp *Sprints) Close() int {
 }
 
 // reviewerNote is the one thing about Orbit's review a person needs before
-// waiting on it: the agent's operator is not an independent reviewer, so
-// someone else must decide.
-const reviewerNote = "Orbit refuses a review from the person who operates the agent that submitted it"
+// waiting on it: who may decide is the project's agent policy, and where it
+// allows agent review a rerun close decides it without anyone.
+const reviewerNote = "who may decide is the project's agent policy in Orbit — where it allows agent review, rerun the close and the agent approves its own submission"
