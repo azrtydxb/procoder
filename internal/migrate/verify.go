@@ -218,8 +218,10 @@ func (v *Verifier) issue(it *Item, e *Entry) {
 			v.bad(ref, "parent", "the file names %s (%s), Orbit has %q", it.Parent, wantParent, got)
 		}
 	}
-	if wantDone := it.Done; (iss.StatusCategory == "done") != wantDone {
-		v.bad(ref, "status category", "the file is %s, Orbit's is %s", statusName(wantDone), iss.StatusCategory)
+	// done and cancelled are different ends: a file that says done is not
+	// matched by an issue Orbit holds cancelled, nor the reverse.
+	if it.Class != classOf(iss.StatusCategory) {
+		v.bad(ref, "status category", "the file is %s, Orbit's is %s", it.Class, iss.StatusCategory)
 	}
 	want, have := slices.Clone(Labels(it)), slices.Clone(iss.Labels)
 	sort.Strings(want)
@@ -271,10 +273,7 @@ func (v *Verifier) criteria(it *Item, e *Entry) {
 		if got := plain(c.Statement); got != plain(plainDoc(it.Criteria[i].Text)) {
 			v.bad(it.Ref(), fmt.Sprintf("criterion %d text", i+1), "the file has %s, Orbit has %s", short(it.Criteria[i].Text), short(got))
 		}
-		want := "open"
-		if it.Criteria[i].Checked {
-			want = "met"
-		}
+		want := it.Criteria[i].State()
 		if c.State != want {
 			v.bad(it.Ref(), fmt.Sprintf("criterion %d state", i+1), "the file has %s, Orbit has %s", want, c.State)
 		}
@@ -367,7 +366,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 	}
 	v.plain(it, "goal", StripMarker(SprintGoal(it)), sp.Goal)
 	want := "active"
-	if it.Done {
+	if it.Done() {
 		want = "closed"
 	}
 	if sp.State != want {
@@ -383,7 +382,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 	if got := deref(sp.EndDate); got != end.Format("2006-01-02") {
 		v.bad(ref, "end date", "the file says %s, Orbit has %s", end.Format("2006-01-02"), got)
 	}
-	if it.Done {
+	if it.Done() {
 		if got := day(deref(sp.ClosedAt)); got != it.Closed.Format("2006-01-02") {
 			v.bad(ref, "close", "the file dates it %s, Orbit has %s", it.Closed.Format("2006-01-02"), got)
 		}
@@ -412,7 +411,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 			v.bad(ref, "scope", "the file commits %d stories, Orbit's scope holds %d", len(wantIDs), len(haveIDs))
 		}
 	}
-	if it.Done {
+	if it.Done() {
 		md, err := v.export(it, sp.Retrospective)
 		if err != nil {
 			v.readFail(it, "retrospective", err)

@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -201,8 +202,14 @@ type Timeline struct {
 	Create, Checklist time.Time
 	States            []time.Time // one per criterion
 	Transitions       []time.Time // one per status change after the creation
-	Evidence          time.Time
+	// Late is when each late criterion (Item.late) is added and, when it is
+	// not open, when its state is decided, by file index.
+	Late     map[int]LateStep
+	Evidence time.Time
 }
+
+// LateStep dates a criterion added after the item was done.
+type LateStep struct{ Add, Decide time.Time }
 
 // TimelineOf computes the dates of an issue's replay.
 func TimelineOf(it *Item) Timeline {
@@ -229,7 +236,7 @@ func TimelineOf(it *Item) Timeline {
 	// The criteria were decided around the time the item was finished, the
 	// last one a step before it, so the status change keeps its own time.
 	decided := last
-	if it.Done && len(it.Events) > 1 {
+	if it.Finished() && len(it.Events) > 1 {
 		decided = it.Events[len(it.Events)-1].At
 	}
 	for i := range it.Criteria {
@@ -237,6 +244,29 @@ func TimelineOf(it *Item) Timeline {
 	}
 	for _, e := range it.Events[1:] {
 		tl.Transitions = append(tl.Transitions, step(e.At))
+	}
+	// Every late criterion is added first, in the order git saw them, and
+	// then the ones the file has decided are decided, in the order git saw
+	// that: the order the writes are made in, so no step is dated before the
+	// one it follows.
+	order := it.lateOrder()
+	for _, i := range order {
+		if tl.Late == nil {
+			tl.Late = map[int]LateStep{}
+		}
+		tl.Late[i] = LateStep{Add: step(it.CriterionAdded[i])}
+	}
+	var decide []int
+	for _, i := range order {
+		if it.Criteria[i].State() != "open" {
+			decide = append(decide, i)
+		}
+	}
+	sort.SliceStable(decide, func(a, b int) bool { return it.CriterionDecided[decide[a]].Before(it.CriterionDecided[decide[b]]) })
+	for _, i := range decide {
+		ls := tl.Late[i]
+		ls.Decide = step(it.CriterionDecided[i])
+		tl.Late[i] = ls
 	}
 	tl.Evidence = step(last.Add(gap))
 	return tl
@@ -258,7 +288,7 @@ func (inv *Inventory) limits() {
 			if n := utf8.RuneCountInString(SprintGoal(it)); n > 2000 {
 				inv.lost(it, "the sprint goal is %d characters; Orbit's holds 2000", n)
 			}
-			if it.Done && len(it.Events) > 0 && !it.Closed.IsZero() {
+			if it.Done() && len(it.Events) > 0 && !it.Closed.IsZero() {
 				start, end := sprintDates(it)
 				if end.Sub(start) > sprintDays*24*time.Hour {
 					inv.lost(it, "ran from %s to %s, which is more than 55 days — Orbit's 56-day sprint limit counts both dates, and the date the file records cannot be carried",

@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"os/exec"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -21,6 +22,56 @@ type gitStatus struct {
 type gitFacts struct {
 	First    time.Time
 	Statuses []gitStatus
+	// Criteria is when each criterion line (its first line's text, whatever
+	// its box) was first added to the file.
+	Criteria map[string]time.Time
+	// Decided is when each criterion line (key as in Criteria) was first
+	// seen with its box ticked, "met" or "na" for `- [-]`.
+	Decided map[decidedKey]time.Time
+	// Last is the file's last commit.
+	Last time.Time
+}
+
+type decidedKey struct {
+	Text  string
+	State string // met | not_applicable
+}
+
+var criterionAddedRe = regexp.MustCompile(`^\+\s*- \[([ xX-])\]\s*(.+?)\s*$`)
+
+// criterionAdded is when git first saw criterion text: the earliest line
+// whose text is the criterion's first line, or the start of it when the
+// criterion is continued over several lines. The zero time when git never
+// saw it.
+func (f gitFacts) criterionAdded(text string) time.Time {
+	return f.Criteria[f.criterionKey(text)]
+}
+
+// criterionKey is the recorded line text a criterion's text starts with: the
+// longest, so a continued criterion finds its first line.
+func (f gitFacts) criterionKey(text string) string {
+	var best string
+	for k := range f.Criteria {
+		if (text == k || strings.HasPrefix(text, k+" ")) && len(k) > len(best) {
+			best = k
+		}
+	}
+	return best
+}
+
+// criterionDecided is when the criterion's line first read as its final
+// state (met or not applicable), from git; failing that the file's last
+// commit, which is when the file was last known to say so. Never earlier
+// than added.
+func (f gitFacts) criterionDecided(text, state string, added time.Time) time.Time {
+	at, ok := f.Decided[decidedKey{f.criterionKey(text), state}]
+	if !ok {
+		at = f.Last
+	}
+	if at.Before(added) {
+		at = added
+	}
+	return at
 }
 
 // gitHistory reads one file's history in a single `git log -p`. A file git
@@ -44,8 +95,23 @@ func gitHistory(root, rel string) gitFacts {
 				continue
 			}
 			at = t.UTC()
+			f.Last = at
 			if f.First.IsZero() {
 				f.First = at
+			}
+		case criterionAddedRe.MatchString(l):
+			m := criterionAddedRe.FindStringSubmatch(l)
+			k := m[2]
+			if f.Criteria == nil {
+				f.Criteria = map[string]time.Time{}
+				f.Decided = map[decidedKey]time.Time{}
+			}
+			if _, seen := f.Criteria[k]; !seen {
+				f.Criteria[k] = at
+			}
+			state := map[string]string{"x": "met", "X": "met", "-": "not_applicable"}[m[1]]
+			if _, seen := f.Decided[decidedKey{k, state}]; state != "" && !seen {
+				f.Decided[decidedKey{k, state}] = at
 			}
 		case strings.HasPrefix(l, "+Status:"):
 			f.Statuses = append(f.Statuses, gitStatus{At: at, Status: strings.TrimSpace(l[len("+Status:"):])})
@@ -76,6 +142,15 @@ func (inv *Inventory) History(root string) {
 		if !inv.statusEvents(it, facts) {
 			continue
 		}
+		for _, c := range it.Criteria {
+			added := facts.criterionAdded(c.Text)
+			it.CriterionAdded = append(it.CriterionAdded, added)
+			decided := time.Time{}
+			if st := c.State(); st != "open" && !added.IsZero() {
+				decided = facts.criterionDecided(c.Text, st, added)
+			}
+			it.CriterionDecided = append(it.CriterionDecided, decided)
+		}
 		prev := created
 		for i := range it.Events {
 			if i > 0 && !it.Events[i].At.After(prev) {
@@ -86,7 +161,7 @@ func (inv *Inventory) History(root string) {
 		if prev.After(now().UTC()) {
 			inv.problem(it, "is dated %s, which is in the future — Orbit refuses a historical write after now", prev.Format("2006-01-02"))
 		}
-		if it.Done {
+		if it.Finished() {
 			it.Closed = prev
 		}
 	}
@@ -122,43 +197,44 @@ func closeTime(it *Item, day time.Time) time.Time {
 // statusEvents appends the item's status changes to its events. It
 // reports false, with the problem recorded, when a change cannot be dated.
 func (inv *Inventory) statusEvents(it *Item, f gitFacts) bool {
-	// The categories git saw, consecutive repeats dropped, the initial
-	// open state (the creation) not repeated.
+	// The classes git saw, consecutive repeats dropped, the initial open
+	// state (the creation) not repeated.
 	type cat struct {
 		At       time.Time
-		Done     bool
+		Class    string
 		DateOnly bool // the time came from a date in the file, not a commit
 	}
 	var cats []cat
-	state := false
+	state := classOpen
 	for _, s := range f.Statuses {
-		done := statusDone.MatchString(s.Status)
-		if done == state {
+		class := statusClass(s.Status)
+		if class == state {
 			continue
 		}
-		cats = append(cats, cat{At: s.At, Done: done})
-		state = done
+		cats = append(cats, cat{At: s.At, Class: class})
+		state = class
 	}
 	var fileDay time.Time
-	if m := statusDone.FindStringSubmatch(it.Status); m != nil && m[2] != "" {
-		fileDay, _ = time.Parse("2006-01-02", m[2])
+	if d := statusDate(it.Status); d != "" {
+		fileDay, _ = time.Parse("2006-01-02", d)
 		fileDay = fileDay.UTC()
 	}
+	finished := it.Finished()
 	switch {
-	case it.Done != state:
+	case it.Class != state:
 		// The file's status is not the last committed one: a working-tree
 		// edit. It can be dated only by the file itself.
 		if fileDay.IsZero() {
-			inv.problem(it, "Status: %s differs from its last commit and carries no date — commit it, or write `Status: done YYYY-MM-DD`", it.Status)
+			inv.problem(it, "Status: %s differs from its last commit and carries no date — commit it, or write `Status: %s YYYY-MM-DD`", it.Status, closedWord(it))
 			return false
 		}
-		cats = append(cats, cat{At: fileDay, Done: it.Done, DateOnly: true})
-	case it.Done && !fileDay.IsZero():
-		// The file's date wins over the commit's for the last done event.
+		cats = append(cats, cat{At: fileDay, Class: it.Class, DateOnly: true})
+	case finished && !fileDay.IsZero():
+		// The file's date wins over the commit's for the last finishing event.
 		cats[len(cats)-1].At, cats[len(cats)-1].DateOnly = fileDay, true
 	}
-	if it.Done && len(cats) == 0 {
-		inv.problem(it, "is done but git does not say when and the file carries no date — write `Status: done YYYY-MM-DD`")
+	if finished && len(cats) == 0 {
+		inv.problem(it, "is %s but git does not say when and the file carries no date — write `Status: %s YYYY-MM-DD`", closedWord(it), closedWord(it))
 		return false
 	}
 	for _, c := range cats {
@@ -166,14 +242,30 @@ func (inv *Inventory) statusEvents(it *Item, f gitFacts) bool {
 		if c.DateOnly {
 			at = closeTime(it, c.At)
 		}
-		it.Events = append(it.Events, Event{At: at, Status: statusName(c.Done), Done: c.Done})
+		it.Events = append(it.Events, Event{At: at, Class: c.Class})
 	}
 	return true
 }
 
-func statusName(done bool) string {
-	if done {
-		return "done"
+// statusClass is the class a Status: line puts an item in.
+func statusClass(status string) string {
+	switch {
+	case statusDone.MatchString(status):
+		return classDone
+	case statusCancelled.MatchString(status):
+		return classCancelled
 	}
-	return "open"
+	return classOpen
+}
+
+// statusDate is the YYYY-MM-DD a done or cancelled status carries, "" when
+// it carries none.
+func statusDate(status string) string {
+	if m := statusDone.FindStringSubmatch(status); m != nil {
+		return m[2]
+	}
+	if m := statusCancelled.FindStringSubmatch(status); m != nil {
+		return m[1]
+	}
+	return ""
 }

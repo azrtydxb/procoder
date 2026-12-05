@@ -166,12 +166,12 @@ func SprintPull(root string, ids []string, out func(string)) int {
 			continue
 		}
 		text := string(raw)
-		it := Item{Status: "open"}
+		it := Item{Kind: KindStory, Status: "open"}
 		if m := statusRe.FindStringSubmatch(text); m != nil {
 			it.Status = m[1]
 		}
-		if it.Done() {
-			out("refused " + id + ": already done — pulling finished work inflates the sprint")
+		if it.Finished() {
+			out("refused " + id + ": already " + it.Status + " — pulling finished work inflates the sprint")
 			refused = true
 			continue
 		}
@@ -268,16 +268,23 @@ func SprintStatus(root string, out func(string)) int {
 	}
 	out("sprint " + active.ID + "  " + active.Title)
 	committed, carried := sprintStories(root, active.ID)
-	done := 0
+	done, cancelled := 0, 0
 	for _, s := range committed {
 		mark := " "
-		if s.Done() {
+		switch {
+		case s.Done():
 			mark = "x"
 			done++
+		case s.Cancelled():
+			mark = "-"
+			cancelled++
 		}
 		out("  [" + mark + "] " + s.ID + "  " + s.Title)
 	}
 	line := fmt.Sprintf("%d of %d stories done", done, len(committed))
+	if cancelled > 0 {
+		line += fmt.Sprintf(", %d cancelled", cancelled)
+	}
 	if len(carried) > 0 {
 		line += fmt.Sprintf(", %d carried back", len(carried))
 	}
@@ -299,11 +306,15 @@ func SprintClose(root string, out func(string)) int {
 		return 1
 	}
 	committed, carried := sprintStories(root, active.ID)
-	var open, done []string
+	var open, done, cancelled []string
 	for _, s := range committed {
-		if s.Done() {
+		switch {
+		case s.Done():
 			done = append(done, s.ID)
-		} else {
+		case s.Cancelled():
+			// Dropped, not unfinished: nothing is left to finish or carry.
+			cancelled = append(cancelled, s.ID)
+		default:
 			open = append(open, s.ID)
 		}
 	}
@@ -324,9 +335,12 @@ func SprintClose(root string, out func(string)) int {
 		text += "\n"
 	}
 	text += "\n## Result\n\n" +
-		fmt.Sprintf("committed: %d\n", len(done)+len(carried)) +
-		"done: " + countWithIDs(done) + "\n" +
-		"carried: " + countWithIDs(carried) + "\n"
+		fmt.Sprintf("committed: %d\n", len(done)+len(carried)+len(cancelled)) +
+		"done: " + countWithIDs(done) + "\n"
+	if len(cancelled) > 0 {
+		text += "cancelled: " + countWithIDs(cancelled) + "\n"
+	}
+	text += "carried: " + countWithIDs(carried) + "\n"
 	// The retro scaffold, only where the template did not already supply
 	// one. Appending it unconditionally gave every sprint two ## Retro
 	// headings — and if the person had already written their retro in the
@@ -342,7 +356,11 @@ func SprintClose(root string, out func(string)) int {
 		out("cannot update the sprint file: " + err.Error())
 		return 2
 	}
-	out(fmt.Sprintf("sprint %s closed — %d committed, %d done, %d carried", active.ID, len(done)+len(carried), len(done), len(carried)))
+	summary := fmt.Sprintf("sprint %s closed — %d committed, %d done", active.ID, len(done)+len(carried)+len(cancelled), len(done))
+	if len(cancelled) > 0 {
+		summary += fmt.Sprintf(", %d cancelled", len(cancelled))
+	}
+	out(summary + fmt.Sprintf(", %d carried", len(carried)))
 	return 0
 }
 

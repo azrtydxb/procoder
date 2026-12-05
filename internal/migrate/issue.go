@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/azrtydxb/kuvryn-orbit-go/orbitclient"
@@ -59,7 +60,7 @@ func (r *Runner) issueCriteria(it *Item, e *Entry) error {
 	if e.Has("criteria") {
 		return nil
 	}
-	if len(it.Criteria) > 0 {
+	if initial := it.initial(); len(initial) > 0 {
 		id := *e.ID
 		list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: id})
 		if err != nil {
@@ -68,10 +69,10 @@ func (r *Runner) issueCriteria(it *Item, e *Entry) error {
 		// A checklist already holding these criteria was written by a run
 		// that stopped before recording it; writing it again would be a
 		// second live-looking write, and is not needed.
-		if !sameCriteria(it, list) {
-			items := make([]orbitclient.AcceptanceCriterionInput, 0, len(it.Criteria))
-			for _, c := range it.Criteria {
-				items = append(items, orbitclient.AcceptanceCriterionInput{Statement: plainDoc(c.Text), Required: ptr(true)})
+		if !sameCriteria(it, list, initial) {
+			items := make([]orbitclient.AcceptanceCriterionInput, 0, len(initial))
+			for _, i := range initial {
+				items = append(items, orbitclient.AcceptanceCriterionInput{Statement: plainDoc(it.Criteria[i].Text), Required: ptr(true)})
 			}
 			tl := TimelineOf(it)
 			err = r.send(func() error {
@@ -88,38 +89,47 @@ func (r *Runner) issueCriteria(it *Item, e *Entry) error {
 	return r.did(it, e, "criteria")
 }
 
-func sameCriteria(it *Item, list *orbitclient.AcceptanceChecklist) bool {
-	if len(list.Items) != len(it.Criteria) {
+// sameCriteria is whether the list holds exactly the item's criteria at the
+// given file indices, in order.
+func sameCriteria(it *Item, list *orbitclient.AcceptanceChecklist, idx []int) bool {
+	if len(list.Items) != len(idx) {
 		return false
 	}
-	for i, c := range list.Items {
-		if plain(c.Statement) != plain(plainDoc(it.Criteria[i].Text)) {
+	for n, c := range list.Items {
+		if plain(c.Statement) != plain(plainDoc(it.Criteria[idx[n]].Text)) {
 			return false
 		}
 	}
 	return true
 }
 
-// issueStates decides each checked criterion, in order, each dated.
+// issueStates decides each checked criterion, in order, each dated. A late
+// criterion (Item.late) is not in the checklist yet; it is added, and
+// decided, after the status changes.
 func (r *Runner) issueStates(it *Item, e *Entry) error {
 	if e.Has("states") {
 		return nil
 	}
 	tl := TimelineOf(it)
+	pos := map[int]int{} // file index -> position in the written checklist
+	for n, i := range it.initial() {
+		pos[i] = n
+	}
 	for i := e.Progress("states"); i < len(it.Criteria); i++ {
-		if it.Criteria[i].Checked {
+		n, written := pos[i]
+		if st := it.Criteria[i].State(); written && st != "open" {
 			list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
 			if err != nil {
 				return r.fail(it, "states", err)
 			}
-			if i >= len(list.Items) {
+			if n >= len(list.Items) {
 				return fmt.Errorf("%s (states): Orbit holds %d criteria, the file %d — they diverged", it.Ref(), len(list.Items), len(it.Criteria))
 			}
-			if list.Items[i].State != "met" {
+			if list.Items[n].State != st {
 				err = r.send(func() error {
 					_, _, err := r.Conn.C.UpdateAcceptanceCriterion(r.Ctx,
-						orbitclient.UpdateAcceptanceCriterionParams{IssueRef: *e.ID, CriterionID: list.Items[i].Id, IfMatch: resp.ETag},
-						&orbitclient.AcceptanceCriterionPatch{State: ptr("met"), OccurredAt: ptr(rfc(tl.States[i]))})
+						orbitclient.UpdateAcceptanceCriterionParams{IssueRef: *e.ID, CriterionID: list.Items[n].Id, IfMatch: resp.ETag},
+						&orbitclient.AcceptanceCriterionPatch{State: ptr(st), OccurredAt: ptr(rfc(tl.States[i]))})
 					return err
 				})
 				if err != nil {
@@ -144,7 +154,7 @@ func (r *Runner) issueTransitions(it *Item, e *Entry) error {
 	}
 	tl := TimelineOf(it)
 	for k := e.Progress("transitions"); k < len(tl.Transitions); k++ {
-		if err := r.transitionTo(it, *e.ID, it.Events[k+1].Done, tl.Transitions[k], r.key(e, "transition", fmt.Sprint(k))); err != nil {
+		if err := r.transitionTo(it, *e.ID, it.Events[k+1].Class, &tl.Transitions[k], r.key(e, "transition", fmt.Sprint(k))); err != nil {
 			return err
 		}
 		if k+1 < len(tl.Transitions) {
@@ -153,17 +163,125 @@ func (r *Runner) issueTransitions(it *Item, e *Entry) error {
 			}
 		}
 	}
+	if err := r.addLateCriteria(it, e, tl); err != nil {
+		return err
+	}
 	return r.did(it, e, "transitions")
 }
 
-// transitionTo moves an issue to the done category (or back out of it)
-// with the workflow's own transition. When no transition goes straight
-// there it takes one intermediate step, a second later.
-func (r *Runner) transitionTo(it *Item, issueID string, done bool, at time.Time, idem string) error {
-	want := "todo"
-	if done {
-		want = "done"
+// addLateCriteria adds, oldest first, the criteria git first saw after the
+// item's last done step, each as a dated write of the checklist on the day
+// the line appeared, and decides the ones the file has not left open. That
+// is what happened: the work was done against the criteria it had, and the
+// later ones came with what was done next. A resumed run skips what is
+// already there.
+func (r *Runner) addLateCriteria(it *Item, e *Entry, tl Timeline) error {
+	order := it.lateOrder()
+	for _, i := range order {
+		if err := r.addLateCriterion(it, e, tl, i); err != nil {
+			return err
+		}
 	}
+	decide := order[:0:0]
+	for _, i := range order {
+		if !tl.Late[i].Decide.IsZero() {
+			decide = append(decide, i)
+		}
+	}
+	sort.SliceStable(decide, func(a, b int) bool { return tl.Late[decide[a]].Decide.Before(tl.Late[decide[b]].Decide) })
+	for _, i := range decide {
+		if err := r.decideLateCriterion(it, e, tl, i); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// addLateCriterion writes the dated replace that adds criterion i, unless
+// the checklist already holds it.
+func (r *Runner) addLateCriterion(it *Item, e *Entry, tl Timeline, i int) error {
+	list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+	if err != nil {
+		return r.fail(it, "transitions", err)
+	}
+	want := plain(plainDoc(it.Criteria[i].Text))
+	for _, c := range list.Items {
+		if plain(c.Statement) == want {
+			return nil
+		}
+	}
+	// The whole checklist as it stands plus this criterion, in file order
+	// among the ones already written; the written ones keep their IDs and
+	// their states.
+	items := make([]orbitclient.AcceptanceCriterionInput, 0, len(list.Items)+1)
+	used := 0
+	for j := range it.Criteria {
+		if j == i {
+			items = append(items, orbitclient.AcceptanceCriterionInput{Statement: plainDoc(it.Criteria[j].Text), Required: ptr(true)})
+			continue
+		}
+		if used < len(list.Items) && plain(list.Items[used].Statement) == plain(plainDoc(it.Criteria[j].Text)) {
+			c := list.Items[used]
+			items = append(items, orbitclient.AcceptanceCriterionInput{Id: &c.Id, Statement: plainDoc(it.Criteria[j].Text), Required: ptr(true), State: ptr(c.State)})
+			used++
+		}
+	}
+	err = r.send(func() error {
+		_, _, err := r.Conn.C.ReplaceAcceptanceCriteria(r.Ctx,
+			orbitclient.ReplaceAcceptanceCriteriaParams{IssueRef: *e.ID, IfMatch: resp.ETag},
+			&orbitclient.AcceptanceChecklistReplace{Items: items, OccurredAt: ptr(rfc(tl.Late[i].Add))})
+		return err
+	})
+	if err != nil {
+		return r.fail(it, "transitions", err)
+	}
+	return nil
+}
+
+// decideLateCriterion sets criterion i to the state the file gives it, dated
+// by the commit git first saw it so.
+func (r *Runner) decideLateCriterion(it *Item, e *Entry, tl Timeline, i int) error {
+	list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+	if err != nil {
+		return r.fail(it, "transitions", err)
+	}
+	want, st := plain(plainDoc(it.Criteria[i].Text)), it.Criteria[i].State()
+	for _, c := range list.Items {
+		if plain(c.Statement) != want {
+			continue
+		}
+		if c.State == st {
+			return nil
+		}
+		err = r.send(func() error {
+			_, _, err := r.Conn.C.UpdateAcceptanceCriterion(r.Ctx,
+				orbitclient.UpdateAcceptanceCriterionParams{IssueRef: *e.ID, CriterionID: c.Id, IfMatch: resp.ETag},
+				&orbitclient.AcceptanceCriterionPatch{State: ptr(st), OccurredAt: ptr(rfc(tl.Late[i].Decide))})
+			return err
+		})
+		if err != nil {
+			return r.fail(it, "transitions", err)
+		}
+		return nil
+	}
+	return fmt.Errorf("%s (transitions): the checklist lost %q before it was decided", it.Ref(), firstLine(it.Criteria[i].Text, 40))
+}
+
+// categoryOf is the Orbit status category a class is reached by: open is
+// the workflow's to-do category.
+func categoryOf(class string) string {
+	if class == classOpen {
+		return "todo"
+	}
+	return class
+}
+
+// transitionTo moves an issue to the done or cancelled category (or back
+// out of it) with the workflow's own transition. When no transition goes
+// straight there it takes one intermediate step, a second later. A nil at is
+// a live edit, which carries no time.
+func (r *Runner) transitionTo(it *Item, issueID string, class string, at *time.Time, idem string) error {
+	want := categoryOf(class)
 	for hop := range 3 {
 		iss, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetIssue, orbitclient.GetIssueParams{IssueRef: issueID})
 		if err != nil {
@@ -185,7 +303,7 @@ func (r *Runner) transitionTo(it *Item, issueID string, done bool, at time.Time,
 		}
 		if pick == nil && hop < 2 {
 			for i, t := range page.Items {
-				if t.ToStatusCategory != "done" && t.ToStatusCategory != iss.StatusCategory {
+				if t.ToStatusCategory != "done" && t.ToStatusCategory != "cancelled" && t.ToStatusCategory != iss.StatusCategory {
 					pick = &page.Items[i]
 					break
 				}
@@ -194,8 +312,12 @@ func (r *Runner) transitionTo(it *Item, issueID string, done bool, at time.Time,
 		if pick == nil {
 			return fmt.Errorf("%s (transitions): the workflow offers no transition from %q toward %s", it.Ref(), iss.Status, want)
 		}
-		at := at.Add(time.Duration(hop) * time.Second)
-		body := transitionBody(pick, &at)
+		var stepAt *time.Time
+		if at != nil { // a historical write; a live edit passes no time
+			t := at.Add(time.Duration(hop) * time.Second)
+			stepAt = &t
+		}
+		body := transitionBody(pick, stepAt)
 		err = r.send(func() error {
 			_, _, err := r.Conn.C.TransitionIssue(r.Ctx,
 				orbitclient.TransitionIssueParams{IssueRef: issueID, IfMatch: resp.ETag, IdempotencyKey: orbit.Key(idem, pick.Key)}, body)
@@ -270,7 +392,8 @@ func (r *Runner) settle(it *Item) error {
 }
 
 // transitionBody is the request that takes a transition: its key, the
-// resolution it requires (its default, else "done"), and — for a historical
+// resolution it requires (its default, else "done" — "wont_do" for one into
+// the cancelled category, which is a drop and never a completion), and — for a historical
 // write — when it happened. A live edit passes no time.
 func transitionBody(pick *orbitclient.Transition, at *time.Time) *orbitclient.TransitionRequest {
 	body := &orbitclient.TransitionRequest{Transition: pick.Key}
@@ -279,6 +402,9 @@ func transitionBody(pick *orbitclient.Transition, at *time.Time) *orbitclient.Tr
 	}
 	if pick.RequiresResolution {
 		res := "done"
+		if pick.ToStatusCategory == "cancelled" {
+			res = "wont_do"
+		}
 		if pick.DefaultResolution != nil {
 			res = *pick.DefaultResolution
 		}

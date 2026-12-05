@@ -46,7 +46,7 @@ func List(root string, out func(string)) int {
 	// open, active, and anything unrecognised sort before done —
 	// LoadAll's kind-then-id order survives within each half.
 	sort.SliceStable(items, func(a, b int) bool {
-		return !items[a].Done() && items[b].Done()
+		return !items[a].Finished() && items[b].Finished()
 	})
 	for _, it := range items {
 		out(fmt.Sprintf("  [%s]  %s  %s  %s", it.Status, kindWord(it), it.ID, it.Title))
@@ -139,13 +139,15 @@ func Board(root string, out func(string)) int {
 			out(storyLine(s, note))
 		}
 	}
-	var open, done, unreadable, openBugs int
+	var open, done, cancelled, unreadable, openBugs int
 	for _, s := range stories {
 		switch {
 		case s.Status == "unreadable":
 			unreadable++
 		case s.Done():
 			done++
+		case s.Cancelled():
+			cancelled++
 		default:
 			open++
 			if s.Type == "bug" {
@@ -157,7 +159,13 @@ func Board(root string, out func(string)) int {
 		active = "none"
 	}
 	out("")
-	summary := fmt.Sprintf("%d open · %d done · %d unreadable stories — active sprint: %s", open, done, unreadable, active)
+	// cancelled is named only when there is one: a dropped story is neither
+	// open nor done, and folding it into either would misstate the board.
+	cancelledPart := ""
+	if cancelled > 0 {
+		cancelledPart = fmt.Sprintf(" · %d cancelled", cancelled)
+	}
+	summary := fmt.Sprintf("%d open · %d done%s · %d unreadable stories — active sprint: %s", open, done, cancelledPart, unreadable, active)
 	if openBugs > 0 {
 		// open defects earn their own count — they are the work that
 		// jumped the queue, and the summary must not average them away
@@ -232,7 +240,7 @@ func kindWord(it Item) string {
 	return singular[it.Kind]
 }
 
-// storyLine renders one story: [x] done, [ ] open (or anything the
+// storyLine renders one story: [x] done, [-] cancelled, [ ] open (or anything the
 // controller would treat as open), [!] unreadable, plus the sprint tag
 // when the story is committed and any note the caller appends. A bug
 // carries a B/severity marker so open s1/s2 defects read at a glance —
@@ -244,6 +252,8 @@ func storyLine(s Item, note string) string {
 		mark = "!"
 	case s.Done():
 		mark = "x"
+	case s.Cancelled():
+		mark = "-"
 	}
 	bug := ""
 	if s.Type == "bug" {
@@ -262,7 +272,7 @@ func storyLine(s Item, note string) string {
 	// A done story is not warned about: whatever shape it closed in, the
 	// controller already accepted it.
 	shape := ""
-	if len(s.Missing) > 0 && !s.Done() && s.Status != "unreadable" {
+	if len(s.Missing) > 0 && !s.Finished() && s.Status != "unreadable" {
 		shape = "  ⚠ not a story yet: no " + strings.Join(s.Missing, ", no ")
 	}
 	return fmt.Sprintf("    [%s] %s%s  %s%s%s%s", mark, bug, s.ID, s.Title, tag, note, shape)

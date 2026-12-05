@@ -47,8 +47,8 @@ func TestDraftStoryRigor(t *testing.T) {
 	if d.Kind != KindStory || d.Title != "Push validates drafts" || d.Header("Epic") != "PROC-1" {
 		t.Fatalf("parsed wrong: %+v", d)
 	}
-	if got := d.Criteria(); len(got) != 2 || got[1] != "a complete draft is created" {
-		t.Fatalf("criteria: %q", got)
+	if got := d.Criteria(); len(got) != 2 || got[1].Text != "a complete draft is created" {
+		t.Fatalf("criteria: %+v", got)
 	}
 
 	empty := strings.Replace(goodStory, "An agent pushes a draft and Orbit gets an issue only when it is complete.", "<!-- later -->", 1)

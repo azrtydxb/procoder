@@ -81,7 +81,7 @@ func (r *Runner) reached(it *Item) (bool, string) {
 	for _, o := range r.Inv.Items {
 		if o.Kind == KEpic && o.Parent == it.Ref() {
 			epics++
-			if o.Done {
+			if o.Done() {
 				finished++
 				if t := rfc(o.Closed); t > last {
 					last = t
@@ -90,7 +90,7 @@ func (r *Runner) reached(it *Item) (bool, string) {
 		}
 	}
 	switch {
-	case it.Done && !it.Closed.IsZero():
+	case it.Done() && !it.Closed.IsZero():
 		return true, rfc(it.Closed)
 	case epics > 0 && finished == epics:
 		return true, last

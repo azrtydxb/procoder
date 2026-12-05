@@ -38,7 +38,7 @@ type Item struct {
 
 var (
 	statusLine  = regexp.MustCompile(`(?m)^Status:\s*(.+?)\s*$`)
-	criterion   = regexp.MustCompile(`(?m)^\s*-\s*\[([ xX])\]`)
+	criterion   = regexp.MustCompile(`(?m)^\s*-\s*\[([ xX-])\]`)
 	sectionHead = regexp.MustCompile(`(?m)^##\s+(.+?)\s*$`)
 )
 
@@ -60,9 +60,14 @@ func Semantic(text string) string {
 	}
 	var boxes []string
 	for _, m := range criterion.FindAllStringSubmatch(text, -1) {
-		if strings.TrimSpace(m[1]) == "" {
+		switch strings.TrimSpace(m[1]) {
+		case "":
 			boxes = append(boxes, "0")
-		} else {
+		case "-":
+			// not applicable is a decision: it moves the criterion off
+			// "open" without claiming it was met
+			boxes = append(boxes, "n")
+		default:
 			boxes = append(boxes, "1")
 		}
 	}

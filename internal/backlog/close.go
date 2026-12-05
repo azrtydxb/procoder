@@ -80,9 +80,19 @@ func CloseStoryWith(root, id string, gateClean func() bool, suite func() (bool, 
 		return 2
 	}
 	text := string(raw)
-	if m := statusRe.FindStringSubmatch(text); m != nil && (Item{Status: m[1]}).Done() {
-		out("story " + id + " is already " + m[1])
-		return 0
+	if m := statusRe.FindStringSubmatch(text); m != nil {
+		st := Item{Kind: KindStory, Status: m[1]}
+		if st.Done() {
+			out("story " + id + " is already " + m[1])
+			return 0
+		}
+		// Closing stamps done, which a dropped story is not. Cancelling is a
+		// person editing the Status line, so the close neither does it nor
+		// overwrites it.
+		if st.Cancelled() {
+			out("story " + id + " is " + m[1] + " — a cancelled story is not closed; edit its Status line if it is reinstated")
+			return 1
+		}
 	}
 	missing := StoryTextGaps(text)
 	criteria := textutil.Section(text, sectionCriteria)
@@ -176,7 +186,7 @@ func CloseEpic(root, id string, out func(string)) int {
 	warns := driftWarnings(root, epic)
 	var open []string
 	for _, it := range items {
-		if it.Kind != KindStory || it.Done() {
+		if it.Kind != KindStory || it.Finished() {
 			continue
 		}
 		switch {
@@ -204,7 +214,22 @@ func CloseEpic(root, id string, out func(string)) int {
 	if !markDone(root, epic.Path, string(raw), out) {
 		return 2
 	}
-	out("epic " + id + " closed — every story done")
+	children, dropped := 0, 0
+	for _, it := range items {
+		if it.Kind == KindStory && it.Epic == id {
+			children++
+			if it.Cancelled() {
+				dropped++
+			}
+		}
+	}
+	if children > 0 && dropped == children {
+		// Closing is still right — no work is left — but "done" would read
+		// as delivered, so say what the close is.
+		out("epic " + id + " closed — but every one of its " + fmt.Sprint(children) + " stories was cancelled; nothing was delivered")
+	} else {
+		out("epic " + id + " closed — every story finished")
+	}
 	emit(out, warns)
 	return 0
 }

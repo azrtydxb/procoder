@@ -174,6 +174,24 @@ func TestUnreadableTodoDirectoryIsUnknownNotZero(t *testing.T) {
 
 // A long sprint must not bury the principles the same block carries, and the
 // stories it stops naming must still be counted.
+// proved by: the sprint line counting a cancelled story as still open — the
+// session start would list a dropped story as work to do.
+func TestACancelledStoryIsNeitherOpenNorDoneInTheSprintLine(t *testing.T) {
+	root := gitRepo(t)
+	write(t, root, ".procoder/backlog/sprints/001-ship.md", "# Ship it\n\nStatus: active\n")
+	write(t, root, ".procoder/backlog/stories/s-dropped.md", "# dropped\n\nStatus: cancelled 2026-10-24\nSprint: 001-ship\n")
+	write(t, root, ".procoder/backlog/stories/s-open.md", "# still open\n\nStatus: open\nSprint: 001-ship\n")
+	lines := report(root, testBudget)
+	if got := find(lines, "sprint:"); !strings.Contains(got, "0 of 2 stories done, 1 cancelled") {
+		t.Errorf("sprint line: %q", got)
+	}
+	for _, l := range lines {
+		if strings.Contains(l, "open story:") && strings.Contains(l, "dropped") {
+			t.Errorf("a cancelled story is listed as open: %q", l)
+		}
+	}
+}
+
 func TestALongSprintIsCappedAndCounted(t *testing.T) {
 	root := gitRepo(t)
 	write(t, root, ".procoder/backlog/sprints/001-ship.md", "# Ship it\n\nStatus: active\n")

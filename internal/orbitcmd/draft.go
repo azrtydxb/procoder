@@ -54,7 +54,7 @@ func (d Draft) Section(name string) string {
 
 var (
 	headerRe    = regexp.MustCompile(`^([A-Z][A-Za-z-]*):\s*(.*?)\s*$`)
-	criterionRe = regexp.MustCompile(`(?m)^\s*- \[[ xX]\]\s+(.+?)\s*$`)
+	criterionRe = regexp.MustCompile(`(?m)^\s*- \[([ xX-])\]\s+(.+?)\s*$`)
 )
 
 // Template turns a file-mode template into an Orbit-mode draft: the same
@@ -126,14 +126,23 @@ func ParseDraft(text string) (Draft, []string) {
 	return d, gaps
 }
 
-// Criteria is the draft's acceptance criteria, one statement per line, in
-// order. Checkbox state is ignored: in Orbit a criterion's state is set
-// with `backlog criterion`, against its evidence, never by a pushed box.
-func (d Draft) Criteria() []string {
-	var out []string
+// DraftCriterion is one criterion of a draft: its statement, and whether the
+// draft marked it `- [-]`, not applicable.
+type DraftCriterion struct {
+	Text          string
+	NotApplicable bool
+}
+
+// Criteria is the draft's acceptance criteria, in order. A checked box is
+// ignored: in Orbit a criterion is met with `backlog criterion`, against its
+// evidence, never by a pushed box. `- [-]` is the exception, because it
+// claims nothing was done — it is pushed as not_applicable, which needs no
+// evidence, rather than dropped without a word.
+func (d Draft) Criteria() []DraftCriterion {
+	var out []DraftCriterion
 	for _, m := range criterionRe.FindAllStringSubmatch(textutil.StripComments(textutil.Section(d.Text, "Acceptance criteria")), -1) {
-		if c := strings.TrimSpace(m[1]); c != "..." {
-			out = append(out, c)
+		if c := strings.TrimSpace(m[2]); c != "..." {
+			out = append(out, DraftCriterion{Text: c, NotApplicable: m[1] == "-"})
 		}
 	}
 	return out

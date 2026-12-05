@@ -193,8 +193,8 @@ func (sp *Sprints) committable(keys []string, stranded *orbitclient.Sprint) ([]o
 		case err != nil:
 			sp.Out(k + " cannot be committed: " + orbit.Describe(err))
 			ok = false
-		case done(*it):
-			sp.Out(k + " cannot be committed: already done — nothing to commit to")
+		case finished(*it):
+			sp.Out(k + " cannot be committed: already " + it.StatusCategory + " — nothing to commit to")
 			ok = false
 		case it.SprintId != nil && (stranded == nil || *it.SprintId != stranded.Id):
 			sp.Out(k + " cannot be committed: it is already in another sprint — carry it out of that one first")
@@ -242,8 +242,8 @@ func (sp *Sprints) Pull(keys []string) int {
 		case err != nil:
 			out(k + " not pulled: " + orbit.Describe(err))
 			code = 1
-		case done(*it):
-			out(k + " not pulled: already done — nothing to commit to")
+		case finished(*it):
+			out(k + " not pulled: already " + it.StatusCategory + " — nothing to commit to")
 			code = 1
 		case it.SprintId != nil && *it.SprintId == active.Id:
 			out(k + " is already in sprint " + active.Name)
@@ -373,18 +373,28 @@ func (sp *Sprints) Status() int {
 	if err != nil {
 		return NotChecked(out, "sprint status", err)
 	}
-	doneN := 0
+	doneN, droppedN := 0, 0
 	for _, m := range members {
-		if m.StatusCategory == "done" {
+		switch m.StatusCategory {
+		case "done":
 			doneN++
+		case "cancelled":
+			droppedN++
 		}
 	}
-	out(fmt.Sprintf("sprint %s  %s — %d of %d stories done, ends %s", active.Name, active.Goal, doneN, len(members), deref(active.EndDate)))
+	progress := fmt.Sprintf("%d of %d stories done", doneN, len(members))
+	if droppedN > 0 {
+		progress += fmt.Sprintf(", %d cancelled", droppedN)
+	}
+	out(fmt.Sprintf("sprint %s  %s — %s, ends %s", active.Name, active.Goal, progress, deref(active.EndDate)))
 	sort.SliceStable(members, func(a, b int) bool { return members[a].IssueKey < members[b].IssueKey })
 	for _, m := range members {
 		mark := " "
-		if m.StatusCategory == "done" {
+		switch m.StatusCategory {
+		case "done":
 			mark = "x"
+		case "cancelled":
+			mark = "-"
 		}
 		out(fmt.Sprintf("  [%s] %s  %s", mark, m.IssueKey, m.StatusCategory))
 	}
@@ -415,7 +425,9 @@ func (sp *Sprints) Close() int {
 	waiting := false
 	cl := &Closer{Ctx: sp.Ctx, Conn: sp.Conn}
 	for _, m := range members {
-		if m.StatusCategory == "done" {
+		// Orbit's close expects only the unfinished: a cancelled member is
+		// finished, as a done one is.
+		if finishedCategory(m.StatusCategory) {
 			continue
 		}
 		why := "neither done nor carried"
@@ -452,7 +464,11 @@ func (sp *Sprints) Close() int {
 		}
 		return 1
 	}
-	out(fmt.Sprintf("sprint %s closed — %d stories done. Write its retrospective in Orbit: the next `sprint open` reads it", active.Name, len(members)))
+	tally := fmt.Sprintf("%d stories done", len(members))
+	if n := cancelledCount(members); n > 0 {
+		tally = fmt.Sprintf("%d stories done, %d cancelled", len(members)-n, n)
+	}
+	out(fmt.Sprintf("sprint %s closed — %s. Write its retrospective in Orbit: the next `sprint open` reads it", active.Name, tally))
 	return 0
 }
 
@@ -460,3 +476,14 @@ func (sp *Sprints) Close() int {
 // waiting on it: who may decide is the project's agent policy, and where it
 // allows agent review a rerun close decides it without anyone.
 const reviewerNote = "who may decide is the project's agent policy in Orbit — where it allows agent review, rerun the close and the agent approves its own submission"
+
+// cancelledCount is how many members were dropped rather than done.
+func cancelledCount(members []orbitclient.SprintMember) int {
+	n := 0
+	for _, m := range members {
+		if m.StatusCategory == "cancelled" {
+			n++
+		}
+	}
+	return n
+}

@@ -318,6 +318,13 @@ apply:
 - a broken reference (a story naming an epic or sprint that is not there), or
   a second open sprint;
 - an open sprint with no stated end date (see below);
+- a done story or todo with an unchecked (`- [ ]`) criterion, or one that was
+  done in git history over a criterion still open, named by file.
+  Orbit refuses to complete an issue while a criterion is open
+  (`checklist_incomplete`), which used to surface only part-way through
+  `--apply`. Mark the criterion `- [-]` (not applicable) if the work was
+  finished without it, or make the item `Status: cancelled YYYY-MM-DD` if
+  it was dropped;
 - a field Orbit cannot carry. `--apply` refuses while one stands, so nothing
   is quietly dropped. Examples: a header with no place in Orbit, an Evidence
   section over 8192 bytes, a sprint goal over 2000 characters, a closed
@@ -332,6 +339,34 @@ apply:
 Orbit must speak API 0.6.0 or newer (historical documents and decision
 records, and a milestone without a target date). Against an older Orbit the
 preview says so, and `--apply` and `--verify` refuse before anything is sent.
+**Dropped work and criteria that do not apply.** A story or todo with
+`Status: cancelled YYYY-MM-DD` (a bug is a story) is moved through the
+workflow's transition into its cancelled category, resolved `wont_do` unless
+the transition names a default, dated on the file's date the way `done` is.
+Its criteria are carried as they stand, so one still `- [ ]` stays open.
+An epic, milestone or sprint with that status is reported, not carried, and
+so is any other spelling (`canceled`). A criterion written `- [-]` is sent as
+`not_applicable`, keeping its text and note. `--verify` accepts a cancelled
+issue for a cancelled file and still reports a file that says done against an
+issue Orbit holds cancelled, or the reverse. A cancelled story committed to a
+sprint the migration closes is not unfinished: Orbit's close counts it as
+cancelled and expects only the rest. A story that git saw done and the file
+now says open or cancelled is carried in its history, with one rule about
+criteria. A criterion git first saw after the last done step was added with
+what came next, so it is added to the checklist as a dated write on the day
+the line appeared, after the done step replays. A criterion that was already
+in the file at the done step and is still `- [ ]` is something Orbit cannot
+record, since it refuses a done step over an open criterion and marking it
+met would be false: the preview names the file and criterion as a problem, and
+`--apply` writes nothing. Mark it `- [-]`, or the item `Status: cancelled`
+if it was dropped.
+
+In Orbit mode a cancelled issue is finished, not done: `close` says it is
+cancelled and leaves it, epic and milestone closes and `sprint close` do not
+wait on it, and the status lines count it apart. A pushed draft's `- [-]`
+criterion is created as `not_applicable`; `seed` makes no story for a `- [-]`
+line in a spec.
+
 A milestone file may state `Target: YYYY-MM-DD`; one that does not is created
 with no target date. An ADR is carried as a decision record dated on its
 `Date:`:

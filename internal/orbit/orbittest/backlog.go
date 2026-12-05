@@ -1134,7 +1134,11 @@ func (b *Backlog) sprintStep(step string) http.HandlerFunc {
 			}
 			var unfinished []string
 			for _, id := range sp.Members {
-				if it := b.Find(id); it != nil && it.StatusCategory != "done" {
+				// Orbit's close sorts members into completed (done), cancelled and
+				// unfinished (everything else); only the last is expected, and
+				// only it leaves for the destination — the first two stay as
+				// they finished (internal/sprints/close.go).
+				if it := b.Find(id); it != nil && it.StatusCategory != "done" && it.StatusCategory != "cancelled" {
 					unfinished = append(unfinished, id)
 				}
 			}
@@ -1327,23 +1331,29 @@ func (b *Backlog) histTime(w http.ResponseWriter, at string) (time.Time, bool) {
 	return t.UTC(), true
 }
 
-// transitions are the workflow: To do and In progress both go to Done,
-// Done goes back to To do — unless StrictWorkflow takes the shortcut away.
+// transitions are the workflow: To do and In progress both go to Done or to
+// Cancelled, Done and Cancelled go back to To do — unless StrictWorkflow
+// takes the shortcut away. Cancel asks for a resolution and has no default,
+// as a workflow's drop does.
 func (b *Backlog) transitionsFrom(it *Issue) []map[string]any {
 	done := map[string]any{"id": "tr-done", "key": "done", "name": "Done", "toStatus": "Done", "toStatusCategory": "done",
 		"requiresResolution": true, "defaultResolution": "done", "clearsResolution": false}
 	start := map[string]any{"id": "tr-start", "key": "start", "name": "Start", "toStatus": "In progress", "toStatusCategory": "in_progress",
 		"requiresResolution": false, "defaultResolution": nil, "clearsResolution": false}
+	cancel := map[string]any{"id": "tr-cancel", "key": "cancel", "name": "Cancel", "toStatus": "Cancelled", "toStatusCategory": "cancelled",
+		"requiresResolution": true, "defaultResolution": nil, "clearsResolution": false}
 	reopen := map[string]any{"id": "tr-reopen", "key": "reopen", "name": "Reopen", "toStatus": "To do", "toStatusCategory": "todo",
 		"requiresResolution": false, "defaultResolution": nil, "clearsResolution": true}
 	switch it.StatusCategory {
 	case "todo":
 		if b.StrictWorkflow {
-			return []map[string]any{start}
+			// the drop is offered first: a migration heading for done must
+			// not take it as its step
+			return []map[string]any{cancel, start}
 		}
-		return []map[string]any{start, done}
+		return []map[string]any{start, done, cancel}
 	case "in_progress":
-		return []map[string]any{done}
+		return []map[string]any{done, cancel}
 	}
 	return []map[string]any{reopen}
 }
@@ -1393,6 +1403,19 @@ func (b *Backlog) transition(w http.ResponseWriter, r *http.Request) {
 	if pick["toStatusCategory"] == "done" && b.awaitsReview(it.ID) {
 		Problem(w, 409, "completion_requires_review", "the agent's work awaits its review")
 		return
+	}
+	if pick["toStatusCategory"] == "done" {
+		// Orbit completes nothing with a required criterion still open: the
+		// require_checklist rule (internal/agents/completion.go) wants every
+		// required criterion met or not_applicable on a transition into a done
+		// category, and answers 409 checklist_incomplete otherwise. Cancelled
+		// is not a done category, so the rule does not apply to it.
+		for _, c := range it.Criteria {
+			if c.Required && c.State == "open" {
+				Problem(w, 409, "checklist_incomplete", "a required acceptance criterion is still open")
+				return
+			}
+		}
 	}
 	if pick["requiresResolution"] == true && in.Resolution == "" {
 		Problem(w, 422, "resolution_required", "the transition needs a resolution")

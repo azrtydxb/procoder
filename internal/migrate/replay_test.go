@@ -15,7 +15,7 @@ func TestMigrateReplaysAnEdit(t *testing.T) {
 	raw, _ := os.ReadFile(p)
 	edited := strings.Replace(string(raw), "green", "very green", 1)
 	edited = strings.Replace(edited, "Why it matters.", "Why it matters, said better.", 1)
-	edited = strings.Replace(edited, "- [x] second criterion\n  continued here", "- [x] second criterion\n  continued here\n- [ ] a third one", 1)
+	edited = strings.Replace(edited, "- [x] second criterion\n  continued here", "- [x] second criterion\n  continued here\n- [-] a third one, not applicable — covered elsewhere", 1)
 	r.write(".procoder/backlog/stories/st1.md", edited)
 	r.commit("2026-08-30", "edit the story")
 	if code, _ := o.verify(r); code != 1 {
@@ -28,7 +28,7 @@ func TestMigrateReplaysAnEdit(t *testing.T) {
 	if len(st1.Evidence) != 1 || !strings.Contains(st1.Evidence[0]["text"].(string), "very green") {
 		t.Errorf("evidence after the replay: %v", st1.Evidence)
 	}
-	if len(st1.Criteria) != 3 || st1.Criteria[2].State != "open" || st1.Criteria[0].State != "met" {
+	if len(st1.Criteria) != 3 || st1.Criteria[2].State != "not_applicable" || st1.Criteria[0].State != "met" {
 		t.Errorf("criteria after the replay: %+v", st1.Criteria)
 	}
 	r.commit("2026-08-30", "the map")

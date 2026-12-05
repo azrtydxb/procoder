@@ -82,6 +82,12 @@ func (cl *Closer) closeOne(key string, gate func() bool, suite func() (bool, str
 		out(key + " is already done")
 		return 0, false
 	}
+	// A dropped story is not completed: closing would move it to done and
+	// erase the drop. Reinstating it is a person's move in Orbit.
+	if v.issue.StatusCategory == "cancelled" {
+		out(key + " is cancelled — a cancelled story is not completed; reinstate it in Orbit first")
+		return 0, false
+	}
 	// A story already submitted is awaiting review. Where the project lets
 	// the submitting agent decide (Orbit ADR 0092) and the submission is
 	// this agent's, the close goes on: the gates below are judged again, and
@@ -500,7 +506,7 @@ func CloseEpic(ctx context.Context, c *orbit.Conn, key string, out func(string))
 	}
 	var open []string
 	for _, ch := range children {
-		if ch.ParentId != nil && *ch.ParentId == epic.Id && !done(ch) {
+		if ch.ParentId != nil && *ch.ParentId == epic.Id && !finished(ch) {
 			open = append(open, fmt.Sprintf("%s [%s] %s", ch.Key, ch.StatusCategory, ch.Summary))
 		}
 	}
@@ -553,7 +559,7 @@ func CloseMilestone(ctx context.Context, c *orbit.Conn, id string, out func(stri
 	}
 	var open []string
 	for _, it := range issues {
-		if it.StatusCategory != "done" {
+		if !finishedCategory(it.StatusCategory) {
 			open = append(open, fmt.Sprintf("%s [%s] %s", it.Key, it.StatusCategory, it.Summary))
 		}
 	}

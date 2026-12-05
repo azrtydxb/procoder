@@ -21,7 +21,7 @@ const sprintDays = 55
 // the dry run reports (see limits).
 func sprintDates(it *Item) (start, end time.Time) {
 	start = it.Events[0].At.Truncate(24 * time.Hour)
-	if it.Done && !it.Closed.IsZero() {
+	if it.Done() && !it.Closed.IsZero() {
 		end = it.Closed.Truncate(24 * time.Hour)
 	} else {
 		end = it.End
@@ -39,7 +39,7 @@ func sprintDates(it *Item) (start, end time.Time) {
 func (inv *Inventory) SprintEnds(ends map[string]string) {
 	used := map[string]bool{}
 	for _, it := range inv.Items {
-		if it.Kind != KSprint || it.Done || len(it.Events) == 0 {
+		if it.Kind != KSprint || it.Done() || len(it.Events) == 0 {
 			continue
 		}
 		raw, ok := ends[it.ID]
@@ -191,7 +191,7 @@ func (r *Runner) sprintStart(it *Item, e *Entry) error {
 // sprintClose closes a finished sprint: its stories are done by now, and
 // the ones it carried back are the unfinished set it hands to the backlog.
 func (r *Runner) sprintClose(it *Item, e *Entry) error {
-	if e.Has("close") || !it.Done {
+	if e.Has("close") || !it.Done() {
 		return nil
 	}
 	sp, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetSprint, orbitclient.GetSprintParams{SprintID: *e.ID})
@@ -205,7 +205,9 @@ func (r *Runner) sprintClose(it *Item, e *Entry) error {
 		}
 		unfinished := []string{}
 		for _, m := range have {
-			if m.RemovedAt == nil && m.StatusCategory != "done" {
+			// Orbit's close expects exactly the unfinished members: a done or
+			// a cancelled one finished in the sprint and is not among them.
+			if m.RemovedAt == nil && classOf(m.StatusCategory) == classOpen {
 				unfinished = append(unfinished, m.IssueId)
 			}
 		}
@@ -248,7 +250,7 @@ func (inv *Inventory) Against(m *Map) {
 			continue
 		}
 		e := m.Items[sp.Ref()]
-		if e == nil || !e.Has("scope") || !e.Has("start") || !sp.Done {
+		if e == nil || !e.Has("scope") || !e.Has("start") || !sp.Done() {
 			continue
 		}
 		for _, ref := range append(append([]string{}, sp.Committed...), sp.CarriedOut...) {

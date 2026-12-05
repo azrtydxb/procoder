@@ -54,9 +54,10 @@ func TestCosmeticEditsDoNotChangeTheMeaning(t *testing.T) {
 func TestRealProgressChangesTheMeaning(t *testing.T) {
 	base := Semantic(story)
 	for name, edited := range map[string]string{
-		"a criterion checked": strings.Replace(story, "- [ ] the first thing", "- [x] the first thing", 1),
-		"the status moved":    strings.Replace(story, "Status: open", "Status: done", 1),
-		"evidence written":    strings.Replace(story, "<!-- Filled at close time. -->", "Proved by TestSomething; the suite is green.", 1),
+		"a criterion checked":        strings.Replace(story, "- [ ] the first thing", "- [x] the first thing", 1),
+		"a criterion not applicable": strings.Replace(story, "- [ ] the first thing", "- [-] the first thing", 1),
+		"the status moved":           strings.Replace(story, "Status: open", "Status: done", 1),
+		"evidence written":           strings.Replace(story, "<!-- Filled at close time. -->", "Proved by TestSomething; the suite is green.", 1),
 	} {
 		if got := Semantic(edited); got == base {
 			t.Errorf("%s did not change the semantic hash — real progress reads as a stall", name)
@@ -92,5 +93,18 @@ func TestAFileGitCannotAnswerForIsReported(t *testing.T) {
 	joined := strings.Join(lines, "\n")
 	if !strings.Contains(joined, "NOT checked") {
 		t.Fatalf("a file git could not answer for was passed over silently:\n%s", joined)
+	}
+}
+
+// proved by: the criterion pattern missing `- [-]` — the line then drops out
+// of the count and reads as if it had been deleted, not decided.
+func TestANotApplicableCriterionIsNotADeletedOne(t *testing.T) {
+	na := strings.Replace(story, "- [ ] the first thing", "- [-] the first thing", 1)
+	deleted := strings.Replace(story, "- [ ] the first thing\n", "", 1)
+	if Semantic(na) == Semantic(deleted) {
+		t.Error("a not-applicable criterion hashes like a deleted one")
+	}
+	if Semantic(na) == Semantic(story) {
+		t.Error("marking a criterion not applicable reads as no movement")
 	}
 }
