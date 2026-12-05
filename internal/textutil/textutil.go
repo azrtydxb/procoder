@@ -215,6 +215,12 @@ func fenceOf(line string) string {
 	if n < 3 {
 		return ""
 	}
+	// CommonMark: a backtick fence's info string can't hold a backtick, so
+	// ```x``` on its own line is inline code, not a fence that would swallow
+	// every heading after it.
+	if t[0] == '`' && strings.Contains(t[n:], "`") {
+		return ""
+	}
 	return t[:n]
 }
 

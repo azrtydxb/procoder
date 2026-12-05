@@ -137,3 +137,12 @@ func TestSectionIgnoresQuotedAndFencedHeadings(t *testing.T) {
 		t.Fatal("presence must follow the same whole-line rule as Section")
 	}
 }
+
+// proved by: taking a line of inline code (` ```x``` `) for a fence, which
+// swallows every heading after it and reports the section missing.
+func TestInlineCodeIsNotAFence(t *testing.T) {
+	text := "# T\n\n```inline``` in prose\n\n## Evidence\n\nran it\n"
+	if got := Section(text, "Evidence"); !strings.Contains(got, "ran it") {
+		t.Fatalf("section %q", got)
+	}
+}

@@ -404,7 +404,7 @@ func CheckText(root, name, text string, out func(string)) (int, Verdict) {
 
 	criteria := textutil.Section(text, "Acceptance criteria")
 	boxes := checkboxRe.FindAllStringSubmatch(criteria, -1)
-	if strings.Contains(text, "## Acceptance criteria") && len(boxes) == 0 {
+	if textutil.HasSection(text, "Acceptance criteria") && len(boxes) == 0 {
 		gaps = append(gaps, "Acceptance criteria carry no checkboxes — each criterion must be a testable `- [ ]` line")
 	}
 	for _, m := range boxes {
