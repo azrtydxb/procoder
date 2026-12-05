@@ -97,10 +97,20 @@ to a repository file from sending your token somewhere else: changing
 `orbit_url` in `config.toml` alone makes procoder refuse rather than follow
 it. From the keychain, the credential is stored under `orbit_url` itself, so
 an edited `orbit_url` finds nothing stored. Changing `orbit_project` reads the
-credential you stored for that other project, sent to the same Orbit. It
-doesn't defend against whoever controls the environment or the keychain.
+credential you stored for that other project, sent to the same Orbit. The
+whole `orbit_url`, path included, is part of what the credential is stored
+under, so an Orbit served under a path never shares one with another on the
+same host. `orbit_org` and `orbit_project` may not hold a `/`, a space or a
+control character, so two bindings never share a keychain item.
+
+It doesn't defend against whoever controls the environment or the keychain.
 Anyone who can set both variables, or store a keychain item, decides where
-the token goes. That includes an agent whose shell you let it change.
+the token goes. That includes an agent whose shell you let it change. The
+keychain isn't a wall against an agent either: an item stored with the
+command above is readable by any process running as you, without a prompt.
+The procoder daemon reads it too when a command it runs has no token in the
+environment. Its socket is yours alone, so that gives no one a credential
+they couldn't already read.
 
 ## Day to day
 

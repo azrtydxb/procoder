@@ -261,6 +261,23 @@ func TestOrbitCredentialFromTheKeychain(t *testing.T) {
 		}
 	})
 
+	t.Run("org and project can't share an account", func(t *testing.T) {
+		for _, c := range []struct{ org, project string }{
+			{orbittest.Org, "b/c"}, {orbittest.Org + "/b", "C"}, {"a b", "P"}, {orbittest.Org, "P\nX"},
+		} {
+			bad := cfg
+			bad.OrbitOrg, bad.OrbitProject = c.org, c.project
+			if a, err := orbit.Account(bad); err == nil {
+				t.Errorf("org %q project %q accepted as %q", c.org, c.project, a)
+			}
+		}
+		pathed := cfg
+		pathed.OrbitURL = s.URL + "/tenant"
+		if a, _ := orbit.Account(pathed); a == account {
+			t.Fatal("an Orbit under a path shares the account of the one at the root")
+		}
+	})
+
 	t.Run("an unreadable keychain is said", func(t *testing.T) {
 		prev := orbit.Keyring
 		orbit.Keyring = func(string) (string, error) { return "", errors.New("locked") }

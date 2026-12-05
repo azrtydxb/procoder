@@ -8,6 +8,8 @@ import (
 	"procoder/internal/config"
 )
 
+var errURLUnset = errors.New(EnvURL + " is not set — it must name the same Orbit as [backlog] orbit_url")
+
 // Target is where the token may go, and the token.
 type Target struct {
 	URL   string
@@ -39,7 +41,7 @@ func Bind(cfg config.Config, env func(string) string) (Target, error) {
 			return Target{}, errors.New(EnvToken + " is not set — Orbit mode needs an agent credential in it")
 		}
 		if raw == "" {
-			return Target{}, errors.New(EnvURL + " is not set — it must name the same Orbit as [backlog] orbit_url")
+			return Target{}, errURLUnset
 		}
 	}
 	cfgURL, err := config.OrbitOrigin(cfg.OrbitURL)
@@ -58,7 +60,7 @@ func Bind(cfg config.Config, env func(string) string) (Target, error) {
 	}
 	if token != "" {
 		if raw == "" {
-			return Target{}, errors.New(EnvURL + " is not set — it must name the same Orbit as [backlog] orbit_url")
+			return Target{}, errURLUnset
 		}
 		return Target{URL: raw, Token: token}, nil
 	}
