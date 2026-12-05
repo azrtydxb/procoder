@@ -17,7 +17,7 @@ func Target(it *Item) string {
 	if len(it.Events) > 0 {
 		dates = "created " + day(it.Events[0].At)
 	}
-	if it.Done && !it.Closed.IsZero() {
+	if it.Finished() && !it.Closed.IsZero() {
 		dates += ", " + closedWord(it) + " " + day(it.Closed)
 	}
 	var what string
@@ -71,6 +71,9 @@ func Target(it *Item) string {
 func closedWord(it *Item) string {
 	if it.Kind == KSprint {
 		return "closed"
+	}
+	if it.Cancelled {
+		return "cancelled"
 	}
 	return "done"
 }

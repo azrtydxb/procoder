@@ -107,7 +107,7 @@ func (r *Runner) issueStates(it *Item, e *Entry) error {
 	}
 	tl := TimelineOf(it)
 	for i := e.Progress("states"); i < len(it.Criteria); i++ {
-		if it.Criteria[i].Checked {
+		if st := it.Criteria[i].State(); st != "open" {
 			list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
 			if err != nil {
 				return r.fail(it, "states", err)
@@ -115,11 +115,11 @@ func (r *Runner) issueStates(it *Item, e *Entry) error {
 			if i >= len(list.Items) {
 				return fmt.Errorf("%s (states): Orbit holds %d criteria, the file %d — they diverged", it.Ref(), len(list.Items), len(it.Criteria))
 			}
-			if list.Items[i].State != "met" {
+			if list.Items[i].State != st {
 				err = r.send(func() error {
 					_, _, err := r.Conn.C.UpdateAcceptanceCriterion(r.Ctx,
 						orbitclient.UpdateAcceptanceCriterionParams{IssueRef: *e.ID, CriterionID: list.Items[i].Id, IfMatch: resp.ETag},
-						&orbitclient.AcceptanceCriterionPatch{State: ptr("met"), OccurredAt: ptr(rfc(tl.States[i]))})
+						&orbitclient.AcceptanceCriterionPatch{State: ptr(st), OccurredAt: ptr(rfc(tl.States[i]))})
 					return err
 				})
 				if err != nil {
@@ -144,7 +144,7 @@ func (r *Runner) issueTransitions(it *Item, e *Entry) error {
 	}
 	tl := TimelineOf(it)
 	for k := e.Progress("transitions"); k < len(tl.Transitions); k++ {
-		if err := r.transitionTo(it, *e.ID, it.Events[k+1].Done, tl.Transitions[k], r.key(e, "transition", fmt.Sprint(k))); err != nil {
+		if err := r.transitionTo(it, *e.ID, it.Events[k+1].Class(), tl.Transitions[k], r.key(e, "transition", fmt.Sprint(k))); err != nil {
 			return err
 		}
 		if k+1 < len(tl.Transitions) {
@@ -156,14 +156,20 @@ func (r *Runner) issueTransitions(it *Item, e *Entry) error {
 	return r.did(it, e, "transitions")
 }
 
-// transitionTo moves an issue to the done category (or back out of it)
-// with the workflow's own transition. When no transition goes straight
-// there it takes one intermediate step, a second later.
-func (r *Runner) transitionTo(it *Item, issueID string, done bool, at time.Time, idem string) error {
-	want := "todo"
-	if done {
-		want = "done"
+// categoryOf is the Orbit status category a class is reached by: open is
+// the workflow's to-do category.
+func categoryOf(class string) string {
+	if class == classOpen {
+		return "todo"
 	}
+	return class
+}
+
+// transitionTo moves an issue to the done or cancelled category (or back
+// out of it) with the workflow's own transition. When no transition goes
+// straight there it takes one intermediate step, a second later.
+func (r *Runner) transitionTo(it *Item, issueID string, class string, at time.Time, idem string) error {
+	want := categoryOf(class)
 	for hop := range 3 {
 		iss, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetIssue, orbitclient.GetIssueParams{IssueRef: issueID})
 		if err != nil {
@@ -185,7 +191,7 @@ func (r *Runner) transitionTo(it *Item, issueID string, done bool, at time.Time,
 		}
 		if pick == nil && hop < 2 {
 			for i, t := range page.Items {
-				if t.ToStatusCategory != "done" && t.ToStatusCategory != iss.StatusCategory {
+				if t.ToStatusCategory != "done" && t.ToStatusCategory != "cancelled" && t.ToStatusCategory != iss.StatusCategory {
 					pick = &page.Items[i]
 					break
 				}
@@ -270,7 +276,8 @@ func (r *Runner) settle(it *Item) error {
 }
 
 // transitionBody is the request that takes a transition: its key, the
-// resolution it requires (its default, else "done"), and — for a historical
+// resolution it requires (its default, else "done" — "wont_do" for one into
+// the cancelled category, which is a drop and never a completion), and — for a historical
 // write — when it happened. A live edit passes no time.
 func transitionBody(pick *orbitclient.Transition, at *time.Time) *orbitclient.TransitionRequest {
 	body := &orbitclient.TransitionRequest{Transition: pick.Key}
@@ -279,6 +286,9 @@ func transitionBody(pick *orbitclient.Transition, at *time.Time) *orbitclient.Tr
 	}
 	if pick.RequiresResolution {
 		res := "done"
+		if pick.ToStatusCategory == "cancelled" {
+			res = "wont_do"
+		}
 		if pick.DefaultResolution != nil {
 			res = *pick.DefaultResolution
 		}

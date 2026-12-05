@@ -318,6 +318,12 @@ apply:
 - a broken reference (a story naming an epic or sprint that is not there), or
   a second open sprint;
 - an open sprint with no stated end date (see below);
+- a done story or todo with an unchecked (`- [ ]`) criterion, named by file.
+  Orbit refuses to complete an issue while a criterion is open
+  (`checklist_incomplete`), which used to surface only part-way through
+  `--apply`. Mark the criterion `- [-]` (not applicable) if the work was
+  finished without it, or make the item `Status: cancelled YYYY-MM-DD` if
+  it was dropped;
 - a field Orbit cannot carry. `--apply` refuses while one stands, so nothing
   is quietly dropped. Examples: a header with no place in Orbit, an Evidence
   section over 8192 bytes, a sprint goal over 2000 characters, a closed
@@ -332,6 +338,17 @@ apply:
 Orbit must speak API 0.6.0 or newer (historical documents and decision
 records, and a milestone without a target date). Against an older Orbit the
 preview says so, and `--apply` and `--verify` refuse before anything is sent.
+**Dropped work and criteria that do not apply.** A story or todo with
+`Status: cancelled YYYY-MM-DD` (a bug is a story) is moved through the
+workflow's transition into its cancelled category, resolved `wont_do` unless
+the transition names a default, dated on the file's date the way `done` is.
+Its criteria are carried as they stand, so one still `- [ ]` stays open.
+An epic, milestone or sprint with that status is reported, not carried, and
+so is any other spelling (`canceled`). A criterion written `- [-]` is sent as
+`not_applicable`, keeping its text and note. `--verify` accepts a cancelled
+issue for a cancelled file and still reports a file that says done against an
+issue Orbit holds cancelled, or the reverse.
+
 A milestone file may state `Target: YYYY-MM-DD`; one that does not is created
 with no target date. An ADR is carried as a decision record dated on its
 `Date:`:

@@ -44,18 +44,65 @@ var dirs = []struct{ Kind, Dir string }{
 	{KPlan, ".procoder/plans"},
 }
 
-// Criterion is one acceptance criterion of a story or todo.
+// Criterion is one acceptance criterion of a story or todo: `- [ ]` open,
+// `- [x]` met, `- [-]` not applicable.
 type Criterion struct {
-	Text    string
-	Checked bool
+	Text          string
+	Checked       bool
+	NotApplicable bool
+}
+
+// State is the criterion's state in Orbit's words.
+func (c Criterion) State() string {
+	switch {
+	case c.Checked:
+		return "met"
+	case c.NotApplicable:
+		return "not_applicable"
+	}
+	return "open"
+}
+
+// The three classes an item's status falls in. Orbit's status categories
+// are finer (todo, in_progress); for a file only "finished how" matters.
+const (
+	classOpen      = "open"
+	classDone      = "done"
+	classCancelled = "cancelled"
+)
+
+// classOf is the class of an Orbit status category: anything that is not
+// done or cancelled is still open.
+func classOf(category string) string {
+	switch category {
+	case "done":
+		return classDone
+	case "cancelled":
+		return classCancelled
+	}
+	return classOpen
 }
 
 // Event is one dated step of an item's life: its creation, or a change of
 // status. At is the timestamp the item's Orbit history entry carries.
 type Event struct {
-	At     time.Time
-	Status string
-	Done   bool
+	At        time.Time
+	Status    string
+	Done      bool
+	Cancelled bool
+}
+
+// Class is the class the item entered at this event.
+func (e Event) Class() string { return classFromFlags(e.Done, e.Cancelled) }
+
+func classFromFlags(done, cancelled bool) string {
+	switch {
+	case done:
+		return classDone
+	case cancelled:
+		return classCancelled
+	}
+	return classOpen
 }
 
 // Item is one procoder file read for migration.
@@ -71,6 +118,9 @@ type Item struct {
 	Carried []string // every Carried: line, in order
 	Status  string
 	Done    bool
+	// Cancelled is a story or todo that was dropped (`Status: cancelled`):
+	// finished, but not done — its criteria may stay open.
+	Cancelled bool
 
 	// The parts the Orbit object is built from.
 	Sections []Section // every ## section, in file order
@@ -96,8 +146,8 @@ type Item struct {
 
 	// Events is the dated life of the item: the first is its creation.
 	Events []Event
-	// Closed is the last event's time for a done item, the zero time when
-	// the item is not done.
+	// Closed is the last event's time for a done or cancelled item, the zero
+	// time when the item is still open.
 	Closed time.Time
 	// End is an open sprint's end date, as the operator stated it.
 	End time.Time
@@ -105,6 +155,12 @@ type Item struct {
 	// carried back out of it.
 	Committed, CarriedOut []string
 }
+
+// Class is whether the file says the item is open, done or cancelled.
+func (it *Item) Class() string { return classFromFlags(it.Done, it.Cancelled) }
+
+// Finished is done or cancelled.
+func (it *Item) Finished() bool { return it.Done || it.Cancelled }
 
 // Ref is the item's procoder ID, "kind/id".
 func (it *Item) Ref() string { return it.Kind + "/" + it.ID }

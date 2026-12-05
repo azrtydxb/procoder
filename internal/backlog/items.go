@@ -66,7 +66,7 @@ type Item struct {
 	ID        string
 	Kind      string // one of the Kind* constants
 	Title     string
-	Status    string   // open | done ... | active | closed ... | unreadable
+	Status    string   // open | done ... | cancelled ... | active | closed ... | unreadable
 	Milestone string   // epics: parent milestone slug, "" when none
 	Epic      string   // stories: parent epic slug
 	Sprint    string   // stories: sprint id, "-" or "" when in the backlog
@@ -113,6 +113,18 @@ func missingSections(text string) []string {
 func (i Item) Done() bool {
 	return strings.HasPrefix(i.Status, "done") || strings.HasPrefix(i.Status, "closed")
 }
+
+// Cancelled reports whether a story was dropped: `Status: cancelled
+// <date>`, written by a person. It is finished but not done — nothing was
+// delivered — so a story's criteria may stay open and its closes (which
+// stamp done) never apply to it. Only stories and todos take the status;
+// an epic or milestone is closed, or stays open, by what its children are.
+func (i Item) Cancelled() bool { return strings.HasPrefix(i.Status, "cancelled") }
+
+// Finished is done or cancelled: no more work is expected on the item.
+// What a parent waits on, and what a sprint close does not count as
+// unfinished.
+func (i Item) Finished() bool { return i.Done() || i.Cancelled() }
 
 // ItemFile resolves an id to its path within a kind, refusing ids that
 // would escape the backlog directory (separators, dot-dot).
@@ -232,7 +244,8 @@ Sprint: -
 ## Acceptance criteria
 
 <!-- Each criterion is testable. Check a box ONLY when it is verifiably
-     true — the closer will ask for the evidence. -->
+     true — the closer will ask for the evidence. A criterion that does not
+     apply is marked "- [-]" with a note saying why; it needs no evidence. -->
 
 - [ ] ...
 

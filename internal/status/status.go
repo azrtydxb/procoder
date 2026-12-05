@@ -384,7 +384,7 @@ func sprintLines(root string) []string {
 	}
 
 	var open []backlog.Item
-	total, done := 0, 0
+	total, done, cancelled := 0, 0, 0
 	for _, it := range items {
 		if it.Kind != backlog.KindStory || it.Sprint != active.ID {
 			continue
@@ -394,9 +394,17 @@ func sprintLines(root string) []string {
 			done++
 			continue
 		}
+		if it.Cancelled() {
+			cancelled++
+			continue
+		}
 		open = append(open, it)
 	}
-	lines := []string{fmt.Sprintf("sprint: %s  %s — %d of %d stories done", active.ID, active.Title, done, total)}
+	progress := fmt.Sprintf("%d of %d stories done", done, total)
+	if cancelled > 0 {
+		progress += fmt.Sprintf(", %d cancelled", cancelled)
+	}
+	lines := []string{fmt.Sprintf("sprint: %s  %s — %s", active.ID, active.Title, progress)}
 	// this block is injected into every session: a sprint carrying dozens of
 	// stories must not push the principles out of view, so the listing is
 	// capped and the remainder is counted, never dropped in silence

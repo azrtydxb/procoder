@@ -1,0 +1,200 @@
+package migrate
+
+import (
+	"strings"
+	"testing"
+)
+
+// cancelledRepo is the fixture plus a story and a todo that were dropped:
+// `Status: cancelled <date>` with a criterion still open and one marked not
+// applicable. The dates differ from the commit's, so the file's must win.
+func cancelledRepo(t *testing.T) *repo {
+	t.Helper()
+	r := fixture(t)
+	r.write(".procoder/backlog/stories/st3.md", story("`TestThree`: dropped", "cancelled 2026-10-24", "Created: 2026-09-01\nEpic: e1\nSprint: -",
+		"- [ ] never built\n- [-] covered by st1 — not applicable", "- nothing run, the story was dropped"))
+	r.write(".procoder/todo/t2.md", story("dropped chore", "cancelled 2026-10-20", "Created: 2026-09-02", "- [ ] never done", ""))
+	r.commit("2026-10-26", "drop two items")
+	return r
+}
+
+// proved by: sending the done transition for a cancelled item (Orbit refuses
+// it for the open criterion), resolving the cancel as done, or dating it by
+// the commit instead of the file's own date.
+func TestMigrateCarriesACancelledStoryAndTodo(t *testing.T) {
+	r := cancelledRepo(t)
+	if got := problems(r); got != "" {
+		t.Fatalf("a cancelled item with an open criterion is a clean read, got:\n%s", got)
+	}
+	o := newOrbit(t)
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("apply exit %d: %v", code, o.out)
+	}
+	for ref, day := range map[string]string{"story/st3": "2026-10-24", "todo/t2": "2026-10-20"} {
+		it := o.issueOf(ref)
+		if it == nil {
+			t.Fatalf("%s was not created", ref)
+		}
+		if it.StatusCategory != "cancelled" || it.Resolution != "wont_do" {
+			t.Errorf("%s is %q resolved %q, want cancelled / wont_do", ref, it.StatusCategory, it.Resolution)
+		}
+		var dated bool
+		for _, h := range it.History {
+			if at, _ := h["occurredAt"].(string); strings.HasPrefix(at, day) {
+				dated = true
+			}
+		}
+		if !dated {
+			t.Errorf("%s: no history entry on %s: %v", ref, day, it.History)
+		}
+	}
+	st3 := o.issueOf("story/st3")
+	if len(st3.Criteria) != 2 || st3.Criteria[0].State != "open" || st3.Criteria[1].State != "not_applicable" {
+		t.Errorf("criteria %+v: want open, not_applicable", st3.Criteria)
+	}
+	r.commit("2026-10-27", "the map")
+	if code, out := o.verify(r); code != 0 {
+		t.Fatalf("a cancelled item verifies %d:\n%s", code, out)
+	}
+	if !strings.Contains(Target(Read(r.root).Find("story/st3")), "cancelled 2026-10-24") {
+		t.Errorf("the dry run does not say the story is cancelled on its date: %s", Target(Read(r.root).Find("story/st3")))
+	}
+}
+
+// proved by: treating cancelled and done as one category in --verify — a
+// file that says done passing against an issue Orbit holds cancelled, or the
+// reverse.
+func TestMigrateVerifySeparatesDoneFromCancelled(t *testing.T) {
+	r := cancelledRepo(t)
+	o := newOrbit(t)
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("apply exit %d: %v", code, o.out)
+	}
+	r.commit("2026-10-27", "the map")
+	for name, c := range map[string]struct{ ref, orbitSays, want string }{
+		"a cancelled file, a done issue": {"story/st3", "done", "the file is cancelled, Orbit's is done"},
+		"a cancelled file, an open one":  {"story/st3", "todo", "the file is cancelled, Orbit's is todo"},
+		"a done file, a cancelled issue": {"story/st1", "cancelled", "the file is done, Orbit's is cancelled"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			it := o.issueOf(c.ref)
+			was := it.StatusCategory
+			it.StatusCategory = c.orbitSays
+			defer func() { it.StatusCategory = was }()
+			code, out := o.verify(r)
+			if code != 1 || !strings.Contains(out, c.want) {
+				t.Fatalf("exit %d, want %q:\n%s", code, c.want, out)
+			}
+		})
+	}
+}
+
+// proved by: letting a done story with an open criterion through the dry
+// run — it is the case --apply used to fail on mid-way, with half the
+// backlog already in Orbit.
+func TestMigrateFlagsADoneItemWithAnOpenCriterion(t *testing.T) {
+	for name, c := range map[string]struct {
+		file       string
+		text       string
+		wantProbem bool
+	}{
+		"a done story":          {".procoder/backlog/stories/st9.md", story("`TestNine`: x", "done 2026-09-03", "Created: 2026-08-19\nEpic: e1\nSprint: -", "- [x] one\n- [ ] two, dropped (owner)", ""), true},
+		"a closed todo":         {".procoder/todo/t9.md", story("t9", "closed 2026-09-03", "Created: 2026-08-19", "- [ ] one", ""), true},
+		"marked not applicable": {".procoder/backlog/stories/st9.md", story("`TestNine`: x", "done 2026-09-03", "Created: 2026-08-19\nEpic: e1\nSprint: -", "- [x] one\n- [-] two, dropped (owner)", ""), false},
+		"made cancelled":        {".procoder/backlog/stories/st9.md", story("`TestNine`: x", "cancelled 2026-09-03", "Created: 2026-08-19\nEpic: e1\nSprint: -", "- [x] one\n- [ ] two, dropped (owner)", ""), false},
+		"still open":            {".procoder/backlog/stories/st9.md", story("`TestNine`: x", "open", "Created: 2026-08-19\nEpic: e1\nSprint: -", "- [x] one\n- [ ] two", ""), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := fixture(t)
+			r.write(c.file, c.text)
+			r.commit("2026-09-04", "edit")
+			got := problems(r)
+			if c.wantProbem {
+				if !strings.Contains(got, c.file+": is done but acceptance criterion") || !strings.Contains(got, "`- [-]`") || !strings.Contains(got, "Status: cancelled") {
+					t.Fatalf("want a problem naming %s and both ways out, got:\n%s", c.file, got)
+				}
+				o := newOrbit(t)
+				if code := o.apply(r, nil); code != 1 || len(o.srv.Writes()) != 0 {
+					t.Fatalf("apply exit %d with %d write(s); a flagged backlog sends nothing", code, len(o.srv.Writes()))
+				}
+				return
+			}
+			if got != "" {
+				t.Fatalf("want a clean read, got:\n%s", got)
+			}
+		})
+	}
+}
+
+// proved by: letting an epic or a milestone take `cancelled` — Orbit would
+// receive it as open and the file's word would be lost in silence.
+func TestMigrateOnlyStoriesAndTodosAreCancelled(t *testing.T) {
+	r := fixture(t)
+	r.write(".procoder/backlog/epics/e2.md", "# E Two\n\nStatus: cancelled 2026-09-01\nCreated: 2026-08-18\n\n## Description\n\nThe epic.\n")
+	r.commit("2026-09-02", "cancel an epic")
+	got := problems(r)
+	if !strings.Contains(got, "e2.md: Status: cancelled 2026-09-01 — only a story or a todo can be cancelled") {
+		t.Fatalf("got:\n%s", got)
+	}
+	if strings.Count(got, "e2.md") != 1 {
+		t.Errorf("the epic is reported more than once:\n%s", got)
+	}
+	if got := problems(cancelledRepo(t)); got != "" {
+		t.Errorf("the spelling cancelled is a clean read, got:\n%s", got)
+	}
+	r2 := fixture(t)
+	r2.write(".procoder/backlog/stories/st9.md", story("`TestNine`: x", "canceled 2026-09-01", "Created: 2026-08-19\nEpic: e1\nSprint: -", "- [ ] one", ""))
+	r2.commit("2026-09-02", "misspelt")
+	if got := problems(r2); !strings.Contains(got, "Status: canceled 2026-09-01") {
+		t.Errorf("a misspelt status must be reported, got:\n%s", got)
+	}
+}
+
+// proved by: reading `- [-]` as an open or a met criterion, or losing the
+// note that follows it.
+func TestMigrateReadsANotApplicableCriterion(t *testing.T) {
+	r := fixture(t)
+	r.write(".procoder/backlog/stories/st9.md", story("`TestNine`: x", "open", "Created: 2026-08-19\nEpic: e1\nSprint: -",
+		"- [ ] open one\n- [x] met one\n- [-] not applicable one — the reason\n  continued", ""))
+	r.commit("2026-09-02", "criteria")
+	inv := Read(r.root)
+	it := inv.Find("story/st9")
+	var got []string
+	for _, c := range it.Criteria {
+		got = append(got, c.State())
+	}
+	if strings.Join(got, ",") != "open,met,not_applicable" {
+		t.Fatalf("states %v", got)
+	}
+	if want := "not applicable one — the reason continued"; it.Criteria[2].Text != want {
+		t.Errorf("text %q, want %q", it.Criteria[2].Text, want)
+	}
+}
+
+// proved by: a workflow without a straight To do -> Cancelled path leaving
+// the item open, or taking the intermediate step into done instead.
+func TestMigrateCancelsThroughAnIntermediateStep(t *testing.T) {
+	r := cancelledRepo(t)
+	o := newOrbit(t)
+	o.b.StrictWorkflow = true
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("apply exit %d: %v", code, o.out)
+	}
+	if it := o.issueOf("story/st3"); it.StatusCategory != "cancelled" {
+		t.Fatalf("st3 is %q after a strict workflow, want cancelled", it.StatusCategory)
+	}
+}
+
+// proved by: a live replay that moves a file edited to cancelled only across
+// the done line — leaving the issue open, or completing it.
+func TestMigrateReplaysAnEditToCancelled(t *testing.T) {
+	r, o := applied(t)
+	r.write(".procoder/backlog/stories/st2.md", story("`TestTwo`: the second", "cancelled 2026-11-01", "Created: 2026-08-19\nEpic: e1\nSprint: -\nCarried: 001-sp — ran out of time", "- [ ] only criterion", ""))
+	r.commit("2026-11-02", "drop st2")
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("apply exit %d: %v", code, o.out)
+	}
+	if it := o.issueOf("story/st2"); it.StatusCategory != "cancelled" || it.Resolution != "wont_do" {
+		t.Fatalf("st2 is %q resolved %q after the replay", it.StatusCategory, it.Resolution)
+	}
+}

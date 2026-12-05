@@ -106,8 +106,8 @@ func (r *Runner) replayIssue(it *Item, e *Entry) error {
 			return err
 		}
 	}
-	if (iss.StatusCategory == "done") != it.Done {
-		return r.transitionLive(it, *e.ID, it.Done, r.key(e, "replay", it.SHA))
+	if classOf(iss.StatusCategory) != it.Class() {
+		return r.transitionLive(it, *e.ID, it.Class(), r.key(e, "replay", it.SHA))
 	}
 	return nil
 }
@@ -121,12 +121,7 @@ func (r *Runner) replayCriteria(it *Item, e *Entry) error {
 	if err != nil {
 		return r.fail(it, "replay", err)
 	}
-	state := func(i int) string {
-		if it.Criteria[i].Checked {
-			return "met"
-		}
-		return "open"
-	}
+	state := func(i int) string { return it.Criteria[i].State() }
 	if sameCriteria(it, list) {
 		for i, cr := range list.Items {
 			if cr.State == state(i) {
@@ -213,13 +208,11 @@ func (r *Runner) replayEvidence(it *Item, e *Entry) error {
 	return nil
 }
 
-// transitionLive moves an issue across the done line as a live edit, for a
-// status the file changed after the apply.
-func (r *Runner) transitionLive(it *Item, issueID string, done bool, idem string) error {
-	want := "todo"
-	if done {
-		want = "done"
-	}
+// transitionLive moves an issue to the class the file now says (open, done
+// or cancelled) as a live edit, for a status the file changed after the
+// apply.
+func (r *Runner) transitionLive(it *Item, issueID string, class string, idem string) error {
+	want := categoryOf(class)
 	page, _, err := rd(r.Ctx, r.sleep, r.Conn.C.ListIssueTransitions, orbitclient.ListIssueTransitionsParams{IssueRef: issueID})
 	if err != nil {
 		return r.fail(it, "replay", err)

@@ -86,7 +86,7 @@ func (inv *Inventory) History(root string) {
 		if prev.After(now().UTC()) {
 			inv.problem(it, "is dated %s, which is in the future — Orbit refuses a historical write after now", prev.Format("2006-01-02"))
 		}
-		if it.Done {
+		if it.Finished() {
 			it.Closed = prev
 		}
 	}
@@ -122,43 +122,44 @@ func closeTime(it *Item, day time.Time) time.Time {
 // statusEvents appends the item's status changes to its events. It
 // reports false, with the problem recorded, when a change cannot be dated.
 func (inv *Inventory) statusEvents(it *Item, f gitFacts) bool {
-	// The categories git saw, consecutive repeats dropped, the initial
-	// open state (the creation) not repeated.
+	// The classes git saw, consecutive repeats dropped, the initial open
+	// state (the creation) not repeated.
 	type cat struct {
 		At       time.Time
-		Done     bool
+		Class    string
 		DateOnly bool // the time came from a date in the file, not a commit
 	}
 	var cats []cat
-	state := false
+	state := classOpen
 	for _, s := range f.Statuses {
-		done := statusDone.MatchString(s.Status)
-		if done == state {
+		class := statusClass(s.Status)
+		if class == state {
 			continue
 		}
-		cats = append(cats, cat{At: s.At, Done: done})
-		state = done
+		cats = append(cats, cat{At: s.At, Class: class})
+		state = class
 	}
 	var fileDay time.Time
-	if m := statusDone.FindStringSubmatch(it.Status); m != nil && m[2] != "" {
-		fileDay, _ = time.Parse("2006-01-02", m[2])
+	if d := statusDate(it.Status); d != "" {
+		fileDay, _ = time.Parse("2006-01-02", d)
 		fileDay = fileDay.UTC()
 	}
+	finished := it.Finished()
 	switch {
-	case it.Done != state:
+	case it.Class() != state:
 		// The file's status is not the last committed one: a working-tree
 		// edit. It can be dated only by the file itself.
 		if fileDay.IsZero() {
-			inv.problem(it, "Status: %s differs from its last commit and carries no date — commit it, or write `Status: done YYYY-MM-DD`", it.Status)
+			inv.problem(it, "Status: %s differs from its last commit and carries no date — commit it, or write `Status: %s YYYY-MM-DD`", it.Status, finishedWord(it))
 			return false
 		}
-		cats = append(cats, cat{At: fileDay, Done: it.Done, DateOnly: true})
-	case it.Done && !fileDay.IsZero():
-		// The file's date wins over the commit's for the last done event.
+		cats = append(cats, cat{At: fileDay, Class: it.Class(), DateOnly: true})
+	case finished && !fileDay.IsZero():
+		// The file's date wins over the commit's for the last finishing event.
 		cats[len(cats)-1].At, cats[len(cats)-1].DateOnly = fileDay, true
 	}
-	if it.Done && len(cats) == 0 {
-		inv.problem(it, "is done but git does not say when and the file carries no date — write `Status: done YYYY-MM-DD`")
+	if finished && len(cats) == 0 {
+		inv.problem(it, "is %s but git does not say when and the file carries no date — write `Status: %s YYYY-MM-DD`", finishedWord(it), finishedWord(it))
 		return false
 	}
 	for _, c := range cats {
@@ -166,14 +167,38 @@ func (inv *Inventory) statusEvents(it *Item, f gitFacts) bool {
 		if c.DateOnly {
 			at = closeTime(it, c.At)
 		}
-		it.Events = append(it.Events, Event{At: at, Status: statusName(c.Done), Done: c.Done})
+		it.Events = append(it.Events, Event{At: at, Status: c.Class, Done: c.Class == classDone, Cancelled: c.Class == classCancelled})
 	}
 	return true
 }
 
-func statusName(done bool) string {
-	if done {
-		return "done"
+// statusClass is the class a Status: line puts an item in.
+func statusClass(status string) string {
+	switch {
+	case statusDone.MatchString(status):
+		return classDone
+	case statusCancelled.MatchString(status):
+		return classCancelled
 	}
-	return "open"
+	return classOpen
+}
+
+// statusDate is the YYYY-MM-DD a done or cancelled status carries, "" when
+// it carries none.
+func statusDate(status string) string {
+	if m := statusDone.FindStringSubmatch(status); m != nil {
+		return m[2]
+	}
+	if m := statusCancelled.FindStringSubmatch(status); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
+// finishedWord is how the item's finished state is written in a file.
+func finishedWord(it *Item) string {
+	if it.Cancelled {
+		return "cancelled"
+	}
+	return "done"
 }

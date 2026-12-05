@@ -229,7 +229,7 @@ func TimelineOf(it *Item) Timeline {
 	// The criteria were decided around the time the item was finished, the
 	// last one a step before it, so the status change keeps its own time.
 	decided := last
-	if it.Done && len(it.Events) > 1 {
+	if it.Finished() && len(it.Events) > 1 {
 		decided = it.Events[len(it.Events)-1].At
 	}
 	for i := range it.Criteria {

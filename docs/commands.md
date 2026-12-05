@@ -313,7 +313,21 @@ procoder cannot read is reported as unread, never as nothing waiting.
   story only repeats the answer. An incomplete story is refused by name
   while the rest still close.
 - `close epic <id>` / `close milestone <id>` — refuse while any child
-  is open; epic close warns on spec drift (never blocks on it).
+  is open; epic close warns on spec drift (never blocks on it). A
+  cancelled story (below) is finished, so it does not hold its epic.
+- **Dropping a story, and criteria that do not apply.** A criterion
+  that does not apply is written `- [-]`, keeping its text and a note
+  saying why: a close accepts it as satisfied without evidence (the way
+  Orbit's `not_applicable` is), though at least one criterion must
+  still be `- [x]` and any `- [ ]` still blocks. A story that was
+  dropped is `Status: cancelled YYYY-MM-DD`, written by a person: it is
+  finished but not done, so its criteria may stay open, epic and
+  sprint closes do not wait on it, the board and list show it as
+  cancelled, and `close story` refuses it rather than stamping `done`
+  over the drop. Only stories (bugs included) and todos take
+  `cancelled`; an epic or milestone is closed, or left open, by what
+  its children are. `migrate` carries the story to the workflow's
+  cancel transition and `- [-]` as `not_applicable`.
 - `push <draft>` — Orbit mode only: validate a draft with the file-mode
   checks and create it in Orbit, refusing a duplicate by kind, title and
   parent. See [Run the backlog in Kuvryn Orbit](orbit-backend.md).
@@ -409,15 +423,16 @@ into it, no story points, no calendar enforcement.
   sprint is the WIP limit); prints the sprint file. In Orbit mode it
   creates and starts the sprint and needs `--ends YYYY-MM-DD`.
 - `pull <story-id>...` — commits stories to the active sprint; done,
-  missing, or already-committed stories are refused individually while
-  the rest still pull.
+  cancelled, missing, or already-committed stories are refused
+  individually while the rest still pull.
 - `carry <story-id> <reason>` — returns an unfinished story to the
   backlog with the reason recorded in the story file; no reason, no
   carry.
 - `status` — goal, committed stories, done/total and carried counts.
-- `close` — refuses while a committed story is neither done nor
-  carried; on success the sprint file gains a Result section with
-  committed/done/carried counts, plus a Retro scaffold (what slowed
+- `close` — refuses while a committed story is neither done, cancelled
+  nor carried; on success the sprint file gains a Result section with
+  committed/done/carried counts (and a cancelled line when a committed
+  story was dropped), plus a Retro scaffold (what slowed
   us, what we change, one adaptation worth keeping).
 - The retro is the price of the next sprint: `open` refuses while the
   last closed sprint's Retro is empty. A repo opts out with
@@ -855,6 +870,9 @@ evidence section.
   acceptance criterion is checked, the evidence section records what was
   run and what it proved, and the commit gate is clean — and it names
   exactly what is missing. Only a passing close moves `Status:` to closed.
+  A criterion that does not apply is `- [-]` (text and a note, no
+  evidence needed); a dropped task is `Status: cancelled YYYY-MM-DD`,
+  written by a person — `close` refuses it and never overwrites the drop.
 
 #### `procoder spec <sub>`
 

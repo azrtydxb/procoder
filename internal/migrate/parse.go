@@ -56,14 +56,18 @@ func where(it *Item) string {
 }
 
 var (
-	headerRe    = regexp.MustCompile(`^([A-Z][A-Za-z-]*):[ \t]*(.*?)\s*$`)
-	checkboxRe  = regexp.MustCompile(`^\s*- \[([ xX])\]\s*(.*?)\s*$`)
-	dateRe      = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
-	statusDone  = regexp.MustCompile(`^(done|closed)\b\s*(\d{4}-\d{2}-\d{2})?\s*$`)
-	severityRe  = regexp.MustCompile(`^s[1-4]$`)
-	openDated   = regexp.MustCompile(`^open(?:\s+(\d{4}-\d{2}-\d{2}))?$`)
-	adrNumberRe = regexp.MustCompile(`^(\d{4})-`)
-	supersededR = regexp.MustCompile(`^superseded-by-(\d{4})$`)
+	headerRe   = regexp.MustCompile(`^([A-Z][A-Za-z-]*):[ \t]*(.*?)\s*$`)
+	checkboxRe = regexp.MustCompile(`^\s*- \[([ xX-])\]\s*(.*?)\s*$`)
+	dateRe     = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+	statusDone = regexp.MustCompile(`^(done|closed)\b\s*(\d{4}-\d{2}-\d{2})?\s*$`)
+	// statusCancelled is a story or todo that was dropped. The spelling is
+	// the one word; "canceled" is not a status Orbit's file mode knows, so it
+	// is reported as one that would be dropped.
+	statusCancelled = regexp.MustCompile(`^cancelled\b\s*(\d{4}-\d{2}-\d{2})?\s*$`)
+	severityRe      = regexp.MustCompile(`^s[1-4]$`)
+	openDated       = regexp.MustCompile(`^open(?:\s+(\d{4}-\d{2}-\d{2}))?$`)
+	adrNumberRe     = regexp.MustCompile(`^(\d{4})-`)
+	supersededR     = regexp.MustCompile(`^superseded-by-(\d{4})$`)
 )
 
 // allowedHeaders is every header each kind may carry. A header outside it
@@ -260,9 +264,10 @@ func split(inv *Inventory, it *Item, text string) (title string, headers map[str
 	return title, headers, carried, sections
 }
 
-// readCriteria reads the Acceptance criteria section: `- [ ]` and `- [x]`
-// lines, each continued by the indented lines that follow it. Any other
-// text in the section would be dropped, so it is reported.
+// readCriteria reads the Acceptance criteria section: `- [ ]`, `- [x]` and
+// `- [-]` (not applicable) lines, each continued by the indented lines that
+// follow it. Any other text in the section would be dropped, so it is
+// reported.
 func readCriteria(inv *Inventory, it *Item) {
 	var cur *Criterion
 	for _, l := range strings.Split(it.Section("Acceptance criteria"), "\n") {
@@ -275,7 +280,7 @@ func readCriteria(inv *Inventory, it *Item) {
 				cur = nil
 				continue
 			}
-			it.Criteria = append(it.Criteria, Criterion{Text: m[2], Checked: m[1] != " "})
+			it.Criteria = append(it.Criteria, Criterion{Text: m[2], Checked: m[1] == "x" || m[1] == "X", NotApplicable: m[1] == "-"})
 			cur = &it.Criteria[len(it.Criteria)-1]
 			continue
 		}
@@ -324,6 +329,7 @@ func checkStatus(inv *Inventory, it *Item) {
 			}
 		}
 	}
+	checkFinished(inv, it, st)
 	switch it.Kind {
 	case KADR:
 		switch st {
@@ -342,8 +348,8 @@ func checkStatus(inv *Inventory, it *Item) {
 			// `open <date>`: still open; Created: carries the date that
 			// matters, so the second one is reported but does not block.
 			inv.Notes = append(inv.Notes, it.Path+": Status: "+st+" — an open item; the date after `open` is not carried (Created: is)")
-		} else if !it.Done && m == nil {
-			inv.lost(it, "Status: %s — Orbit carries open and done, and this name would be dropped", st)
+		} else if !it.Done && !it.Cancelled && m == nil && !statusCancelled.MatchString(st) {
+			inv.lost(it, "Status: %s — Orbit carries open, done and cancelled, and this name would be dropped", st)
 		}
 	}
 	if c := it.Headers["Created"]; c != "" {
@@ -351,6 +357,34 @@ func checkStatus(inv *Inventory, it *Item) {
 			inv.problem(it, "Created: %s is not a YYYY-MM-DD date", c)
 		} else if _, err := time.Parse("2006-01-02", c); err != nil {
 			inv.problem(it, "Created: %s is not a date", c)
+		}
+	}
+}
+
+// checkFinished reads `Status: cancelled` and holds a done item to Orbit's
+// rule that a finished issue has no open criterion, so the dry run names
+// what --apply would otherwise fail on part-way.
+func checkFinished(inv *Inventory, it *Item, st string) {
+	if m := statusCancelled.FindStringSubmatch(st); m != nil {
+		if it.Kind != KStory && it.Kind != KTodo {
+			inv.lost(it, "Status: %s — only a story or a todo can be cancelled; Orbit would receive it as open", st)
+		} else {
+			it.Cancelled = true
+			if m[1] != "" {
+				if _, err := time.Parse("2006-01-02", m[1]); err != nil {
+					inv.problem(it, "Status: %s is not a date", st)
+				}
+			}
+		}
+	}
+	// A done story whose criterion is still open cannot be carried: Orbit
+	// refuses a transition to done while a required criterion is open
+	// (checklist_incomplete), and finds out only when --apply gets there.
+	if it.Done && (it.Kind == KStory || it.Kind == KTodo) {
+		for i, c := range it.Criteria {
+			if !c.Checked && !c.NotApplicable {
+				inv.problem(it, "is done but acceptance criterion %d (%q) is unchecked — Orbit refuses to complete an issue with an open criterion; mark it `- [-]` (not applicable) or make the item `Status: cancelled YYYY-MM-DD`", i+1, firstLine(c.Text, 60))
+			}
 		}
 	}
 }

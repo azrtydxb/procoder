@@ -22,6 +22,9 @@ Subcommands (run the one matching the arguments; with no arguments, run
   exists and what done looks like), and one `- [ ]` line per testable
   acceptance criterion. Do this before starting the work — criteria written
   after the fact just describe whatever happened.
+  A criterion that does not apply is `- [-]` with a note saying why (the
+  close takes it without evidence); a task that was dropped is a person's
+  edit to `Status: cancelled YYYY-MM-DD` — `close` never does that for you.
 - `launcher.sh todo list` — every task, open first.
 - `launcher.sh todo show <id>` — the full task file.
 - `launcher.sh todo close <id>` — the quality controller. Before running
