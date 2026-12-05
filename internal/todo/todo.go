@@ -47,10 +47,6 @@ Created: %s
      one line per criterion. Empty evidence keeps the task open. -->
 `
 
-// StatusCancelled is the Status word of a dropped task: `Status: cancelled
-// <date>`. Finished, but not done — its criteria may stay open.
-const StatusCancelled = "cancelled"
-
 var (
 	statusRe    = regexp.MustCompile(`(?m)^Status:\s*(\S+)`)
 	uncheckedRe = regexp.MustCompile(`(?m)^\s*- \[ \]`)
@@ -152,7 +148,7 @@ func CloseWith(root, id string, gateClean func() bool, suite func() (bool, strin
 		// A dropped task is not a closed one: closing stamps `closed`, and
 		// cancelling is a person editing the Status line, so the close
 		// refuses rather than reporting "already" as if it had finished.
-		if m[1] == StatusCancelled {
+		if m[1] == "cancelled" {
 			out("task " + id + " is cancelled — a cancelled task is not closed; edit its Status line if it is reinstated")
 			return 1
 		}

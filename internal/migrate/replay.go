@@ -106,8 +106,10 @@ func (r *Runner) replayIssue(it *Item, e *Entry) error {
 			return err
 		}
 	}
-	if classOf(iss.StatusCategory) != it.Class() {
-		return r.transitionLive(it, *e.ID, it.Class(), r.key(e, "replay", it.SHA))
+	if classOf(iss.StatusCategory) != it.Class {
+		// The same steps a historical run takes, so a workflow with no
+		// straight path (done to cancelled goes through reopen) still lands.
+		return r.transitionTo(it, *e.ID, it.Class, nil, r.key(e, "replay", it.SHA))
 	}
 	return nil
 }
@@ -206,37 +208,6 @@ func (r *Runner) replayEvidence(it *Item, e *Entry) error {
 		return r.fail(it, "replay", err)
 	}
 	return nil
-}
-
-// transitionLive moves an issue to the class the file now says (open, done
-// or cancelled) as a live edit, for a status the file changed after the
-// apply.
-func (r *Runner) transitionLive(it *Item, issueID string, class string, idem string) error {
-	want := categoryOf(class)
-	page, _, err := rd(r.Ctx, r.sleep, r.Conn.C.ListIssueTransitions, orbitclient.ListIssueTransitionsParams{IssueRef: issueID})
-	if err != nil {
-		return r.fail(it, "replay", err)
-	}
-	for _, t := range page.Items {
-		if t.ToStatusCategory != want {
-			continue
-		}
-		_, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetIssue, orbitclient.GetIssueParams{IssueRef: issueID})
-		if err != nil {
-			return r.fail(it, "replay", err)
-		}
-		body := transitionBody(&t, nil)
-		err = r.send(func() error {
-			_, _, err := r.Conn.C.TransitionIssue(r.Ctx,
-				orbitclient.TransitionIssueParams{IssueRef: issueID, IfMatch: resp.ETag, IdempotencyKey: idem}, body)
-			return err
-		})
-		if err != nil {
-			return r.fail(it, "replay", err)
-		}
-		return nil
-	}
-	return fmt.Errorf("%s (replay): the workflow offers no transition toward %s", it.Ref(), want)
 }
 
 // replayDocument rewrites a spec's or plan's body.

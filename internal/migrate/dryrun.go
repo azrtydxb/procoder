@@ -49,7 +49,7 @@ func Target(it *Item) string {
 			what += ", 1 evidence note"
 		}
 	case KSprint:
-		if it.Done {
+		if it.Done() {
 			what = "closed sprint"
 		} else {
 			what = "active sprint"
@@ -68,11 +68,12 @@ func Target(it *Item) string {
 	return fmt.Sprintf("%s -> %s (%s)", it.Ref(), what, dates)
 }
 
+// closedWord is how the item's finished state is written in a file.
 func closedWord(it *Item) string {
 	if it.Kind == KSprint {
 		return "closed"
 	}
-	if it.Cancelled {
+	if it.Cancelled() {
 		return "cancelled"
 	}
 	return "done"

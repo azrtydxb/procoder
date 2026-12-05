@@ -81,7 +81,7 @@ func CloseStoryWith(root, id string, gateClean func() bool, suite func() (bool, 
 	}
 	text := string(raw)
 	if m := statusRe.FindStringSubmatch(text); m != nil {
-		st := Item{Status: m[1]}
+		st := Item{Kind: KindStory, Status: m[1]}
 		if st.Done() {
 			out("story " + id + " is already " + m[1])
 			return 0
@@ -214,7 +214,22 @@ func CloseEpic(root, id string, out func(string)) int {
 	if !markDone(root, epic.Path, string(raw), out) {
 		return 2
 	}
-	out("epic " + id + " closed — every story finished")
+	children, dropped := 0, 0
+	for _, it := range items {
+		if it.Kind == KindStory && it.Epic == id {
+			children++
+			if it.Cancelled() {
+				dropped++
+			}
+		}
+	}
+	if children > 0 && dropped == children {
+		// Closing is still right — no work is left — but "done" would read
+		// as delivered, so say what the close is.
+		out("epic " + id + " closed — but every one of its " + fmt.Sprint(children) + " stories was cancelled; nothing was delivered")
+	} else {
+		out("epic " + id + " closed — every story finished")
+	}
 	emit(out, warns)
 	return 0
 }

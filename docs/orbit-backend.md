@@ -347,7 +347,18 @@ An epic, milestone or sprint with that status is reported, not carried, and
 so is any other spelling (`canceled`). A criterion written `- [-]` is sent as
 `not_applicable`, keeping its text and note. `--verify` accepts a cancelled
 issue for a cancelled file and still reports a file that says done against an
-issue Orbit holds cancelled, or the reverse.
+issue Orbit holds cancelled, or the reverse. A cancelled story committed to a
+sprint the migration closes is not unfinished: Orbit's close counts it as
+cancelled and expects only the rest. A story that git saw done and the file
+now says open or cancelled with a criterion still `- [ ]` is carried in its
+history: the criterion reads met while the done step replays and is reopened
+after the last status change.
+
+In Orbit mode a cancelled issue is finished, not done: `close` says it is
+cancelled and leaves it, epic and milestone closes and `sprint close` do not
+wait on it, and the status lines count it apart. A pushed draft's `- [-]`
+criterion is created as `not_applicable`; `seed` makes no story for a `- [-]`
+line in a spec.
 
 A milestone file may state `Target: YYYY-MM-DD`; one that does not is created
 with no target date. An ADR is carried as a decision record dated on its

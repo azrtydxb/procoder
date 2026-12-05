@@ -86,23 +86,9 @@ func classOf(category string) string {
 // Event is one dated step of an item's life: its creation, or a change of
 // status. At is the timestamp the item's Orbit history entry carries.
 type Event struct {
-	At        time.Time
-	Status    string
-	Done      bool
-	Cancelled bool
-}
-
-// Class is the class the item entered at this event.
-func (e Event) Class() string { return classFromFlags(e.Done, e.Cancelled) }
-
-func classFromFlags(done, cancelled bool) string {
-	switch {
-	case done:
-		return classDone
-	case cancelled:
-		return classCancelled
-	}
-	return classOpen
+	At time.Time
+	// Class is the class the item entered at this event.
+	Class string
 }
 
 // Item is one procoder file read for migration.
@@ -117,10 +103,9 @@ type Item struct {
 	Headers map[string]string
 	Carried []string // every Carried: line, in order
 	Status  string
-	Done    bool
-	// Cancelled is a story or todo that was dropped (`Status: cancelled`):
-	// finished, but not done — its criteria may stay open.
-	Cancelled bool
+	// Class is open, done or cancelled. A cancelled story or todo (`Status:
+	// cancelled`) is finished but not done — its criteria may stay open.
+	Class string
 
 	// The parts the Orbit object is built from.
 	Sections []Section // every ## section, in file order
@@ -156,11 +141,43 @@ type Item struct {
 	Committed, CarriedOut []string
 }
 
-// Class is whether the file says the item is open, done or cancelled.
-func (it *Item) Class() string { return classFromFlags(it.Done, it.Cancelled) }
+// Done, Cancelled and Finished read the item's Class.
+func (it *Item) Done() bool      { return it.Class == classDone }
+func (it *Item) Cancelled() bool { return it.Class == classCancelled }
+func (it *Item) Finished() bool  { return it.Class != classOpen }
 
-// Finished is done or cancelled.
-func (it *Item) Finished() bool { return it.Done || it.Cancelled }
+// reopens reports whether the item was done in its history and is not now:
+// git saw it finished, and then reopened or dropped. Orbit completes nothing
+// with a required criterion open, so its still-open criteria must read met
+// while that done transition replays, and are put back after the last one.
+func (it *Item) reopens() bool {
+	if it.Done() {
+		return false
+	}
+	var wasDone bool
+	for _, e := range it.Events {
+		wasDone = wasDone || e.Class == classDone
+	}
+	if !wasDone {
+		return false
+	}
+	for _, c := range it.Criteria {
+		if c.State() == "open" {
+			return true
+		}
+	}
+	return false
+}
+
+// replayState is the state criterion i is written in before the item's
+// status changes replay: its own, except that an open one reads met while
+// the item passes through done (see reopens).
+func (it *Item) replayState(i int) string {
+	if st := it.Criteria[i].State(); st != "open" || !it.reopens() {
+		return st
+	}
+	return "met"
+}
 
 // Ref is the item's procoder ID, "kind/id".
 func (it *Item) Ref() string { return it.Kind + "/" + it.ID }

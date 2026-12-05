@@ -155,7 +155,7 @@ func ops(it *Item) []string {
 	case KStory, KTodo:
 		return []string{"create", "criteria", "states", "transitions", "evidence"}
 	case KSprint:
-		if it.Done {
+		if it.Done() {
 			return []string{"create", "scope", "start", "close"}
 		}
 		return []string{"create", "scope", "start"}

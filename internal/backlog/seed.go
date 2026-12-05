@@ -17,8 +17,13 @@ import (
 
 // criterionRe captures the text of one acceptance-criteria checkbox, checked
 // or not — the same shape the spec checker accepts, so the two controllers
-// never disagree about what counts as a criterion.
+// never disagree about what counts as a criterion. A `- [-]` line is not
+// one: a spec's criteria are what is to be built, so one that does not apply
+// is removed from the spec, and seed makes no story for it (not applicable
+// is a verdict on a story's criterion, not a spec criterion).
 var criterionRe = regexp.MustCompile(`(?m)^\s*- \[[ xX]\]\s*(.+)$`)
+
+var notApplicableRe = regexp.MustCompile(`^\s*- \[-\]`)
 
 // fingerprint is the first 12 hex characters of the SHA-1 of a spec's
 // acceptance criteria — the contract the stories were seeded from, not the
@@ -141,6 +146,11 @@ func criteria(body string) []string {
 	var list []string
 	continuing := false
 	for _, line := range strings.Split(textutil.StripComments(body), "\n") {
+		if notApplicableRe.MatchString(line) {
+			// Not a criterion, and not the continuation of the one above it.
+			continuing = false
+			continue
+		}
 		if m := criterionRe.FindStringSubmatch(line); m != nil {
 			text := strings.TrimSpace(m[1])
 			if text == "..." {

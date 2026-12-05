@@ -125,7 +125,13 @@ func severity(it orbitclient.Issue) string {
 	return "s?"
 }
 
-func done(it orbitclient.Issue) bool { return it.StatusCategory == "done" }
+// finishedCategory is whether a status category is an end: done, or
+// cancelled (dropped — finished but not delivered). Every reader that asks
+// "is anything left to do here" uses it, so a cancelled story does not read
+// as work in progress, or as something a close should try to complete.
+func finishedCategory(category string) bool { return category == "done" || category == "cancelled" }
+
+func finished(it orbitclient.Issue) bool { return finishedCategory(it.StatusCategory) }
 
 // NotChecked prints the line an unreadable Orbit gets and returns 1.
 func NotChecked(out func(string), what string, err error) int {
@@ -154,7 +160,7 @@ func List(ctx context.Context, c *orbit.Conn, out func(string)) int {
 	}
 	types := connTypes(c.Types)
 	issues := append([]orbitclient.Issue(nil), p.issues...)
-	sort.SliceStable(issues, func(a, b int) bool { return !done(issues[a]) && done(issues[b]) })
+	sort.SliceStable(issues, func(a, b int) bool { return !finished(issues[a]) && finished(issues[b]) })
 	for _, it := range issues {
 		out(fmt.Sprintf("  [%s]  %s  %s  %s", it.StatusCategory, types.kindOf(it), it.Key, it.Summary))
 	}
@@ -238,7 +244,7 @@ func Board(ctx context.Context, c *orbit.Conn, out func(string)) int {
 	open, total := 0, 0
 	for _, s := range stories {
 		total++
-		if !done(s) {
+		if !finished(s) {
 			open++
 		}
 	}
@@ -252,8 +258,11 @@ func Board(ctx context.Context, c *orbit.Conn, out func(string)) int {
 
 func (p *project) storyLine(types connTypes, s orbitclient.Issue) string {
 	mark := " "
-	if done(s) {
+	switch s.StatusCategory {
+	case "done":
 		mark = "x"
+	case "cancelled":
+		mark = "-"
 	}
 	bug := ""
 	if types.kindOf(s) == "bug" {
@@ -348,16 +357,22 @@ func StatusLines(ctx context.Context, cfg config.Config, env func(string) string
 		if err != nil {
 			lines = append(lines, "sprint: "+s.Name+" — stories "+notChecked(err))
 		} else {
-			doneN := 0
+			doneN, droppedN := 0, 0
 			var open []string
 			for _, m := range members {
-				if m.StatusCategory == "done" {
+				switch m.StatusCategory {
+				case "done":
 					doneN++
-				} else {
+				case "cancelled":
+					droppedN++
+				default:
 					open = append(open, m.IssueKey)
 				}
 			}
 			line := fmt.Sprintf("sprint: %s  %s — %d of %d stories done", s.Name, s.Goal, doneN, len(members))
+			if droppedN > 0 {
+				line += fmt.Sprintf(", %d cancelled", droppedN)
+			}
 			if len(open) > 0 {
 				line += " (open: " + strings.Join(capList(open, 5), ", ") + ")"
 			}
@@ -371,7 +386,7 @@ func StatusLines(ctx context.Context, cfg config.Config, env func(string) string
 	}
 	var keys []string
 	for _, t := range todos {
-		if hasLabel(t, TodoLabel) && !done(t) {
+		if hasLabel(t, TodoLabel) && !finished(t) {
 			keys = append(keys, t.Key)
 		}
 	}

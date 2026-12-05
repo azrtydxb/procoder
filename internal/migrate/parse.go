@@ -126,7 +126,7 @@ func Read(root string) *Inventory {
 
 func parseItem(inv *Inventory, kind, rel, stem string, raw []byte) *Item {
 	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
-	it := &Item{Kind: kind, ID: stem, Path: rel, SHA: sum(raw), Text: text, Headers: map[string]string{}}
+	it := &Item{Kind: kind, ID: stem, Path: rel, SHA: sum(raw), Text: text, Headers: map[string]string{}, Class: classOpen}
 	if kind == KADR {
 		m := adrNumberRe.FindStringSubmatch(stem)
 		if m == nil {
@@ -322,7 +322,7 @@ func checkStatus(inv *Inventory, it *Item) {
 		return
 	}
 	if m := statusDone.FindStringSubmatch(st); m != nil {
-		it.Done = true
+		it.Class = classDone
 		if m[2] != "" {
 			if _, err := time.Parse("2006-01-02", m[2]); err != nil {
 				inv.problem(it, "Status: %s is not a date", st)
@@ -340,7 +340,7 @@ func checkStatus(inv *Inventory, it *Item) {
 			}
 		}
 	case KSprint:
-		if !it.Done && st != "active" {
+		if !it.Done() && st != "active" {
 			inv.lost(it, "Status: %s — a sprint is active or closed", st)
 		}
 	default:
@@ -348,7 +348,7 @@ func checkStatus(inv *Inventory, it *Item) {
 			// `open <date>`: still open; Created: carries the date that
 			// matters, so the second one is reported but does not block.
 			inv.Notes = append(inv.Notes, it.Path+": Status: "+st+" — an open item; the date after `open` is not carried (Created: is)")
-		} else if !it.Done && !it.Cancelled && m == nil && !statusCancelled.MatchString(st) {
+		} else if !it.Done() && !it.Cancelled() && m == nil && !statusCancelled.MatchString(st) {
 			inv.lost(it, "Status: %s — Orbit carries open, done and cancelled, and this name would be dropped", st)
 		}
 	}
@@ -369,7 +369,7 @@ func checkFinished(inv *Inventory, it *Item, st string) {
 		if it.Kind != KStory && it.Kind != KTodo {
 			inv.lost(it, "Status: %s — only a story or a todo can be cancelled; Orbit would receive it as open", st)
 		} else {
-			it.Cancelled = true
+			it.Class = classCancelled
 			if m[1] != "" {
 				if _, err := time.Parse("2006-01-02", m[1]); err != nil {
 					inv.problem(it, "Status: %s is not a date", st)
@@ -380,7 +380,7 @@ func checkFinished(inv *Inventory, it *Item, st string) {
 	// A done story whose criterion is still open cannot be carried: Orbit
 	// refuses a transition to done while a required criterion is open
 	// (checklist_incomplete), and finds out only when --apply gets there.
-	if it.Done && (it.Kind == KStory || it.Kind == KTodo) {
+	if it.Done() && (it.Kind == KStory || it.Kind == KTodo) {
 		for i, c := range it.Criteria {
 			if !c.Checked && !c.NotApplicable {
 				inv.problem(it, "is done but acceptance criterion %d (%q) is unchecked — Orbit refuses to complete an issue with an open criterion; mark it `- [-]` (not applicable) or make the item `Status: cancelled YYYY-MM-DD`", i+1, firstLine(c.Text, 60))

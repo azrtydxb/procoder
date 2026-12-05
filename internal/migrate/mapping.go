@@ -201,6 +201,7 @@ type Timeline struct {
 	Create, Checklist time.Time
 	States            []time.Time // one per criterion
 	Transitions       []time.Time // one per status change after the creation
+	Restore           []time.Time // one per criterion, when each is reopened after a done step; empty when none were
 	Evidence          time.Time
 }
 
@@ -238,6 +239,11 @@ func TimelineOf(it *Item) Timeline {
 	for _, e := range it.Events[1:] {
 		tl.Transitions = append(tl.Transitions, step(e.At))
 	}
+	if it.reopens() {
+		for range it.Criteria {
+			tl.Restore = append(tl.Restore, step(last.Add(gap)))
+		}
+	}
 	tl.Evidence = step(last.Add(gap))
 	return tl
 }
@@ -258,7 +264,7 @@ func (inv *Inventory) limits() {
 			if n := utf8.RuneCountInString(SprintGoal(it)); n > 2000 {
 				inv.lost(it, "the sprint goal is %d characters; Orbit's holds 2000", n)
 			}
-			if it.Done && len(it.Events) > 0 && !it.Closed.IsZero() {
+			if it.Done() && len(it.Events) > 0 && !it.Closed.IsZero() {
 				start, end := sprintDates(it)
 				if end.Sub(start) > sprintDays*24*time.Hour {
 					inv.lost(it, "ran from %s to %s, which is more than 55 days — Orbit's 56-day sprint limit counts both dates, and the date the file records cannot be carried",

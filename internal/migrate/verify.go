@@ -220,8 +220,8 @@ func (v *Verifier) issue(it *Item, e *Entry) {
 	}
 	// done and cancelled are different ends: a file that says done is not
 	// matched by an issue Orbit holds cancelled, nor the reverse.
-	if it.Class() != classOf(iss.StatusCategory) {
-		v.bad(ref, "status category", "the file is %s, Orbit's is %s", it.Class(), iss.StatusCategory)
+	if it.Class != classOf(iss.StatusCategory) {
+		v.bad(ref, "status category", "the file is %s, Orbit's is %s", it.Class, iss.StatusCategory)
 	}
 	want, have := slices.Clone(Labels(it)), slices.Clone(iss.Labels)
 	sort.Strings(want)
@@ -366,7 +366,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 	}
 	v.plain(it, "goal", StripMarker(SprintGoal(it)), sp.Goal)
 	want := "active"
-	if it.Done {
+	if it.Done() {
 		want = "closed"
 	}
 	if sp.State != want {
@@ -382,7 +382,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 	if got := deref(sp.EndDate); got != end.Format("2006-01-02") {
 		v.bad(ref, "end date", "the file says %s, Orbit has %s", end.Format("2006-01-02"), got)
 	}
-	if it.Done {
+	if it.Done() {
 		if got := day(deref(sp.ClosedAt)); got != it.Closed.Format("2006-01-02") {
 			v.bad(ref, "close", "the file dates it %s, Orbit has %s", it.Closed.Format("2006-01-02"), got)
 		}
@@ -411,7 +411,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 			v.bad(ref, "scope", "the file commits %d stories, Orbit's scope holds %d", len(wantIDs), len(haveIDs))
 		}
 	}
-	if it.Done {
+	if it.Done() {
 		md, err := v.export(it, sp.Retrospective)
 		if err != nil {
 			v.readFail(it, "retrospective", err)

@@ -146,20 +146,20 @@ func (inv *Inventory) statusEvents(it *Item, f gitFacts) bool {
 	}
 	finished := it.Finished()
 	switch {
-	case it.Class() != state:
+	case it.Class != state:
 		// The file's status is not the last committed one: a working-tree
 		// edit. It can be dated only by the file itself.
 		if fileDay.IsZero() {
-			inv.problem(it, "Status: %s differs from its last commit and carries no date — commit it, or write `Status: %s YYYY-MM-DD`", it.Status, finishedWord(it))
+			inv.problem(it, "Status: %s differs from its last commit and carries no date — commit it, or write `Status: %s YYYY-MM-DD`", it.Status, closedWord(it))
 			return false
 		}
-		cats = append(cats, cat{At: fileDay, Class: it.Class(), DateOnly: true})
+		cats = append(cats, cat{At: fileDay, Class: it.Class, DateOnly: true})
 	case finished && !fileDay.IsZero():
 		// The file's date wins over the commit's for the last finishing event.
 		cats[len(cats)-1].At, cats[len(cats)-1].DateOnly = fileDay, true
 	}
 	if finished && len(cats) == 0 {
-		inv.problem(it, "is %s but git does not say when and the file carries no date — write `Status: %s YYYY-MM-DD`", finishedWord(it), finishedWord(it))
+		inv.problem(it, "is %s but git does not say when and the file carries no date — write `Status: %s YYYY-MM-DD`", closedWord(it), closedWord(it))
 		return false
 	}
 	for _, c := range cats {
@@ -167,7 +167,7 @@ func (inv *Inventory) statusEvents(it *Item, f gitFacts) bool {
 		if c.DateOnly {
 			at = closeTime(it, c.At)
 		}
-		it.Events = append(it.Events, Event{At: at, Status: c.Class, Done: c.Class == classDone, Cancelled: c.Class == classCancelled})
+		it.Events = append(it.Events, Event{At: at, Class: c.Class})
 	}
 	return true
 }
@@ -193,12 +193,4 @@ func statusDate(status string) string {
 		return m[1]
 	}
 	return ""
-}
-
-// finishedWord is how the item's finished state is written in a file.
-func finishedWord(it *Item) string {
-	if it.Cancelled {
-		return "cancelled"
-	}
-	return "done"
 }

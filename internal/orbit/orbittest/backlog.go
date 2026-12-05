@@ -1134,7 +1134,11 @@ func (b *Backlog) sprintStep(step string) http.HandlerFunc {
 			}
 			var unfinished []string
 			for _, id := range sp.Members {
-				if it := b.Find(id); it != nil && it.StatusCategory != "done" {
+				// Orbit's close sorts members into completed (done), cancelled and
+				// unfinished (everything else); only the last is expected, and
+				// only it leaves for the destination — the first two stay as
+				// they finished (internal/sprints/close.go).
+				if it := b.Find(id); it != nil && it.StatusCategory != "done" && it.StatusCategory != "cancelled" {
 					unfinished = append(unfinished, id)
 				}
 			}
@@ -1401,7 +1405,11 @@ func (b *Backlog) transition(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if pick["toStatusCategory"] == "done" {
-		// Orbit completes nothing with a required criterion still open.
+		// Orbit completes nothing with a required criterion still open: the
+		// require_checklist rule (internal/agents/completion.go) wants every
+		// required criterion met or not_applicable on a transition into a done
+		// category, and answers 409 checklist_incomplete otherwise. Cancelled
+		// is not a done category, so the rule does not apply to it.
 		for _, c := range it.Criteria {
 			if c.Required && c.State == "open" {
 				Problem(w, 409, "checklist_incomplete", "a required acceptance criterion is still open")

@@ -198,3 +198,84 @@ func TestMigrateReplaysAnEditToCancelled(t *testing.T) {
 		t.Fatalf("st2 is %q resolved %q after the replay", it.StatusCategory, it.Resolution)
 	}
 }
+
+// proved by: a close that sends a cancelled member as unfinished (Orbit
+// expects only the unfinished set and answers sprint_scope_changed), or a
+// fake that counts cancelled as unfinished.
+func TestMigrateClosesASprintHoldingACancelledStory(t *testing.T) {
+	r := fixture(t)
+	r.write(".procoder/backlog/stories/st3.md", story("`TestThree`: dropped", "cancelled 2026-08-24", "Created: 2026-08-20\nEpic: e1\nSprint: 001-sp",
+		"- [ ] never built", ""))
+	r.commit("2026-08-25", "drop a committed story")
+	if got := problems(r); got != "" {
+		t.Fatalf("a cancelled story committed to a closed sprint reads clean, got:\n%s", got)
+	}
+	o := newOrbit(t)
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("apply exit %d: %v", code, o.out)
+	}
+	if sp := o.b.Sprints[0]; sp.State != "closed" {
+		t.Fatalf("the sprint is %q, want closed", sp.State)
+	}
+	if it := o.issueOf("story/st3"); it.StatusCategory != "cancelled" {
+		t.Fatalf("st3 is %q", it.StatusCategory)
+	}
+}
+
+// proved by: a live replay that takes only a straight transition — a file
+// edited from done to cancelled (the workflow reopens first) or back would
+// stop with "no transition", and the run with it.
+func TestMigrateReplaysDoneToCancelledAndBack(t *testing.T) {
+	r, o := applied(t)
+	st1 := func(status string) string {
+		return story("`TestOne`: the first", status, "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp", "- [x] first criterion\n- [x] second criterion\n  continued here", "- `go test ./...` green\n- Fingerprint: 0123456789ab")
+	}
+	r.write(".procoder/backlog/stories/st1.md", st1("cancelled 2026-11-01"))
+	r.commit("2026-11-02", "drop st1")
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("done to cancelled: exit %d: %v", code, o.out)
+	}
+	if it := o.issueOf("story/st1"); it.StatusCategory != "cancelled" {
+		t.Fatalf("st1 is %q, want cancelled", it.StatusCategory)
+	}
+	r.write(".procoder/backlog/stories/st1.md", st1("done 2026-11-03"))
+	r.commit("2026-11-04", "reinstate st1")
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("cancelled to done: exit %d: %v", code, o.out)
+	}
+	if it := o.issueOf("story/st1"); it.StatusCategory != "done" {
+		t.Fatalf("st1 is %q, want done", it.StatusCategory)
+	}
+}
+
+// proved by: writing a criterion in its final (open) state before the done
+// step of the history replays — Orbit refuses that step with
+// checklist_incomplete, mid-apply — or never reopening it afterwards.
+func TestMigrateReplaysAStoryDoneInHistoryAndOpenNow(t *testing.T) {
+	for name, final := range map[string]string{"reopened": "open", "dropped": "cancelled 2026-09-06"} {
+		t.Run(name, func(t *testing.T) {
+			r := fixture(t)
+			r.write(".procoder/backlog/stories/st1.md", story("`TestOne`: the first", final, "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp",
+				"- [x] first criterion\n- [ ] second criterion\n  continued here", "- `go test ./...` green\n- Fingerprint: 0123456789ab"))
+			r.commit("2026-09-05", "st1 changes its mind")
+			if got := problems(r); got != "" {
+				t.Fatalf("a story done in history and open now reads clean, got:\n%s", got)
+			}
+			o := newOrbit(t)
+			if code := o.apply(r, nil); code != 0 {
+				t.Fatalf("apply exit %d: %v", code, o.out)
+			}
+			it := o.issueOf("story/st1")
+			if want := map[string]string{"reopened": "todo", "dropped": "cancelled"}[name]; it.StatusCategory != want {
+				t.Errorf("st1 is %q, want %q", it.StatusCategory, want)
+			}
+			if len(it.Criteria) != 2 || it.Criteria[0].State != "met" || it.Criteria[1].State != "open" {
+				t.Errorf("criteria %+v: want met, open", it.Criteria)
+			}
+			r.commit("2026-09-07", "the map")
+			if code, out := o.verify(r); code != 0 {
+				t.Fatalf("verify %d:\n%s", code, out)
+			}
+		})
+	}
+}

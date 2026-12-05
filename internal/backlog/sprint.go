@@ -166,7 +166,7 @@ func SprintPull(root string, ids []string, out func(string)) int {
 			continue
 		}
 		text := string(raw)
-		it := Item{Status: "open"}
+		it := Item{Kind: KindStory, Status: "open"}
 		if m := statusRe.FindStringSubmatch(text); m != nil {
 			it.Status = m[1]
 		}

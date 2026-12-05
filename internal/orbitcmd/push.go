@@ -268,10 +268,14 @@ func (p pusher) findEpic(ref string) (*orbitclient.Issue, error) {
 
 var issueKeyRe = regexp.MustCompile(`^[A-Z][A-Z0-9_]*-\d+$`)
 
-func (p pusher) replaceCriteria(issue *orbitclient.Issue, criteria []string, etag string) int {
+func (p pusher) replaceCriteria(issue *orbitclient.Issue, criteria []DraftCriterion, etag string) int {
 	items := make([]orbitclient.AcceptanceCriterionInput, 0, len(criteria))
 	for _, c := range criteria {
-		items = append(items, orbitclient.AcceptanceCriterionInput{Statement: plainDoc(c), Required: ptr(true)})
+		in := orbitclient.AcceptanceCriterionInput{Statement: plainDoc(c.Text), Required: ptr(true)}
+		if c.NotApplicable {
+			in.State = ptr("not_applicable")
+		}
+		items = append(items, in)
 	}
 	if _, _, err := p.c.C.ReplaceAcceptanceCriteria(p.ctx,
 		orbitclient.ReplaceAcceptanceCriteriaParams{IssueRef: issue.Id, IfMatch: etag},

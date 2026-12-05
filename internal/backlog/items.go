@@ -117,9 +117,12 @@ func (i Item) Done() bool {
 // Cancelled reports whether a story was dropped: `Status: cancelled
 // <date>`, written by a person. It is finished but not done — nothing was
 // delivered — so a story's criteria may stay open and its closes (which
-// stamp done) never apply to it. Only stories and todos take the status;
-// an epic or milestone is closed, or stays open, by what its children are.
-func (i Item) Cancelled() bool { return strings.HasPrefix(i.Status, "cancelled") }
+// stamp done) never apply to it. Only stories take the status (todos are
+// read by the todo package); an epic or milestone is closed, or stays open,
+// by what its children are, so the same words on one are not honoured.
+func (i Item) Cancelled() bool {
+	return i.Kind == KindStory && strings.HasPrefix(i.Status, "cancelled")
+}
 
 // Finished is done or cancelled: no more work is expected on the item.
 // What a parent waits on, and what a sprint close does not count as

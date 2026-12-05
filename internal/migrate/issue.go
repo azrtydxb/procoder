@@ -100,14 +100,16 @@ func sameCriteria(it *Item, list *orbitclient.AcceptanceChecklist) bool {
 	return true
 }
 
-// issueStates decides each checked criterion, in order, each dated.
+// issueStates decides each checked criterion, in order, each dated. A
+// criterion still open now but passed through a done step in the history is
+// decided met here and reopened after the last status change.
 func (r *Runner) issueStates(it *Item, e *Entry) error {
 	if e.Has("states") {
 		return nil
 	}
 	tl := TimelineOf(it)
 	for i := e.Progress("states"); i < len(it.Criteria); i++ {
-		if st := it.Criteria[i].State(); st != "open" {
+		if st := it.replayState(i); st != "open" {
 			list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
 			if err != nil {
 				return r.fail(it, "states", err)
@@ -144,7 +146,7 @@ func (r *Runner) issueTransitions(it *Item, e *Entry) error {
 	}
 	tl := TimelineOf(it)
 	for k := e.Progress("transitions"); k < len(tl.Transitions); k++ {
-		if err := r.transitionTo(it, *e.ID, it.Events[k+1].Class(), tl.Transitions[k], r.key(e, "transition", fmt.Sprint(k))); err != nil {
+		if err := r.transitionTo(it, *e.ID, it.Events[k+1].Class, &tl.Transitions[k], r.key(e, "transition", fmt.Sprint(k))); err != nil {
 			return err
 		}
 		if k+1 < len(tl.Transitions) {
@@ -153,7 +155,45 @@ func (r *Runner) issueTransitions(it *Item, e *Entry) error {
 			}
 		}
 	}
+	if err := r.reopenCriteria(it, e, tl.Restore); err != nil {
+		return err
+	}
 	return r.did(it, e, "transitions")
+}
+
+// reopenCriteria puts back the criteria that were decided met only to let a
+// done step replay (see Item.reopens), each as open again at the time after
+// the last status change. A criterion already open is left alone, so a
+// resumed run does not write twice.
+func (r *Runner) reopenCriteria(it *Item, e *Entry, at []time.Time) error {
+	if !it.reopens() {
+		return nil
+	}
+	for i := range it.Criteria {
+		if it.Criteria[i].State() != "open" {
+			continue
+		}
+		list, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetAcceptanceCriteria, orbitclient.GetAcceptanceCriteriaParams{IssueRef: *e.ID})
+		if err != nil {
+			return r.fail(it, "transitions", err)
+		}
+		if i >= len(list.Items) {
+			return fmt.Errorf("%s (transitions): Orbit holds %d criteria, the file %d — they diverged", it.Ref(), len(list.Items), len(it.Criteria))
+		}
+		if list.Items[i].State == "open" {
+			continue
+		}
+		err = r.send(func() error {
+			_, _, err := r.Conn.C.UpdateAcceptanceCriterion(r.Ctx,
+				orbitclient.UpdateAcceptanceCriterionParams{IssueRef: *e.ID, CriterionID: list.Items[i].Id, IfMatch: resp.ETag},
+				&orbitclient.AcceptanceCriterionPatch{State: ptr("open"), OccurredAt: ptr(rfc(at[i]))})
+			return err
+		})
+		if err != nil {
+			return r.fail(it, "transitions", err)
+		}
+	}
+	return nil
 }
 
 // categoryOf is the Orbit status category a class is reached by: open is
@@ -167,8 +207,9 @@ func categoryOf(class string) string {
 
 // transitionTo moves an issue to the done or cancelled category (or back
 // out of it) with the workflow's own transition. When no transition goes
-// straight there it takes one intermediate step, a second later.
-func (r *Runner) transitionTo(it *Item, issueID string, class string, at time.Time, idem string) error {
+// straight there it takes one intermediate step, a second later. A nil at is
+// a live edit, which carries no time.
+func (r *Runner) transitionTo(it *Item, issueID string, class string, at *time.Time, idem string) error {
 	want := categoryOf(class)
 	for hop := range 3 {
 		iss, resp, err := rd(r.Ctx, r.sleep, r.Conn.C.GetIssue, orbitclient.GetIssueParams{IssueRef: issueID})
@@ -200,8 +241,12 @@ func (r *Runner) transitionTo(it *Item, issueID string, class string, at time.Ti
 		if pick == nil {
 			return fmt.Errorf("%s (transitions): the workflow offers no transition from %q toward %s", it.Ref(), iss.Status, want)
 		}
-		at := at.Add(time.Duration(hop) * time.Second)
-		body := transitionBody(pick, &at)
+		var stepAt *time.Time
+		if at != nil { // a historical write; a live edit passes no time
+			t := at.Add(time.Duration(hop) * time.Second)
+			stepAt = &t
+		}
+		body := transitionBody(pick, stepAt)
 		err = r.send(func() error {
 			_, _, err := r.Conn.C.TransitionIssue(r.Ctx,
 				orbitclient.TransitionIssueParams{IssueRef: issueID, IfMatch: resp.ETag, IdempotencyKey: orbit.Key(idem, pick.Key)}, body)

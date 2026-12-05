@@ -181,3 +181,35 @@ func TestSprintStatusAndPullTreatACancelledStoryAsFinished(t *testing.T) {
 		t.Errorf("pull: exit %d %v", code, *lines2)
 	}
 }
+
+// proved by: seed reading `- [-]` as a criterion — a spec criterion that does
+// not apply would become a story, and the fingerprint would move with it.
+func TestSeedReadsNoStoryForANotApplicableSpecLine(t *testing.T) {
+	spec := []byte("# s\n\nStatus: complete\n\n## Acceptance criteria\n\n- [ ] one thing works\n- [-] another does not apply\n")
+	if got := SpecCriteria(spec); len(got) != 1 || got[0] != "one thing works" {
+		t.Fatalf("criteria %q", got)
+	}
+}
+
+// proved by: Cancelled() honouring any kind — an epic's `Status: cancelled`
+// would sort as finished in the list while its milestone still waits on it.
+func TestOnlyAStoryCanBeCancelled(t *testing.T) {
+	if (Item{Kind: KindEpic, Status: "cancelled 2026-10-24"}).Cancelled() || (Item{Kind: KindEpic, Status: "cancelled"}).Finished() {
+		t.Error("an epic was read as cancelled")
+	}
+	if !(Item{Kind: KindStory, Status: "cancelled 2026-10-24"}).Cancelled() {
+		t.Error("a story was not read as cancelled")
+	}
+}
+
+// proved by: an epic close that stamps `done` on an epic whose every story
+// was dropped without saying so — it would read as delivered.
+func TestClosingAnEpicOfOnlyCancelledStoriesSaysSo(t *testing.T) {
+	root := t.TempDir()
+	writeItem(t, root, KindEpic, "auth", "# Auth\n\nStatus: open\n")
+	cancelled(t, root, "20260819-dropped", "auth", "-")
+	out, lines := collect()
+	if code := CloseEpic(root, "auth", out); code != 0 || !strings.Contains(strings.Join(*lines, "\n"), "every one of its 1 stories was cancelled") {
+		t.Fatalf("exit %d %v", code, *lines)
+	}
+}
