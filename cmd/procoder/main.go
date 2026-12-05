@@ -357,6 +357,9 @@ const usage = `usage: procoder <command> [args]
   maintain             the maintainability report: dead-code candidates from
                        the index, complexity and function length — judgment
                        calls, never blocking
+  orbit login          the command that stores this repository's Orbit
+                       credential in the OS keychain, keyed to its orbit_url,
+                       org and project — printed, never run
   plan <sub> [arg]     implementation plans under .procoder/plans/, the
                        spec → plan → todo middle link:
                        template <name> | list | check [name|all] — check
@@ -655,6 +658,11 @@ func run(args []string, s session) int {
 			return usageErr(s.stderr)
 		}
 		return runcmd.Run(s.root(), exec, s.out)
+	case "orbit":
+		if len(args) != 2 || args[1] != "login" {
+			return usageErr(s.stderr)
+		}
+		return s.orbitLogin()
 	case "adr":
 		if len(args) < 2 {
 			return usageErr(s.stderr)

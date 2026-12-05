@@ -389,6 +389,17 @@ for is reported as NOT checked, never as unstalled.
   plans declaring no files, reports `scope NOT checked` — genuinely nothing
   to compare against, which is not the same as a change being surgical.
 
+#### `procoder orbit login`
+
+Prints the command that stores this repository's Orbit agent credential in
+the operating system's keychain (`security` on macOS, `secret-tool` on
+Linux), keyed to its `orbit_url`, `orbit_org` and `orbit_project`. procoder
+never runs it: you paste the token at the keychain's prompt. Afterwards,
+every Orbit-mode command in this repository reads that credential whenever
+`PROCODER_ORBIT_TOKEN` is unset, so several repositories on one machine each
+use their own project's agent. See
+[Run the backlog in Kuvryn Orbit](orbit-backend.md).
+
 #### `procoder sprint <sub>`
 
 Scope-boxed sprints over the backlog — a goal plus the stories pulled

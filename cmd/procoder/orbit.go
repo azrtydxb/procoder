@@ -110,6 +110,32 @@ func (s session) orbitRoute(group string, args []string) (int, bool) {
 	return 2, true
 }
 
+// orbitLogin prints the command that stores this repository's Orbit
+// credential where Bind reads it when PROCODER_ORBIT_TOKEN is unset (#370).
+// It never runs it, and never sees the token: the person types it at the
+// keychain's own prompt.
+func (s session) orbitLogin() int {
+	cfg := config.Load(s.root())
+	if cfg.BacklogBackend != "orbit" {
+		s.out("this repository's backlog is files ([backlog] backend) — there is no Orbit credential to store")
+		return 2
+	}
+	account, err := orbit.Account(cfg)
+	if err != nil {
+		s.out(err.Error())
+		return 1
+	}
+	cmd := orbit.StoreCommand(account)
+	if cmd == "" {
+		s.out("procoder reads no keychain on this platform — set " + orbit.EnvToken + " and " + orbit.EnvURL + " instead")
+		return 1
+	}
+	s.out("Store this repository's Orbit agent credential (" + account + ") — run it yourself and paste the token at its prompt:")
+	s.out("  " + cmd)
+	s.out("Commands here then read it whenever " + orbit.EnvToken + " is unset. The token goes only to " + cfg.OrbitURL + ".")
+	return 0
+}
+
 // orbitOpen opens the bound, version-checked connection, or prints why it
 // could not and returns nil with the exit code.
 func (s session) orbitOpen(cfg config.Config) (*orbit.Conn, context.Context, int) {
