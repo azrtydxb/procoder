@@ -156,7 +156,7 @@ type Item struct {
 func (it *Item) Scope() []string {
 	var refs []string
 	seen := map[string]bool{}
-	for _, ref := range append(slices.Clone(it.Committed), it.CarriedOut...) {
+	for _, ref := range slices.Concat(it.Committed, it.CarriedOut) {
 		if !seen[ref] {
 			seen[ref] = true
 			refs = append(refs, ref)
