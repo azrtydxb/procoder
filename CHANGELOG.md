@@ -51,6 +51,38 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.14.0 — 2026-12-07
+
+_Backlogs with dropped stories, dropped criteria or a story carried out of a
+sprint and back in now migrate to Orbit and verify clean, and `todo close` no
+longer reads a quoted heading as a section._
+
+**Fixed — `todo close` read a quoted or fenced heading as the section.**
+([#347](https://github.com/azrtydxb/procoder/pull/347)) A task that quoted
+`## Acceptance criteria` in prose, or showed `## Evidence` in a code block,
+had that quote read as the section: the task closed with its real criterion
+unchecked, or with no evidence. A section heading now counts only as a line
+of its own, outside a fence, for every command that reads a section.
+Reported by [@XenaRathon](https://github.com/XenaRathon)
+([#336](https://github.com/azrtydxb/procoder/issues/336)), fixed by
+[@zerone0x](https://github.com/zerone0x).
+
+**Added — cancelled stories and todos, and criteria that do not apply.**
+([#373](https://github.com/azrtydxb/procoder/pull/373)) `Status: cancelled
+<date>` marks a dropped story or todo, and `- [-]` a criterion that no longer
+applies. `backlog migrate` carries both to Orbit as they are, where a done
+story with a dropped criterion used to stop `--apply` halfway with
+`checklist_incomplete`; the preview now names, before any write, a done item
+whose history Orbit cannot hold
+([#369](https://github.com/azrtydxb/procoder/issues/369)).
+
+**Fixed — `backlog migrate --verify` counted a story twice when it was carried
+out of a sprint and back in.** ([#374](https://github.com/azrtydxb/procoder/pull/374))
+Such a story names its sprint as `Sprint:` and as `Carried:`. `--apply` scoped
+it once, but `--verify` expected it twice and reported a scope mismatch that
+was not there, so `--cleanup` refused to remove the migrated files. The
+preview's story count had the same double count. Each now counts it once.
+
 ## 3.13.0 — 2026-12-05
 
 _In Orbit mode, each repository on a machine can use its own project's agent
