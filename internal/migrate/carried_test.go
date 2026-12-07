@@ -44,6 +44,27 @@ func TestMigrateEvidenceAndCarried(t *testing.T) {
 	}
 }
 
+// A story carried out of a sprint and pulled back into it names the sprint
+// twice, as Sprint: and as Carried:. Orbit's scope holds it once.
+// proved by: counting the story once per list — verify then expects it twice
+// and reports a scope mismatch that is not there, which also blocks --cleanup.
+func TestMigrateStoryCarriedAndFinishedInOneSprintIsScopedOnce(t *testing.T) {
+	r := fixture(t)
+	r.write(".procoder/backlog/stories/st2.md", story("`TestTwo`: the second", "done", "Created: 2026-08-19\nEpic: e1\nSprint: 001-sp\nCarried: 001-sp — ran out of time, then pulled back in", "- [x] only criterion", "- finished after all"))
+	r.commit("2026-08-30", "st2 pulled back into its sprint and done")
+	o := newOrbit(t)
+	if code := o.apply(r, nil); code != 0 {
+		t.Fatalf("exit %d: %v", code, o.out)
+	}
+	if n := len(o.b.Sprints[0].Members); n != 2 {
+		t.Errorf("the sprint's scope holds %d issues, want 2", n)
+	}
+	r.commit("2026-08-30", "the map")
+	if code, out := o.verify(r); code != 0 {
+		t.Fatalf("verify: %d\n%s", code, out)
+	}
+}
+
 // proved by: refusing a title over Orbit's 500 characters (the migration
 // would then never finish on a backlog seeded from long criteria), or cutting
 // it without keeping the whole title in the description.

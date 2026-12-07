@@ -135,7 +135,7 @@ func (r *Runner) sprintScope(it *Item, e *Entry) error {
 		in[m.IssueId] = true
 	}
 	var add []string
-	for _, ref := range append(append([]string{}, it.Committed...), it.CarriedOut...) {
+	for _, ref := range it.Scope() {
 		id, err := r.idOf(ref)
 		if err != nil {
 			return fmt.Errorf("%s (scope): %v", it.Ref(), err)
@@ -253,7 +253,7 @@ func (inv *Inventory) Against(m *Map) {
 		if e == nil || !e.Has("scope") || !e.Has("start") || !sp.Done() {
 			continue
 		}
-		for _, ref := range append(append([]string{}, sp.Committed...), sp.CarriedOut...) {
+		for _, ref := range sp.Scope() {
 			if m.Items[ref] == nil {
 				inv.problem(inv.Find(ref), "is committed to %s, which was already migrated and closed — Orbit refuses a scope change on a closed sprint, so it cannot be added; commit it to another sprint or leave it in the backlog", sp.Ref())
 			}

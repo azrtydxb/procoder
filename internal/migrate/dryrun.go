@@ -54,7 +54,7 @@ func Target(it *Item) string {
 		} else {
 			what = "active sprint"
 		}
-		what += fmt.Sprintf(" with %d stories", len(it.Committed)+len(it.CarriedOut))
+		what += fmt.Sprintf(" with %d stories", len(it.Scope()))
 	case KADR:
 		what = "decision record " + decisionStatus(it)
 		if it.Supersedes != "" {

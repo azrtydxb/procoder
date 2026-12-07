@@ -781,3 +781,15 @@ operator's agents (owner decision 2026-10-27).
   pass; labelled not independent. (recommended)
 - Let the submitting agent approve its own submission under a project
   setting; no second identity.
+
+## Who releases the sprint-scope verify fix
+
+The fix (branch fix/migrate-sprint-scope-once) unblocks momo's Orbit cleanup;
+another agent is also working on procoder.
+
+Pascal (2026-12-07): this session releases it.
+
+- This session merges the PR and cuts the release itself, then updates the
+  plugin and finishes the momo cleanup. (recommended)
+- This session stops at a merged PR; the other procoder agent ships it in its
+  next release.
