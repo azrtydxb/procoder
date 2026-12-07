@@ -398,7 +398,7 @@ func (v *Verifier) sprint(it *Item, e *Entry) {
 		v.readFail(it, "scope", err)
 	} else {
 		var wantIDs, haveIDs []string
-		for _, r := range append(slices.Clone(it.Committed), it.CarriedOut...) {
+		for _, r := range it.Scope() {
 			id, _ := v.Map.idOf(r)
 			wantIDs = append(wantIDs, id)
 		}

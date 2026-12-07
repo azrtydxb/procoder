@@ -13,6 +13,7 @@ package migrate
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -147,6 +148,21 @@ type Item struct {
 	// Members are, for a sprint, the stories committed to it and those
 	// carried back out of it.
 	Committed, CarriedOut []string
+}
+
+// Scope is every story a sprint held, committed or carried back out, each
+// once: a story carried out of a sprint and pulled back into it is in both
+// lists, and Orbit's scope holds it once.
+func (it *Item) Scope() []string {
+	var refs []string
+	seen := map[string]bool{}
+	for _, ref := range append(slices.Clone(it.Committed), it.CarriedOut...) {
+		if !seen[ref] {
+			seen[ref] = true
+			refs = append(refs, ref)
+		}
+	}
+	return refs
 }
 
 // Done, Cancelled and Finished read the item's Class.
