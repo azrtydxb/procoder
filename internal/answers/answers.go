@@ -42,6 +42,10 @@ const (
 type Entry struct {
 	Question string
 	Answer   string
+	// Heading is the label the entry was filed under when it was read
+	// ("[spec] name"), so a writer that could not see the question's
+	// source can keep it rather than call the question no longer asked.
+	Heading string
 }
 
 // Store maps a question's key to the decision recorded against it.
@@ -112,19 +116,20 @@ func Load(root string) (Store, error) {
 // anything.
 func Parse(text string) Store {
 	out := Store{}
-	key, question := "", ""
+	key, question, heading := "", "", ""
 	for _, line := range strings.Split(text, "\n") {
 		t := strings.TrimSpace(line)
 		switch {
 		case strings.HasPrefix(t, HeadingPrefix):
 			key, question = "", ""
+			heading = strings.TrimSpace(strings.TrimPrefix(t, HeadingPrefix))
 		case strings.HasPrefix(t, KeyPrefix):
 			key = strings.TrimSpace(strings.TrimPrefix(t, KeyPrefix))
 		case strings.HasPrefix(t, QuestionPrefix):
 			question = strings.TrimSpace(strings.TrimPrefix(t, QuestionPrefix))
 		case strings.HasPrefix(t, AnswerPrefix) && key != "":
 			if a := strings.TrimSpace(strings.TrimPrefix(t, AnswerPrefix)); a != "" {
-				out[key] = Entry{Question: question, Answer: a}
+				out[key] = Entry{Question: question, Answer: a, Heading: heading}
 			}
 			key, question = "", ""
 		}

@@ -1,11 +1,13 @@
 setting                     value        source
 ask.policy                  report       .procoder/config.toml:2
+backlog.backend             files        default
 bench.threshold             10           default
 git.commit_gate             block        default
 git.max_file_mb             5            default
 infra.terraform_binary      auto         default
 learn.min_samples           20           default
 learn.record                false        default
+lint.skip_tools             []           default
 security.sast_blocks_at     ERROR        default
 service.exec                false        default
 service.mode                off          default

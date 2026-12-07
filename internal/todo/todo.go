@@ -36,7 +36,8 @@ Created: %s
 ## Acceptance criteria
 
 <!-- Each criterion is testable. Check a box ONLY when it is verifiably
-     true — the closer will ask for the evidence. -->
+     true — the closer will ask for the evidence. A criterion that does not
+     apply is marked "- [-]" with a note saying why; it needs no evidence. -->
 
 - [ ] ...
 
@@ -144,6 +145,13 @@ func CloseWith(root, id string, gateClean func() bool, suite func() (bool, strin
 	text := string(raw)
 	var missing []string
 	if m := statusRe.FindStringSubmatch(text); m != nil && m[1] != "open" {
+		// A dropped task is not a closed one: closing stamps `closed`, and
+		// cancelling is a person editing the Status line, so the close
+		// refuses rather than reporting "already" as if it had finished.
+		if m[1] == "cancelled" {
+			out("task " + id + " is cancelled — a cancelled task is not closed; edit its Status line if it is reinstated")
+			return 1
+		}
 		out("task " + id + " is already " + m[1])
 		return 0
 	}

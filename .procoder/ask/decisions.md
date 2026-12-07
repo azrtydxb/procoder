@@ -575,3 +575,221 @@ An agent must never be able to consent for itself.
   the tool call (varies per host; Claude Code's permission prompt).
 - Ask-file: write the pending upgrade to `.procoder/ask/`, install on the
   recorded answer.
+
+## Orbit backend: what shape does the integration take?
+
+procoder's backlog/sprint/todo is regex-parsed Markdown with no storage
+interface; `[planning] method = "bmad"` is the only seam and it is read-only.
+
+- backend mode: `[backlog] backend = "orbit"` — the backlog, sprint and todo
+  commands read and write Orbit; close controllers keep their rigor and
+  submit evidence there. Files are not written in this mode. (recommended)
+- one-way sync: files stay the source of truth, `procoder backlog push`
+  mirrors them into Orbit.
+- read-only view, like bmad: status and board read Orbit, nothing writes.
+
+## Orbit backend: what does a procoder close do in Orbit?
+
+- submit evidence (a Submission with per-criterion results, repo and
+  revision) and let a human approve the review in Orbit; procoder reports
+  "submitted, awaiting review". (recommended — Orbit's model)
+- transition the issue straight to done after procoder's own checks pass.
+
+## Orbit backend: sprints and milestones, given Orbit #476?
+
+Orbit refuses bearer tokens on sprints and milestones today (#476).
+
+- phase it: issues, epics, stories, bugs, todos and close in v1; sprint and
+  milestone commands refuse with a pointer to #476 until it lands.
+  (recommended)
+- wait: build nothing until #476 is fixed, then ship it all at once.
+- v1 keeps sprints and milestones in files while issues live in Orbit.
+
+## Orbit backend: which credential does procoder use?
+
+- an Orbit agent credential (`orb_agt_…`) from an env var, never from
+  config.toml: it can claim and submit evidence; it cannot comment (#477).
+  (recommended)
+- a person API token (`orb_pat_…`): acts as you, but Orbit refuses it on
+  claims and submissions, so close could only transition.
+
+## Orbit backend: how does a create reach Orbit without breaking "procoder never writes behind your back"?
+
+Today `backlog story|epic|bug`, `todo add` and `backlog seed` only print the
+file and the agent writes it. In Orbit mode something has to call the API.
+
+- draft-then-push: the command prints the same Markdown template; the agent
+  fills it in a draft file and `procoder backlog push <draft>` validates it
+  and creates the issue, printing the key. One explicit write step, same
+  templates, same validation as today. (recommended)
+- direct: `procoder backlog story <title>` creates the issue in Orbit
+  immediately and prints the key; the agent then edits it in Orbit.
+
+## Orbit migration: how does the existing backlog reach Orbit in the same state?
+
+Orbit's import pipeline (dry-run, reconciliation, cutover) only takes Jira or
+CSV, and CSV cannot set status (filed Orbit #488). The plain API cannot
+backdate, and cannot recreate a sprint that closed months ago.
+
+- export package: procoder writes an Orbit export package and drives Orbit's
+  import pipeline; status, dates, closed sprints and history survive, and
+  Orbit's reconciliation proves it. Waits on #488 and #476. (recommended)
+- API replay: create every item through the normal API and transition done
+  ones to done; works once #476 lands, loses created/closed dates and
+  history, and needs the `transition` grant.
+
+## Orbit migration: which artifacts move beyond the backlog?
+
+The backlog (milestones, epics, stories, bugs, sprints, todos) moves.
+Orbit has no document store (filed Orbit #489).
+
+- ADRs
+- specs
+- plans
+- none: everything else stays in the repository
+
+## Orbit migration: who removes the local files after migration?
+
+- migrate prints the cleanup (the `git rm` list and the config change) only
+  after reconciliation is clean, and you or the agent run it. (recommended)
+- `procoder backlog migrate --cleanup` removes the files itself once
+  reconciliation is clean.
+
+## Orbit backend: use the published Go client now that #478 is closed?
+
+Orbit now publishes `github.com/azrtydxb/kuvryn-orbit-go` (public,
+Apache-2.0, stdlib only, generated from the contract), but it has no tag
+yet; tags `v<SpecVersion>` come on the next spec-version bump.
+
+- depend on `kuvryn-orbit-go`, pinned to its first tag; no hand-written
+  client. (recommended)
+- hand-write a small stdlib client for the ~25 operations, no new
+  dependency.
+
+## PR #349: run /procoder:merge now?
+
+- run it now: watch CI and reviews, address findings, merge when green. (recommended)
+- not now: leave #349 open for you to review first.
+
+## Orbit backend: start building now, or wait for the client tag (Orbit #508)?
+
+Orbit #489, #490 and #491 are closed (PRs #493 and #494). The only blocker
+left is that `kuvryn-orbit-go` has never been published: its CI job skips
+itself on every run (filed Orbit #508).
+
+- start now: reconcile the specs with the shipped #493/#494 API, seed the
+  backlog, and build against Orbit's `pkg/orbitclient` through a temporary
+  `replace`. Swap to the tag before the PR merges. (recommended)
+- wait: do nothing until #508 is fixed and the first tag exists.
+
+## Orbit close: where do criterion results and evidence come from?
+
+In file mode the agent checks boxes and writes `## Evidence` in the story
+file, and close judges that. In Orbit mode the spec ([S-7]) says close needs
+"every required criterion met" and evidence, but not how the agent records
+either. Orbit criteria carry `open | met | not_applicable`, settable by an
+agent with `edit`.
+
+- a close note: the agent writes a local draft shaped like a file-mode
+  story (checked criteria + `## Evidence`) and runs
+  `procoder backlog close story PROC-12 --note <file>`. procoder matches
+  checked boxes to Orbit criteria by text, PATCHes each to `met`, runs the
+  rigor and submits. One command, nothing new to learn, nothing stored.
+  (recommended)
+- separate steps: a new `procoder backlog criterion PROC-12 <n> met`
+  marks criteria in Orbit, and close takes only `--evidence <file>`.
+
+## Orbit sprints: where does the end date come from?
+
+procoder sprints are scope-boxed: `sprint open <goal>` has no dates, and
+close is decided by the committed stories. Orbit's `startSprint` requires
+`startDate` and `endDate`.
+
+- `sprint open <goal> --ends YYYY-MM-DD`, required in Orbit mode; no date
+  is invented, the same rule as a milestone's Target:. (recommended)
+- a default length (e.g. 14 days) unless `--ends` is given.
+- file an Orbit issue for open-ended (scope-boxed) sprints, and refuse
+  `sprint open` in Orbit mode until it lands.
+
+## Does Orbit #512 still block merging the Orbit backend?
+
+The spec makes #512 (info.version not bumped for documents and historical
+writes) a merge precondition. Since then #508 shipped: kuvryn-orbit-go
+v0.2.0 is published from Orbit 1de7751, which has documents, decision
+records and note bodies, and production runs that build. procoder requires
+that tag. The remaining risk is a different Orbit server that also reports
+0.2.0 but predates them: there, document commands say "this Orbit has no
+document store" and a note body is refused by Orbit with its reason.
+Nothing fails silently.
+
+- Drop it as a merge precondition; keep #512 open as a follow-up in the
+  spec. (recommended)
+- Keep it: open the PR now, merge only after #512 lands.
+
+## Start building `procoder backlog migrate` now, or after the Orbit PRs land?
+
+The migration spec (orbit-migration) is COMPLETE; building it waited on
+Orbit #509, #510 and #511, which are now being implemented as PRs.
+
+- Start now, against the Orbit branches through a temporary client, and
+  move to the published tag before the procoder PR merges (the way the
+  backend was built). (recommended)
+- Wait until the three Orbit PRs are merged, deployed and a client tag is
+  published, then build.
+
+## 22 epics record a spec fingerprint that no longer matches — how does the migration treat them?
+
+The dry run on this repository reports 22 epics whose `Spec: <name> @ <fp>`
+line no longer matches the spec being migrated (`procoder backlog board`
+already flags the same epics as spec drift). The spec says a mismatch is a
+dry-run problem, never a silent rewrite, so `--apply` refuses while any
+stands.
+
+- Amend each epic's fingerprint to the spec's current one before migrating,
+  by hand or with a one-off edit: the epic then records the spec as it is
+  now, and the "seeded at" trace is lost. (matches the spec as written)
+- Make drift a note instead of a problem in the dry run, carry the recorded
+  fingerprint as written in the epic's description, and keep it blocking
+  nothing: a change to spec orbit-migration.
+- Add a flag (for example `--accept-spec-drift`) that turns the problem into
+  a note for one run, so the owner says so per migration.
+
+## An open file sprint has no end date — what does the migration do with it?
+
+Orbit starts a sprint only with an end date. On 2026-12-03 it was decided
+that `sprint open` never invents one (`--ends` is required). The migration
+build currently gives an open sprint a 14-day end date, with a note: that
+invents a date.
+
+- Refuse it in the dry run until the operator states one:
+  `--sprint-ends <id>=YYYY-MM-DD` per open sprint (same rule as
+  `--ends`). (recommended)
+- Migrate it as a future sprint (not started): its stories are carried in
+  scope, and a person starts it in Orbit with real dates.
+- Keep the 14-day default, printed as a note.
+
+## Who approves agent work in Orbit when procoder's gates pass
+
+Pascal (2026-12-04): the agent should approve its own work when procoder's
+gates say it is done, with no person in the loop. Orbit refuses every agent
+reviewer, and a designated reviewer service may not approve its own
+operator's agents (owner decision 2026-10-27).
+
+- A separate "procoder gate" reviewer service, designated on the project and
+  allowed under a new project setting to approve its own operator's agents;
+  `procoder` approves with that credential only after the close's gates
+  pass; labelled not independent. (recommended)
+- Let the submitting agent approve its own submission under a project
+  setting; no second identity.
+
+## Who releases the sprint-scope verify fix
+
+The fix (branch fix/migrate-sprint-scope-once) unblocks momo's Orbit cleanup;
+another agent is also working on procoder.
+
+Pascal (2026-12-07): this session releases it.
+
+- This session merges the PR and cuts the release itself, then updates the
+  plugin and finishes the momo cleanup. (recommended)
+- This session stops at a merged PR; the other procoder agent ships it in its
+  next release.

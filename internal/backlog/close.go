@@ -80,19 +80,22 @@ func CloseStoryWith(root, id string, gateClean func() bool, suite func() (bool, 
 		return 2
 	}
 	text := string(raw)
-	if m := statusRe.FindStringSubmatch(text); m != nil && (Item{Status: m[1]}).Done() {
-		out("story " + id + " is already " + m[1])
-		return 0
+	if m := statusRe.FindStringSubmatch(text); m != nil {
+		st := Item{Kind: KindStory, Status: m[1]}
+		if st.Done() {
+			out("story " + id + " is already " + m[1])
+			return 0
+		}
+		// Closing stamps done, which a dropped story is not. Cancelling is a
+		// person editing the Status line, so the close neither does it nor
+		// overwrites it.
+		if st.Cancelled() {
+			out("story " + id + " is " + m[1] + " — a cancelled story is not closed; edit its Status line if it is reinstated")
+			return 1
+		}
 	}
-	var missing []string
-	desc := textutil.Section(text, sectionDescription)
-	if strings.TrimSpace(textutil.StripComments(desc)) == "" {
-		missing = append(missing, "Description is empty — a title is not a description")
-	}
+	missing := StoryTextGaps(text)
 	criteria := textutil.Section(text, sectionCriteria)
-	if placeholder.MatchString(criteria) {
-		missing = append(missing, "Acceptance criteria still contain the placeholder — write real, testable criteria")
-	}
 	if !checkedRe.MatchString(criteria) {
 		missing = append(missing, "no acceptance criterion is checked")
 	}
@@ -119,17 +122,6 @@ func CloseStoryWith(root, id string, gateClean func() bool, suite func() (bool, 
 	}
 	for _, f := range spec.UncheckableCriteria("## Acceptance criteria\n" + criteria) {
 		criterionNotes = append(criterionNotes, "a criterion "+f.Why)
-	}
-	if m := typeRe.FindStringSubmatch(text); m != nil && m[1] == "bug" {
-		// A defect without a severity was never triaged — the header is
-		// part of a bug's rigor, exactly like evidence.
-		sev := ""
-		if m := severityRe.FindStringSubmatch(text); m != nil {
-			sev = m[1]
-		}
-		if !validSeverity(sev) {
-			missing = append(missing, "a bug closes with a severity — add Severity: s1..s4")
-		}
 	}
 	evidence := textutil.Section(text, sectionEvidence)
 	if strings.TrimSpace(textutil.StripComments(evidence)) == "" {
@@ -194,7 +186,7 @@ func CloseEpic(root, id string, out func(string)) int {
 	warns := driftWarnings(root, epic)
 	var open []string
 	for _, it := range items {
-		if it.Kind != KindStory || it.Done() {
+		if it.Kind != KindStory || it.Finished() {
 			continue
 		}
 		switch {
@@ -222,7 +214,22 @@ func CloseEpic(root, id string, out func(string)) int {
 	if !markDone(root, epic.Path, string(raw), out) {
 		return 2
 	}
-	out("epic " + id + " closed — every story done")
+	children, dropped := 0, 0
+	for _, it := range items {
+		if it.Kind == KindStory && it.Epic == id {
+			children++
+			if it.Cancelled() {
+				dropped++
+			}
+		}
+	}
+	if children > 0 && dropped == children {
+		// Closing is still right — no work is left — but "done" would read
+		// as delivered, so say what the close is.
+		out("epic " + id + " closed — but every one of its " + fmt.Sprint(children) + " stories was cancelled; nothing was delivered")
+	} else {
+		out("epic " + id + " closed — every story finished")
+	}
 	emit(out, warns)
 	return 0
 }
@@ -322,4 +329,34 @@ func markDone(root, path, text string, out func(string)) bool {
 		return false
 	}
 	return true
+}
+
+// StoryTextGaps is the part of a story's rigor that reads only its text: a
+// real description, criteria that are not the template's placeholder, and
+// a severity on a bug. It is shared by the file-mode close and by Orbit
+// mode's `backlog push`, so a draft is judged by the same words a story
+// file is. Checkboxes, evidence, the gate and the suite are judged where
+// each mode keeps them.
+func StoryTextGaps(text string) []string {
+	var missing []string
+	desc := textutil.Section(text, sectionDescription)
+	if strings.TrimSpace(textutil.StripComments(desc)) == "" {
+		missing = append(missing, "Description is empty — a title is not a description")
+	}
+	criteria := textutil.Section(text, sectionCriteria)
+	if placeholder.MatchString(criteria) {
+		missing = append(missing, "Acceptance criteria still contain the placeholder — write real, testable criteria")
+	}
+	if m := typeRe.FindStringSubmatch(text); m != nil && m[1] == "bug" {
+		// A defect without a severity was never triaged — the header is
+		// part of a bug's rigor, exactly like evidence.
+		sev := ""
+		if m := severityRe.FindStringSubmatch(text); m != nil {
+			sev = m[1]
+		}
+		if !validSeverity(sev) {
+			missing = append(missing, "a bug closes with a severity — add Severity: s1..s4")
+		}
+	}
+	return missing
 }

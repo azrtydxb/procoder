@@ -25,6 +25,11 @@ Check every hunk for:
   can satisfy.
 - A benchmark that does not assert its work happened — an early return
   times at nanoseconds and reads as fast.
+- A change to WHAT A CHECK JUDGES (a formatter comparison, a lint rule, a
+  gate threshold) is run over the whole tracked tree before the PR —
+  `git ls-files | procoder check --paths-from -` — not only over the
+  branch's files. Files the branch never touched are exactly the ones the
+  new rule newly fails, and CI's tracked-tree gate runs only after merge.
 - A check whose question is about a CHANGE ("does a doc mention what you
   touched") reused over a whole-tree sweep, where it answers about
   everything and buries the real findings.
@@ -68,6 +73,20 @@ Check every hunk for:
   Bind them — `os.SameFile` against the `FileInfo` that was judged, or a
   lock that only one caller can hold — or say in a comment why the race is
   unreachable here.
+- RESUMABLE MULTI-STEP WORK. A checkpoint that records an item's identity
+  is not one that records its completion. When one item takes several
+  writes (create, then criteria, then a transition), the checkpoint holds
+  which steps are done; "every item is known" is not success, "every step
+  is done" is. Record the intent and its idempotency key BEFORE the side
+  effect, so a response lost after the server committed is reconciled on
+  resume rather than mistaken for somebody else's object.
+- A VERIFY OVER THE PROCESSED SET. Reconciliation that compares only what
+  was processed to its target cannot see what was never processed: a
+  source item added after the run, or skipped by a partial one. Compare
+  the source inventory AS IT IS NOW against the record, then each item's
+  content. Presence is not content: "evidence present" passes an edited
+  evidence text, and a hash taken at apply time is what catches it. Before
+  anything deletes the source, this is the guard that has to hold.
 - POSIX ASSUMPTIONS in code and in tests, because CI's Windows leg is the
   only thing that catches them and it catches them late:
   - a create or open error tested with `os.IsExist` alone — Windows reports

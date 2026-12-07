@@ -17,7 +17,7 @@ const observedInlineWindow = 2000
 // window, so the one instruction that explains the truncation is the part
 // that gets truncated.
 func TestTheReceiptCheckArrivesInsideTheInlinedWindow(t *testing.T) {
-	text := hookText(t.TempDir())
+	text := hookText(t.TempDir(), nil)
 
 	i := strings.Index(text, "RECEIPT CHECK")
 	if i < 0 {
@@ -36,7 +36,7 @@ func TestTheReceiptCheckArrivesInsideTheInlinedWindow(t *testing.T) {
 // proved by: appending anything after the marker makes it stop meaning "you
 // have the whole payload", which is the only thing it is for.
 func TestTheMarkerIsTheLastThingInThePayload(t *testing.T) {
-	text := strings.TrimRight(hookText(t.TempDir()), "\n")
+	text := strings.TrimRight(hookText(t.TempDir(), nil), "\n")
 	if !strings.HasSuffix(text, endMarker) {
 		tail := text
 		if len(tail) > 200 {
@@ -53,7 +53,7 @@ func TestTheMarkerIsTheLastThingInThePayload(t *testing.T) {
 // needs the check to be true — this asserts the situation the notice
 // describes is the situation that exists.
 func TestThePayloadIsBeyondTheWindowAndSaysSo(t *testing.T) {
-	text := hookText(t.TempDir())
+	text := hookText(t.TempDir(), nil)
 	if len(text) <= observedInlineWindow {
 		t.Skip("the payload now fits the window; the receipt check is harmless but no longer load-bearing")
 	}
@@ -82,7 +82,7 @@ func TestAQuotedMarkerInTheRepositoryTextCannotSpoofTheCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	text := hookText(root)
+	text := hookText(root, nil)
 	if strings.Count(text, endMarker) != 1 {
 		t.Fatalf("the marker appears %d times, so seeing it proves nothing",
 			strings.Count(text, endMarker))

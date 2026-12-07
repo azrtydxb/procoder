@@ -1,8 +1,15 @@
 # What a human decided
 
-Written 2026-10-16 10:49 UTC. procoder reads this
+Written 2026-12-04 14:13 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
+
+## (no longer asked)
+
+Key: 00186397d00d
+Question: How should the probe items be removed from PROC?
+
+Answer: Try through the agent (Pascal, 2026-12-04)
 
 ## (no longer asked)
 
@@ -18,12 +25,76 @@ Question: Is v3.1.1 tagged once the PRs are merged?
 
 Answer: merge only — do NOT tag. The maintainer will say when.
 
+## [decision] decisions.md
+
+Key: 059da2a995a0
+Question: Orbit migration: who removes the local files after migration?
+
+- migrate prints the cleanup (the `git rm` list and the config change) only
+  after reconciliation is clean, and you or the agent run it. (recommended)
+- `procoder backlog migrate --cleanup` removes the files itself once
+  reconciliation is clean.
+
+Answer: migrate removes them itself (`--cleanup`) once reconciliation is clean. (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: 0e55323d399a
+Question: Orbit backend: sprints and milestones, given Orbit #476?
+
+Orbit refuses bearer tokens on sprints and milestones today (#476).
+
+- phase it: issues, epics, stories, bugs, todos and close in v1; sprint and
+  milestone commands refuse with a pointer to #476 until it lands.
+  (recommended)
+- wait: build nothing until #476 is fixed, then ship it all at once.
+- v1 keeps sprints and milestones in files while issues live in Orbit.
+
+Answer: wait: build nothing until Orbit #476 is fixed, then ship sprints and milestones with the rest at once. (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: 10d7ec4dad41
+Question: Orbit backend: which credential does procoder use?
+
+- an Orbit agent credential (`orb_agt_…`) from an env var, never from
+  config.toml: it can claim and submit evidence; it cannot comment (#477).
+  (recommended)
+- a person API token (`orb_pat_…`): acts as you, but Orbit refuses it on
+  claims and submissions, so close could only transition.
+
+Answer: Orbit agent credential (orb_agt_) from an env var, never config.toml. (Pascal, 2026-12-02)
+
+## (no longer asked)
+
+Key: 15d3d463178f
+Question: Track the flaky e2eprobe test?
+
+Answer: Fix it now — plant the credential in a temporary repository (Pascal, 2026-12-04)
+
 ## (no longer asked)
 
 Key: 2101f169020f
 Question: #211 asks for a claim the issue record contradicts
 
 Answer: Write it accurately. unlazy and agent-skills are named as SOURCES in influences.md; the convergence argument is made only for the gate and evidence-gated closes, which predate the 2026-08-26 research sweep.
+
+## [decision] decisions.md
+
+Key: 22385ea67300
+Question: Orbit backend: how does a create reach Orbit without breaking "procoder never writes behind your back"?
+
+Today `backlog story|epic|bug`, `todo add` and `backlog seed` only print the
+file and the agent writes it. In Orbit mode something has to call the API.
+
+- draft-then-push: the command prints the same Markdown template; the agent
+  fills it in a draft file and `procoder backlog push <draft>` validates it
+  and creates the issue, printing the key. One explicit write step, same
+  templates, same validation as today. (recommended)
+- direct: `procoder backlog story <title>` creates the issue in Orbit
+  immediately and prints the key; the agent then edits it in Orbit.
+
+Answer: draft-then-push: the command prints the template, the agent fills a draft, `procoder backlog push <draft>` validates and creates the issue. (Pascal, 2026-12-02)
 
 ## [spec] marketplace-strategy
 
@@ -46,7 +117,7 @@ Question: The tracked-tree gate is 787 gitleaks process startups — batch it?
 
 Answer: Batch above a threshold — one whole-tree gitleaks scan when the path set is large, per-file below it, so a three-file commit does not scan a monorepo.
 
-## [spec] auto-copilot-leak
+## (no longer asked)
 
 Key: 2e68c781af56
 Question: or automatic (hook/post-tool-use/merge)? -- A: Manual by default, automatic in merge flow only. A periodic background poll is Part B if the user wants it.
@@ -113,6 +184,28 @@ things" are both off the list.
 
 Answer: Fix the queue — its defects shipped as `answers.KeyStable` +
 
+## (no longer asked)
+
+Key: 316e8a1284d0
+Question: Finish the live Orbit check's human steps?
+
+Answer: Claude does them itself (Pascal, 2026-12-04): "you do it, do not bother me with this"
+
+## [decision] decisions.md
+
+Key: 31c0cf7eb549
+Question: Orbit migration: which artifacts move beyond the backlog?
+
+The backlog (milestones, epics, stories, bugs, sprints, todos) moves.
+Orbit has no document store (filed Orbit #489).
+
+- ADRs
+- specs
+- plans
+- none: everything else stays in the repository
+
+Answer: ADRs, specs and plans all move to Orbit (Orbit #491 for decisions, #489 for documents). (Pascal, 2026-12-02)
+
 ## [decision] decisions.md
 
 Key: 32c593577d60
@@ -137,12 +230,51 @@ Question: Which of #177 and #181 is next, given #172 and #175 are both in review
 
 Answer: #181 (procoder prune) — already specified with guardrails agreed, start immediately
 
+## [decision] decisions.md
+
+Key: 3d98119cde0d
+Question: Orbit backend: what does a procoder close do in Orbit?
+
+- submit evidence (a Submission with per-criterion results, repo and
+  revision) and let a human approve the review in Orbit; procoder reports
+  "submitted, awaiting review". (recommended — Orbit's model)
+- transition the issue straight to done after procoder's own checks pass.
+
+Answer: submit evidence as an Orbit Submission and let a human approve the review in Orbit. (Pascal, 2026-12-02)
+
 ## (no longer asked)
 
 Key: 3e59374380b3
 Question: Scope of v3.1.1: does it wait for #186 and #188?
 
 Answer: yes — do #186 and #188 too. The maintainer tags, not me.
+
+## [decision] decisions.md
+
+Key: 4418a2a0ea9b
+Question: Does Orbit #512 still block merging the Orbit backend?
+
+The spec makes #512 (info.version not bumped for documents and historical
+writes) a merge precondition. Since then #508 shipped: kuvryn-orbit-go
+v0.2.0 is published from Orbit 1de7751, which has documents, decision
+records and note bodies, and production runs that build. procoder requires
+that tag. The remaining risk is a different Orbit server that also reports
+0.2.0 but predates them: there, document commands say "this Orbit has no
+document store" and a note body is refused by Orbit with its reason.
+Nothing fails silently.
+
+- Drop it as a merge precondition; keep #512 open as a follow-up in the
+  spec. (recommended)
+- Keep it: open the PR now, merge only after #512 lands.
+
+Answer: drop #512 as a merge precondition; it stays open in the spec as a follow-up. (Pascal, 2026-12-03)
+
+## (no longer asked)
+
+Key: 4492374ff766
+Question: File the two Orbit activity-feed problems?
+
+Answer: File both (Pascal, 2026-12-04)
 
 ## [decision] decisions.md
 
@@ -160,6 +292,29 @@ Key: 5517b4921f0f
 Question: Does the decisions queue and its principles change ship in v3.1.1, or wait?
 
 Answer: in v3.1.1 — ADR 0003 governs major, and 2.0.1 already shipped new enforcement in a patch
+
+## [decision] decisions.md
+
+Key: 57a40e63cd33
+Question: Start building `procoder backlog migrate` now, or after the Orbit PRs land?
+
+The migration spec (orbit-migration) is COMPLETE; building it waited on
+Orbit #509, #510 and #511, which are now being implemented as PRs.
+
+- Start now, against the Orbit branches through a temporary client, and
+  move to the published tag before the procoder PR merges (the way the
+  backend was built). (recommended)
+- Wait until the three Orbit PRs are merged, deployed and a client tag is
+  published, then build.
+
+Answer: "it should already been merged" — nothing of it was built or merged (Orbit #509/#510/#511 still in progress, no client tag); taken as: do not wait, build migrate now against the Orbit branches. (Pascal, 2026-12-03)
+
+## (no longer asked)
+
+Key: 589e295ae053
+Question: How should a re-wrapped open question keep its recorded answer?
+
+Answer: Leave it (Pascal, 2026-12-04)
 
 ## [decision] decisions.md
 
@@ -225,6 +380,13 @@ Answer: yes, label both
 
 ## (no longer asked)
 
+Key: 64c8f442aa14
+Question: File the delegation-scope bug in Orbit?
+
+Answer: Don't file it (Pascal, 2026-12-04)
+
+## (no longer asked)
+
 Key: 6617364d8670
 Question: Which of #177 and #181 is next, given #172 and #175 are both in review?
 
@@ -250,6 +412,23 @@ Key: 6a10163993b1
 Question: The principles hook delivers 2KB of a 10KB document — what do we do about it?
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
+
+## (no longer asked)
+
+Key: 7ab37c91b301
+Question: Which Orbit issues should be filed from the live check?
+
+Answer: File all four (Pascal, 2026-12-04)
+
+## [decision] decisions.md
+
+Key: 7c2eb008ba5e
+Question: PR #349: run /procoder:merge now?
+
+- run it now: watch CI and reviews, address findings, merge when green. (recommended)
+- not now: leave #349 open for you to review first.
+
+Answer: run /procoder:merge now. (Pascal, 2026-12-02)
 
 ## (no longer asked)
 
@@ -279,6 +458,13 @@ Question: `procoder format` prints content in one of four verdicts — fix the c
 
 Answer: Fix the command, the first option. Given as an instruction rather than a
 
+## (no longer asked)
+
+Key: 8cf06ee18e2c
+Question: Run a live end-to-end check of procoder's Orbit mode on PROC?
+
+Answer: Run it now (Pascal, 2026-12-04)
+
 ## [decision] decisions.md
 
 Key: 958528a7c9e7
@@ -297,12 +483,26 @@ instead of falling back to terraform. #294 only reads the lockfile. #295
 
 Answer: Merge #288 (after review and rebase), close #294, and build #295 on top of #288. Chosen by Pascal on 2026-09-23.
 
-## [spec] auto-copilot-leak
+## (no longer asked)
 
 Key: 96707612e6f5
 Question: Q2: How often should auto-copilot checks run? Manual (`copilot-leak`)
 
 Answer: Follow best practice, which for this command means: no scheduler and no
+
+## (no longer asked)
+
+Key: 9c4955832543
+Question: Which agent runs the procoder migration?
+
+Answer: Register a new agent "Claude Code (procoder)" (Pascal, 2026-12-04)
+
+## (no longer asked)
+
+Key: 9cce24f54f87
+Question: How should sprint open commit stories before the sprint starts (PROC-343)?
+
+Answer: Stories on open (Pascal, 2026-12-04)
 
 ## [decision] decisions.md
 
@@ -314,6 +514,13 @@ Question: Merging today's PRs
 - Hold all for manual review.
 
 Answer: Merge all five immediately, without waiting for CI; issues surface on the last merge and get fixed then. (Pascal, 2026-10-16)
+
+## (no longer asked)
+
+Key: 9ef3041f1f3b
+Question: Merge PR #355 (kuvryn-orbit-go v0.7.0)?
+
+Answer: Squash-merge now (Pascal, 2026-12-04)
 
 ## (no longer asked)
 
@@ -329,12 +536,50 @@ Question: The principles hook delivers 2KB of a 10KB document — what do we do 
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
 
+## [decision] decisions.md
+
+Key: a9430d3fc3d7
+Question: 22 epics record a spec fingerprint that no longer matches — how does the migration treat them?
+
+The dry run on this repository reports 22 epics whose `Spec: <name> @ <fp>`
+line no longer matches the spec being migrated (`procoder backlog board`
+already flags the same epics as spec drift). The spec says a mismatch is a
+dry-run problem, never a silent rewrite, so `--apply` refuses while any
+stands.
+
+- Amend each epic's fingerprint to the spec's current one before migrating,
+  by hand or with a one-off edit: the epic then records the spec as it is
+  now, and the "seeded at" trace is lost. (matches the spec as written)
+- Make drift a note instead of a problem in the dry run, carry the recorded
+  fingerprint as written in the epic's description, and keep it blocking
+  nothing: a change to spec orbit-migration.
+- Add a flag (for example `--accept-spec-drift`) that turns the problem into
+  a note for one run, so the owner says so per migration.
+
+Answer: drift is a note: change spec orbit-migration so the dry run notes spec drift and the epic carries its recorded fingerprint as written; nothing is blocked. (Pascal, 2026-12-03)
+
 ## (no longer asked)
 
 Key: aa8ea1f17c0c
 Question: Do the four large features stay open as a roadmap?
 
 Answer: keep open, but label them roadmap/large so they stop reading as queued work
+
+## [decision] decisions.md
+
+Key: b19b96a1457f
+Question: Orbit backend: use the published Go client now that #478 is closed?
+
+Orbit now publishes `github.com/azrtydxb/kuvryn-orbit-go` (public,
+Apache-2.0, stdlib only, generated from the contract), but it has no tag
+yet; tags `v<SpecVersion>` come on the next spec-version bump.
+
+- depend on `kuvryn-orbit-go`, pinned to its first tag; no hand-written
+  client. (recommended)
+- hand-write a small stdlib client for the ~25 operations, no new
+  dependency.
+
+Answer: depend on github.com/azrtydxb/kuvryn-orbit-go, pinned to its first tag; no hand-written client. (Pascal, 2026-12-02)
 
 ## (no longer asked)
 
@@ -421,12 +666,38 @@ inside the inlined window.
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
 
+## [decision] decisions.md
+
+Key: b97b3a09929f
+Question: An open file sprint has no end date — what does the migration do with it?
+
+Orbit starts a sprint only with an end date. On 2026-12-03 it was decided
+that `sprint open` never invents one (`--ends` is required). The migration
+build currently gives an open sprint a 14-day end date, with a note: that
+invents a date.
+
+- Refuse it in the dry run until the operator states one:
+  `--sprint-ends <id>=YYYY-MM-DD` per open sprint (same rule as
+  `--ends`). (recommended)
+- Migrate it as a future sprint (not started): its stories are carried in
+  scope, and a person starts it in Orbit with real dates.
+- Keep the 14-day default, printed as a note.
+
+Answer: require a date: the dry run refuses an open sprint until the operator passes --sprint-ends <id>=YYYY-MM-DD; no date is invented. (Pascal, 2026-12-03)
+
 ## (no longer asked)
 
 Key: bdef8e3588e5
 Question: Does `procoder prune` delete, or print what it would delete?
 
 Answer: report by default, delete on --apply — the safe thing stays the default and the reclaim still happens in one command
+
+## [spec] auto-copilot-leak
+
+Key: be2c71e4e25a
+Question: Q2: How often should auto-copilot checks run? Manual (`copilot-leak`) or automatic (hook/post-tool-use/merge)? -- A: Manual by default, automatic in merge flow only. A periodic background poll is Part B if the user wants it.
+
+Answer: Manual by default, automatic in the merge flow only; a periodic background poll is Part B if the user wants it. (Pascal, 2026-12-04, re-recorded after Orbit re-wrapped the question)
 
 ## [decision] decisions.md
 
@@ -479,6 +750,42 @@ Question: Which is the next piece of work?
 
 Answer: #193, merge-conflict discipline
 
+## [decision] decisions.md
+
+Key: cea6201f39c8
+Question: Orbit backend: what shape does the integration take?
+
+procoder's backlog/sprint/todo is regex-parsed Markdown with no storage
+interface; `[planning] method = "bmad"` is the only seam and it is read-only.
+
+- backend mode: `[backlog] backend = "orbit"` — the backlog, sprint and todo
+  commands read and write Orbit; close controllers keep their rigor and
+  submit evidence there. Files are not written in this mode. (recommended)
+- one-way sync: files stay the source of truth, `procoder backlog push`
+  mirrors them into Orbit.
+- read-only view, like bmad: status and board read Orbit, nothing writes.
+
+Answer: backend mode: [backlog] backend = "orbit"; backlog, sprint and todo commands read and write Orbit, no local files in that mode. (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: d085d4432a0f
+Question: Who approves agent work in Orbit when procoder's gates pass
+
+Pascal (2026-12-04): the agent should approve its own work when procoder's
+gates say it is done, with no person in the loop. Orbit refuses every agent
+reviewer, and a designated reviewer service may not approve its own
+operator's agents (owner decision 2026-10-27).
+
+- A separate "procoder gate" reviewer service, designated on the project and
+  allowed under a new project setting to approve its own operator's agents;
+  `procoder` approves with that credential only after the close's gates
+  pass; labelled not independent. (recommended)
+- Let the submitting agent approve its own submission under a project
+  setting; no second identity.
+
+Answer: The submitting agent approves its own submission, and the approval counts as an ordinary one. Whether agents may approve is a per-project setting: off by default (a third-party reviewer is required); when the project turns it on, its agents can approve once procoder's gates pass. (Pascal, 2026-12-04)
+
 ## [spec] marketplace-strategy
 
 Key: d7c3720d2ad7
@@ -507,6 +814,29 @@ Question: Which sections of this spec's Criteria table are release blockers and 
 
 Answer: Keep open, deliberately. The spec is not gating this release, so the
 
+## (no longer asked)
+
+Key: de9cf4b2fb97
+Question: When to merge the backlog cutover to Orbit?
+
+Answer: Release first (Pascal, 2026-12-04)
+
+## [decision] decisions.md
+
+Key: e23243cc144e
+Question: Orbit backend: start building now, or wait for the client tag (Orbit #508)?
+
+Orbit #489, #490 and #491 are closed (PRs #493 and #494). The only blocker
+left is that `kuvryn-orbit-go` has never been published: its CI job skips
+itself on every run (filed Orbit #508).
+
+- start now: reconcile the specs with the shipped #493/#494 API, seed the
+  backlog, and build against Orbit's `pkg/orbitclient` through a temporary
+  `replace`. Swap to the tag before the PR merges. (recommended)
+- wait: do nothing until #508 is fixed and the first tag exists.
+
+Answer: start now: reconcile the specs with the shipped #493/#494 API, seed the backlog, and build against pkg/orbitclient through a temporary replace; swap to the tag before the PR merges.
+
 ## [spec] auto-copilot-leak
 
 Key: e3a6495c7e4b
@@ -527,6 +857,23 @@ Key: e721d4e97e3f
 Question: Do #210 now, before #193?
 
 Answer: no — #193 as planned
+
+## [decision] decisions.md
+
+Key: ee8e5ac92626
+Question: Orbit sprints: where does the end date come from?
+
+procoder sprints are scope-boxed: `sprint open <goal>` has no dates, and
+close is decided by the committed stories. Orbit's `startSprint` requires
+`startDate` and `endDate`.
+
+- `sprint open <goal> --ends YYYY-MM-DD`, required in Orbit mode; no date
+  is invented, the same rule as a milestone's Target:. (recommended)
+- a default length (e.g. 14 days) unless `--ends` is given.
+- file an Orbit issue for open-ended (scope-boxed) sprints, and refuse
+  `sprint open` in Orbit mode until it lands.
+
+Answer: require --ends: `sprint open <goal> --ends YYYY-MM-DD` is required in Orbit mode; no date is invented, the same rule as a milestone's Target:. (Pascal, 2026-12-03)
 
 ## [decision] decisions.md
 
@@ -593,6 +940,13 @@ Answer: Hook-only cap: 90s when the PreToolUse hook runs the gate, the old 10m f
 
 ## (no longer asked)
 
+Key: ef80324d83b4
+Question: Error return value of `s.stdout.Write` is not checked (errcheck) (lint) — is this finding worth fixing here, or a false positive to be explained?
+
+Answer: Fix it here: return exit 2 with the error when writing the task fails (Pascal, 2026-12-04)
+
+## (no longer asked)
+
 Key: f13acf27a984
 Question: Issue #117 (procoder as a service): the perf case is inverted — what now?
 
@@ -604,3 +958,43 @@ Key: f4733ae6d75a
 Question: How many cached plugin versions does `procoder prune` keep?
 
 Answer: 2 — active + 1 previous
+
+## [decision] decisions.md
+
+Key: f71d06d87d61
+Question: Orbit migration: how does the existing backlog reach Orbit in the same state?
+
+Orbit's import pipeline (dry-run, reconciliation, cutover) only takes Jira or
+CSV, and CSV cannot set status (filed Orbit #488). The plain API cannot
+backdate, and cannot recreate a sprint that closed months ago.
+
+- export package: procoder writes an Orbit export package and drives Orbit's
+  import pipeline; status, dates, closed sprints and history survive, and
+  Orbit's reconciliation proves it. Waits on #488 and #476. (recommended)
+- API replay: create every item through the normal API and transition done
+  ones to done; works once #476 lands, loses created/closed dates and
+  history, and needs the `transition` grant.
+
+Answer: API replay, but keep backdated created/closed dates and history: Orbit must support historical writes through the API (filed Orbit #490). Decisions must be first-class in Orbit, not files (filed Orbit #491). (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: fc50169aaa4f
+Question: Orbit close: where do criterion results and evidence come from?
+
+In file mode the agent checks boxes and writes `## Evidence` in the story
+file, and close judges that. In Orbit mode the spec ([S-7]) says close needs
+"every required criterion met" and evidence, but not how the agent records
+either. Orbit criteria carry `open | met | not_applicable`, settable by an
+agent with `edit`.
+
+- a close note: the agent writes a local draft shaped like a file-mode
+  story (checked criteria + `## Evidence`) and runs
+  `procoder backlog close story PROC-12 --note <file>`. procoder matches
+  checked boxes to Orbit criteria by text, PATCHes each to `met`, runs the
+  rigor and submits. One command, nothing new to learn, nothing stored.
+  (recommended)
+- separate steps: a new `procoder backlog criterion PROC-12 <n> met`
+  marks criteria in Orbit, and close takes only `--evidence <file>`.
+
+Answer: separate steps, but evidence is really linked to each criterion, not a note: `procoder backlog criterion <KEY> <n> met|not_applicable|open` with evidence (--commit/--url/--note) recorded as Orbit evidence refs carrying that criterion's ID; close takes no evidence file and requires every met criterion to carry at least one linked evidence ref. (Pascal, 2026-12-03)

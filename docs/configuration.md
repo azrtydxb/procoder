@@ -38,6 +38,15 @@ scope = "adopted"
 [lint]
 # Lint findings in the gate: "report" (default) or "block".
 policy = "report"
+# Linters this repository deliberately scopes out. Their files are not
+# linted and not blocked on, and the gate still says "NOT linted" on them;
+# `procoder config` prints the setting as a relaxation, doctor shows the
+# tool as n/a instead of a gap, and init does not install it. Names:
+# golangci-lint, ruff, shellcheck, eslint, typescript-eslint (configless
+# TypeScript only), ktlint, swiftlint, rubocop, cargo, checkstyle,
+# phpstan, phpcs, php, clang-tidy. A name procoder does not run is
+# reported, never silently ignored.
+skip_tools = []
 
 [test]
 # The suite verdict: "report" (default) or "block". Under "block",
@@ -425,6 +434,31 @@ present replaces the default; a section that is absent keeps it.
 That list replaces Procoder's curated clang-tidy families. Replace means
 replace — a family left out does not survive. A project `.clang-tidy`
 still wins over both: that is the tool's own configuration.
+
+## `[backlog]`
+
+| Key             | Values           | Default | Effect                                                      |
+| --------------- | ---------------- | ------- | ----------------------------------------------------------- |
+| `backend`       | `files`, `orbit` | `files` | Where the backlog, todos, ADRs, specs and plans live.       |
+| `orbit_url`     | an `https` URL   | —       | The Kuvryn Orbit instance. Must equal `PROCODER_ORBIT_URL`. |
+| `orbit_org`     | organization ID  | —       | The Orbit organization.                                     |
+| `orbit_project` | project key      | —       | The Orbit project, e.g. `PROC`.                             |
+| `orbit_board`   | board ID         | —       | The board sprints run on. It must already exist.            |
+
+`files` is `.procoder/backlog/` and `.procoder/todo/`. With `orbit`, the
+same commands work against Kuvryn Orbit (see
+[Run the backlog in Kuvryn Orbit](orbit-backend.md)). All four
+`orbit_*` keys are required under `orbit`, and a missing one is a blocking finding on the `backend`
+line. `orbit_url` must be `https`; plain `http` is accepted only to a
+loopback address, for tests.
+
+The token is never a config key. It comes from `PROCODER_ORBIT_TOKEN` or,
+when that is unset, from the OS keychain under this repository's
+`orbit_url`, `orbit_org` and `orbit_project` (`procoder orbit login` prints
+the command that stores it). An Orbit token (anything shaped `orb_<kind>_…`) anywhere in `config.toml`,
+a comment included, is a blocking finding. It names the key, or only the
+line number when the line has no key of its own, and never prints the
+value.
 
 ## `[planning]`
 

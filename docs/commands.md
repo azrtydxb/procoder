@@ -254,8 +254,12 @@ merely parsed. A linter that could not run is BLOCKING: a green gate has
 to mean the code was checked, not that the machine was empty. Go repositories without a golangci config get Procoder's curated
 baseline (standard set plus gosec, gocritic, errorlint, unparam,
 copyloopvar, nilerr) — the repo's own golangci config always wins,
-whichever of `.golangci.yml`/`.yaml`/`.toml`/`.json` it uses. Report
-by default; `[lint] policy = "block"` makes findings block.
+whichever of `.golangci.yml`/`.yaml`/`.toml`/`.json` it uses. golangci-lint runs
+once per Go module, from the module's directory: a changed file in a nested
+module (its own `go.mod`, such as a `bench/` with `replace => ../`) is linted
+as that module, and a repository config at the root is passed to a nested
+module that has none. A `go.work` at the root keeps the single run from the
+root. Report by default; `[lint] policy = "block"` makes findings block.
 
 `--types` adds the type-checker where the canonical linter does not
 compile the code: `tsc --noEmit` for TypeScript (grouped under each
@@ -309,7 +313,44 @@ procoder cannot read is reported as unread, never as nothing waiting.
   story only repeats the answer. An incomplete story is refused by name
   while the rest still close.
 - `close epic <id>` / `close milestone <id>` — refuse while any child
-  is open; epic close warns on spec drift (never blocks on it).
+  is open; epic close warns on spec drift (never blocks on it). A
+  cancelled story (below) is finished, so it does not hold its epic.
+- **Dropping a story, and criteria that do not apply.** A criterion
+  that does not apply is written `- [-]`, keeping its text and a note
+  saying why: a close accepts it as satisfied without evidence (the way
+  Orbit's `not_applicable` is), though at least one criterion must
+  still be `- [x]` and any `- [ ]` still blocks. A story that was
+  dropped is `Status: cancelled YYYY-MM-DD`, written by a person: it is
+  finished but not done, so its criteria may stay open, epic and
+  sprint closes do not wait on it, the board and list show it as
+  cancelled, and `close story` refuses it rather than stamping `done`
+  over the drop. Only stories (bugs included) and todos take
+  `cancelled`; an epic or milestone is closed, or left open, by what
+  its children are. `migrate` carries the story to the workflow's
+  cancel transition and `- [-]` as `not_applicable`.
+- `push <draft>` — Orbit mode only: validate a draft with the file-mode
+  checks and create it in Orbit, refusing a duplicate by kind, title and
+  parent. See [Run the backlog in Kuvryn Orbit](orbit-backend.md).
+- `criterion <KEY>` / `criterion <KEY> <n> met|not_applicable|open`
+  with any of `--commit <sha>`, `--url <url>`, `--note <text>` — Orbit
+  mode only: list a story's criteria, or link evidence to criterion `n`
+  and set its state; `met` without linked evidence is refused.
+- `migrate [--apply | --verify | --cleanup]`, with
+  `--org O --project P --board B` and `--sprint-ends ID=YYYY-MM-DD` — move
+  a file backlog into Kuvryn Orbit, with its history dated as the files
+  and git record it. With no mode it is a dry run: it writes nothing, lists every item's target, and exits 1
+  on anything that would stop the apply. `--apply` replays it and can be
+  rerun after a stop. `--verify` checks Orbit against the files as they are
+  now. `--cleanup` stages the removal of the migrated files once verify
+  passes, and never commits. See
+  [Migrating an existing repository](orbit-backend.md#migrating-an-existing-repository).
+
+With `[backlog] backend = "orbit"` these subcommands read and write
+Kuvryn Orbit instead of `.procoder/backlog/`, with the same refusals.
+Creates print a draft for `push`; `stalled` and `close milestone` report
+NOT checked there, and `scope` is not available yet; see
+[Run the backlog in Kuvryn Orbit](orbit-backend.md), which lists what is
+not available yet.
 
 **`backlog scope`** — did the change stay where the plans said it would?
 
@@ -362,23 +403,36 @@ for is reported as NOT checked, never as unstalled.
   plans declaring no files, reports `scope NOT checked` — genuinely nothing
   to compare against, which is not the same as a change being surgical.
 
+#### `procoder orbit login`
+
+Prints the command that stores this repository's Orbit agent credential in
+the operating system's keychain (`security` on macOS, `secret-tool` on
+Linux), keyed to its `orbit_url`, `orbit_org` and `orbit_project`. procoder
+never runs it: you paste the token at the keychain's prompt. Afterwards,
+every Orbit-mode command in this repository reads that credential whenever
+`PROCODER_ORBIT_TOKEN` is unset, so several repositories on one machine each
+use their own project's agent. See
+[Run the backlog in Kuvryn Orbit](orbit-backend.md).
+
 #### `procoder sprint <sub>`
 
 Scope-boxed sprints over the backlog — a goal plus the stories pulled
 into it, no story points, no calendar enforcement.
 
 - `open <goal>` — refuses while another sprint is active (one active
-  sprint is the WIP limit); prints the sprint file.
+  sprint is the WIP limit); prints the sprint file. In Orbit mode it
+  creates and starts the sprint and needs `--ends YYYY-MM-DD`.
 - `pull <story-id>...` — commits stories to the active sprint; done,
-  missing, or already-committed stories are refused individually while
-  the rest still pull.
+  cancelled, missing, or already-committed stories are refused
+  individually while the rest still pull.
 - `carry <story-id> <reason>` — returns an unfinished story to the
   backlog with the reason recorded in the story file; no reason, no
   carry.
 - `status` — goal, committed stories, done/total and carried counts.
-- `close` — refuses while a committed story is neither done nor
-  carried; on success the sprint file gains a Result section with
-  committed/done/carried counts, plus a Retro scaffold (what slowed
+- `close` — refuses while a committed story is neither done, cancelled
+  nor carried; on success the sprint file gains a Result section with
+  committed/done/carried counts (and a cancelled line when a committed
+  story was dropped), plus a Retro scaffold (what slowed
   us, what we change, one adaptation worth keeping).
 - The retro is the price of the next sprint: `open` refuses while the
   last closed sprint's Retro is empty. A repo opts out with
@@ -647,7 +701,10 @@ so a failure is attributed to the test the framework failed rather than
 to a line that merely looks like one; a package that failed outside any
 test (a build error, a crash) is named by package, and each Go failure
 carries a bounded excerpt of its own output — the assertion, panic or
-build error — under the FAIL line, in the gate's finding as well. `--coverage` adds the
+build error — under the FAIL line, in the gate's finding as well. When the
+narrowed packages sit in a nested Go module (its own `go.mod`), `go test` runs
+once per module from that module's directory, and the detail is prefixed with
+the module; with no narrowed paths it covers the root module only. `--coverage` adds the
 percentage where the runner measures it natively (Go; pytest with
 pytest-cov); a number is reported, never enforced. With
 `--name <pattern>` narrows the run to matching tests — `-run` for Go,
@@ -813,6 +870,9 @@ evidence section.
   acceptance criterion is checked, the evidence section records what was
   run and what it proved, and the commit gate is clean — and it names
   exactly what is missing. Only a passing close moves `Status:` to closed.
+  A criterion that does not apply is `- [-]` (text and a note, no
+  evidence needed); a dropped task is `Status: cancelled YYYY-MM-DD`,
+  written by a person — `close` refuses it and never overwrites the drop.
 
 #### `procoder spec <sub>`
 

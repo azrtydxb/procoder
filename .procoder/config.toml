@@ -38,3 +38,10 @@ threshold = 10
 # The documentation obligation blocks the gate: a public-surface change
 # with no documentation change must be answered, not skipped.
 policy = "block"
+
+[backlog]
+backend = "orbit"
+orbit_url = "https://orbit.azrty.com"
+orbit_org = "de646343-8412-400f-8d4a-3b8efb1fbbbb"
+orbit_project = "PROC"
+orbit_board = "6ce7e916-96ae-43cc-ade5-eb0ecacbc529"

@@ -51,6 +51,357 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.14.0 — 2026-12-07
+
+_Backlogs with dropped stories, dropped criteria or a story carried out of a
+sprint and back in now migrate to Orbit and verify clean, and `todo close` no
+longer reads a quoted heading as a section._
+
+**Fixed — `todo close` read a quoted or fenced heading as the section.**
+([#347](https://github.com/azrtydxb/procoder/pull/347)) A task that quoted
+`## Acceptance criteria` in prose, or showed `## Evidence` in a code block,
+had that quote read as the section: the task closed with its real criterion
+unchecked, or with no evidence. A section heading now counts only as a line
+of its own, outside a fence, for every command that reads a section.
+Reported by [@XenaRathon](https://github.com/XenaRathon)
+([#336](https://github.com/azrtydxb/procoder/issues/336)), fixed by
+[@zerone0x](https://github.com/zerone0x).
+
+**Added — cancelled stories and todos, and criteria that do not apply.**
+([#373](https://github.com/azrtydxb/procoder/pull/373)) `Status: cancelled
+<date>` marks a dropped story or todo, and `- [-]` a criterion that no longer
+applies. `backlog migrate` carries both to Orbit as they are, where a done
+story with a dropped criterion used to stop `--apply` halfway with
+`checklist_incomplete`; the preview now names, before any write, a done item
+whose history Orbit cannot hold
+([#369](https://github.com/azrtydxb/procoder/issues/369)).
+
+**Fixed — `backlog migrate --verify` counted a story twice when it was carried
+out of a sprint and back in.** ([#374](https://github.com/azrtydxb/procoder/pull/374))
+Such a story names its sprint as `Sprint:` and as `Carried:`. `--apply` scoped
+it once, but `--verify` expected it twice and reported a scope mismatch that
+was not there, so `--cleanup` refused to remove the migrated files. The
+preview's story count had the same double count. Each now counts it once.
+
+## 3.13.0 — 2026-12-05
+
+_In Orbit mode, each repository on a machine can use its own project's agent
+credential, kept in the OS keychain._
+
+**Added — a credential per repository from the OS keychain.**
+([#371](https://github.com/azrtydxb/procoder/pull/371)) `PROCODER_ORBIT_TOKEN`
+is one variable per machine, so with several repositories bound to different
+Orbit projects, all but one sent the wrong project's token. When it is unset,
+procoder now reads the credential stored in the keychain (`security` on macOS,
+`secret-tool` on Linux) under the repository's `orbit_url`, `orbit_org` and
+`orbit_project`, and sends it only to that `orbit_url`. `procoder orbit login`
+prints the command that stores it; you paste the token at the keychain's
+prompt. A token in the environment still wins.
+
+**Fixed — the Orbit setup guide said procoder never needs the `transition`
+grant.** ([#371](https://github.com/azrtydxb/procoder/pull/371)) Under agent
+review (3.12.0) procoder moves the story it approved to done, which needs it.
+
+## 3.12.0 — 2026-12-05
+
+_In Orbit mode, a close finishes the story where the project lets an agent
+approve its own work. Needs Orbit 0.12.0._
+
+**Added — `todo close` and `backlog close story` approve and complete under
+Orbit agent review.**
+([#367](https://github.com/azrtydxb/procoder/pull/367)) Where the project's
+agent policy in Orbit allows agent review, the agent that submitted approves
+its own submission once procoder's gates pass, then moves the story to done
+through the workflow's transition that resolves it as done. Orbit counts it
+as an ordinary approval and its audit log records that an agent decided.
+Where agent review is refused, the default, the story waits for a person as
+before. Rerunning a close finishes an earlier submission, and finishes a
+story already approved whose move to done didn't land, without claiming it
+again. procoder approves only its own submission: another agent's is left
+with its reviewer.
+
+## 3.11.0 — 2026-12-04
+
+_Orbit mode, checked end to end against a live Orbit: specs read back
+correctly, milestones close, sprints record what they committed at start,
+and `procoder ask` reads specs kept in Orbit._
+
+**Fixed — every spec kept in Orbit read NOT ready in `spec check`.**
+([#364](https://github.com/azrtydxb/procoder/pull/364)) Orbit returns a stored document's Markdown with backslash
+escapes added (`\[S-1\]`), migration leaves a `procoder-id:` line at the end,
+and recorded answers are found under the spec's file name, not its Orbit
+title. Each of those failed a spec that had passed as a file. `spec check`,
+`plan check` and `backlog seed` now read the text as its author wrote it.
+
+**Fixed — `backlog push` and `backlog seed` in Orbit mode.**
+([#364](https://github.com/azrtydxb/procoder/pull/364)) `push` could not read a draft outside the repository root.
+When the spec or plan controller refused a draft, `push` pointed at a check
+that reads Orbit, not the draft. Now `push` reads the draft where it is and
+prints the controller's reasons. `seed` refused any spec title with a space
+and now takes it.
+
+**Fixed — a story awaiting review can't be carried, and procoder says so.**
+([#364](https://github.com/azrtydxb/procoder/pull/364)) Orbit refuses every agent write to an issue whose review is
+pending, and `sprint carry` relayed a bare `fence_required`. It now refuses
+by name before writing. `sprint close` explains that the review needs
+someone other than the agent's operator.
+
+**Added — `backlog close milestone` and milestones on the board.**
+([#365](https://github.com/azrtydxb/procoder/pull/365)) The close reads the milestone's issues, refuses while any
+isn't done, naming each, and otherwise tells you to mark it reached in
+Orbit. The board shows each epic under its milestone.
+
+**Added — `sprint open` commits stories before the sprint starts.**
+([#365](https://github.com/azrtydxb/procoder/pull/365)) In Orbit mode, `sprint open <goal> --ends <date> PROC-1
+PROC-2` adds the stories while the sprint is planned, then starts it, so
+Orbit counts them as committed at start. Before, every story was pulled after
+the start, and Orbit's report showed nothing committed. A later `sprint pull`
+is still a late add.
+
+**Added — `procoder ask` reads specs kept in Orbit.**
+([#365](https://github.com/azrtydxb/procoder/pull/365)) It puts their open questions to you with everything else.
+If Orbit can't be read, `ask` says so, exits 1, and keeps the labels on your
+recorded answers. The gate and the hooks still never contact Orbit.
+
+**Changed — the Orbit client is v0.9.0, and Go is 1.27.4.**
+([#365](https://github.com/azrtydxb/procoder/pull/365), [#362](https://github.com/azrtydxb/procoder/pull/362)) Production Orbit speaks API 0.9.0, and every
+Orbit-mode command warned that the old client was behind. Releases are built
+with Go 1.27.4.
+
+## 3.10.2 — 2026-12-04
+
+_3.10.0 and 3.10.1 were tagged but never published. This release carries
+everything in them, the Orbit backlog backend and
+`procoder backlog migrate`, and is the one to install._
+
+**Fixed — the release job builds with the Go that `go.mod` names.**
+([#361](https://github.com/azrtydxb/procoder/pull/361)) The job that builds
+and publishes the binaries used the runner's preinstalled Go. Once `go.mod`
+required Go 1.27, the 3.10.1 tag passed every test and then built nothing,
+because the job doesn't fetch a different compiler (`GOTOOLCHAIN=local`). It
+now installs the version `go.mod` names, as every test job does. A test fails
+if any CI job runs Go without installing it.
+
+## 3.10.1 — 2026-12-04
+
+_3.10.0 was tagged but never published: two of its tests could not run on
+Windows. This release carries everything in 3.10.0, the Orbit backlog
+backend and `procoder backlog migrate`, and is the one to install._
+
+**Fixed — two migration tests skip on Windows, where their setup can't
+exist.** ([#360](https://github.com/azrtydxb/procoder/pull/360)) One test
+needs a backlog file named `st*.md`, and Windows forbids `*` in a file name.
+The other replaces `git` with a POSIX shell script, which Windows doesn't run
+as a command. Both now skip there with that reason. procoder itself is
+unchanged.
+
+## 3.10.0 — 2026-12-04
+
+_The backlog can now live in Kuvryn Orbit instead of files, and
+`procoder backlog migrate` moves an existing file backlog there with its
+history intact._
+
+**Added — Kuvryn Orbit as the backlog backend.**
+([#349](https://github.com/azrtydxb/procoder/pull/349), [#350](https://github.com/azrtydxb/procoder/pull/350), [#352](https://github.com/azrtydxb/procoder/pull/352), [#355](https://github.com/azrtydxb/procoder/pull/355)) Set
+`[backlog] backend = "orbit"` with `orbit_url`, `orbit_org`, `orbit_project`
+and `orbit_board`, and put an agent credential in `PROCODER_ORBIT_TOKEN`. It
+is never read from config, and a token committed there blocks the gate.
+Milestones, epics, stories, bugs, todos, sprints, specs, plans and ADRs then
+live in Orbit. A create prints a draft for `procoder backlog push`.
+Acceptance-criterion evidence is linked per criterion with
+`procoder backlog criterion`. The closes keep their rigor: a story close
+still refuses without met criteria, linked evidence, and a clean gate. File
+mode is unchanged and still the default. docs/orbit-backend.md covers the
+setup, the credential grants, and what each command does in Orbit mode.
+procoder needs Orbit API 0.6.0 or newer and speaks 0.7.0. The agent contract stays at
+version 3: the rules text gains only the description of this backend,
+which governs nothing until a repository sets `backend = "orbit"`.
+
+**Added — `procoder backlog migrate` moves a file backlog into Orbit.**
+([#354](https://github.com/azrtydxb/procoder/pull/354), [#357](https://github.com/azrtydxb/procoder/pull/357), [#358](https://github.com/azrtydxb/procoder/pull/358)) Four steps: a dry run
+that writes nothing and lists what would be created; `--apply`, which
+writes everything with its real dates (when each story was created and
+finished, each sprint's start and close, each ADR's decision date) and can
+be rerun safely after an interruption; `--verify`, which compares every item
+in Orbit with its file; and `--cleanup`, which stages removal of the
+migrated files and the config switch, without committing. A busy row in
+Orbit (`409 lock_timeout`) is waited out instead of stopping the run.
+`--verify` compares Markdown the way Orbit stores it, so unchanged text is
+not reported as changed. The finished `.procoder/orbit-map.json` passes the
+gate as written. An old procoder ID still resolves through that map after
+cleanup. procoder's own backlog, 418 items, was migrated this way and
+verified.
+
+**Fixed — `sprint open --ends` counts both dates in Orbit's 56-day
+limit.** ([#353](https://github.com/azrtydxb/procoder/pull/353)) Orbit refuses a sprint whose end is 56 days
+after its start, because it counts the start and the end day. procoder
+accepted that date and created a sprint Orbit would not start. The limit is
+now 55 days away, as Orbit counts it.
+
+**Fixed — the tracked-tree gate on main and a test that raced the
+suite.** ([#351](https://github.com/azrtydxb/procoder/pull/351), [#356](https://github.com/azrtydxb/procoder/pull/356)) Eight Markdown files under
+`.procoder/` ended in a blank line that main's whole-tree gate flags. A
+security test planted its probe credential inside the repository and removed
+it while `go test ./...` was still listing packages, which could fail an
+unrelated run. It now plants it in a temporary repository.
+
+## 3.9.5 — 2026-11-09
+
+_The commit gate now lints and tests Go code in nested modules and no
+longer drops golangci-lint findings printed under relative paths; 3.9.4
+was tagged but never published, so this release carries its fixes._
+
+**Fixed — nested Go modules are linted and tested from their own go.mod.**
+([#340](https://github.com/azrtydxb/procoder/pull/340)) A file in a
+subdirectory with its own `go.mod` was blocked as not checked, because
+golangci-lint and `go test` ran once from the repository root, where
+that module is not visible. procoder now runs golangci-lint and `go test`
+once per Go module, each from its own `go.mod`, so those files are
+checked and the suite covers every module. It also passes
+`--path-mode=abs` only to a golangci-lint that knows the flag.
+
+**Fixed — golangci-lint findings are no longer dropped under config-relative paths.**
+([#340](https://github.com/azrtydxb/procoder/pull/340)) When golangci-lint
+printed paths relative to its config, which procoder places in a
+temporary directory for the baseline config, the findings matched no
+changed file and were silently discarded, so a real finding could pass
+the gate. Those paths are now resolved correctly and the findings reach
+the gate.
+
+**Fixed — the Windows test suite passes for the per-module path mapping.**
+([#345](https://github.com/azrtydxb/procoder/pull/345)) The tests for
+that path mapping used a fake root with no drive letter, which is not an
+absolute path on Windows, so the Windows suite failed and the 3.9.4
+release was never published. The tests now build their roots from a real
+temporary directory; the gate itself behaved correctly and is unchanged.
+
+## 3.9.4 — 2026-11-09
+
+_The commit gate now lints and tests Go code in nested modules, and no
+longer drops golangci-lint findings printed under relative paths._
+
+**Fixed — nested Go modules are linted and tested from their own go.mod.**
+([#340](https://github.com/azrtydxb/procoder/pull/340)) A file in a
+subdirectory with its own `go.mod` was blocked as not checked, because
+golangci-lint and `go test` ran once from the repository root, where
+that module is not visible. procoder now runs golangci-lint and `go test`
+once per Go module, each from its own `go.mod`, so those files are
+checked and the suite covers every module. It also passes
+`--path-mode=abs` only to a golangci-lint that knows the flag.
+
+**Fixed — golangci-lint findings are no longer dropped under config-relative paths.**
+([#340](https://github.com/azrtydxb/procoder/pull/340)) When golangci-lint
+printed paths relative to its config, which procoder places in a
+temporary directory for the baseline config, the findings matched no
+changed file and were silently discarded, so a real finding could pass
+the gate. Those paths are now resolved correctly and the findings reach
+the gate.
+
+## 3.9.3 — 2026-11-07
+
+_procoder no longer floods a CI container with formatter processes when
+the container may use fewer CPUs than its host has._
+
+**Fixed — the process budget follows the container's CPU quota.**
+([#338](https://github.com/azrtydxb/procoder/pull/338)) procoder sized
+how many formatter, secret-scan and SAST processes run at once by the
+number of cores the host has. A CI job container on a 256-core host that
+is allowed 16 CPUs therefore got a budget of 256: the gate started
+hundreds of prettier processes on 16 CPUs, they missed the 30-second
+formatter deadline, and the gate blocked on files it reported as not
+checked. procoder now caps the budget by the cgroup CPU quota (cgroup
+v2's `cpu.max`, or v1's CFS quota), rounding a fractional quota up, so
+that container runs 16 at a time and every file is checked.
+
+## 3.9.2 — 2026-10-26
+
+_The commit gate lints TypeScript in a repository whose TypeScript 7
+lives in a subdirectory, such as a `web/` app, instead of handing it to
+a parser that refuses it._
+
+**Fixed — a TypeScript 7 under a subdirectory decides the parser.**
+([#333](https://github.com/azrtydxb/procoder/pull/333)) procoder picks
+its own typescript-eslint beside TypeScript 6 when a repository's
+TypeScript is newer than typescript-eslint accepts, but it only looked
+for that TypeScript at the repository root. A repository with its
+frontend in `web/` had TypeScript 7 there, so procoder used the stock
+typescript-eslint, which refuses TypeScript 7, and the `.ts` and `.tsx`
+files went unlinted. procoder now looks for a TypeScript past the
+supported range anywhere in the tree (skipping `node_modules` and dot
+directories), so those files are linted by the parser that accepts them,
+and `procoder doctor` reports the parser it needs.
+
+## 3.9.1 — 2026-10-19
+
+_A commit from a linked worktree is judged by that worktree's own ignore
+lists and configs, and releases are built with Go 1.27.2._
+
+**Fixed — the commit gate judges a worktree by its own ignore lists.**
+([#327](https://github.com/azrtydxb/procoder/pull/327),
+[#326](https://github.com/azrtydxb/procoder/issues/326)) A commit made in
+a linked worktree, from a session whose working directory was another
+checkout, was blocked over files the worktree's `.prettierignore`
+excludes. procoder found the right repository, but it started prettier
+from the session's directory, and prettier reads its ignore file from
+the directory it starts in. biome finds its config the same way, and
+actionlint printed paths relative to the wrong directory. The formatter
+and actionlint now run in the repository being committed, so a stale
+root checkout no longer changes what the gate says about a worktree.
+
+**Changed — releases are built with Go 1.27.2.**
+([#327](https://github.com/azrtydxb/procoder/pull/327)) The pinned
+toolchain moves from 1.26.7 to the current Go release. The minimum Go
+version needed to build procoder from source stays at 1.23.
+
+## 3.9.0 — 2026-10-18
+
+_TypeScript 7 projects are linted instead of blocked, ESLint 10 is
+handled properly, a linter can be scoped out on purpose, and parallel
+golangci-lint runs wait instead of failing the gate._
+
+**Fixed — TypeScript 7 projects are linted, not blocked.**
+([#325](https://github.com/azrtydxb/procoder/pull/325),
+[#324](https://github.com/azrtydxb/procoder/issues/324)) typescript-eslint
+supports TypeScript only below 6.1, so npm refuses to install it into a
+TypeScript 7 project. Every `.ts` and `.tsx` file then blocked the
+commit gate as NOT checked, and nothing could be installed to clear it.
+Now, for a project on TypeScript 7, `procoder init` installs procoder's
+own copy outside the repository: typescript-eslint beside a TypeScript
+6, in the user cache. The baseline parses with that copy. TypeScript 7
+is the compiler rewritten in Go, not a new language, and the recommended
+rule set needs no type information. Type checking stays with the
+project: `procoder lint --types` runs its own `tsc`, TypeScript 7
+included.
+
+**Fixed — ESLint 10 projects get their own config, and a stale one is
+named.** ([#325](https://github.com/azrtydxb/procoder/pull/325))
+`eslint.config.mts` and `eslint.config.cts` now count as the project's
+config. Before, procoder's baseline overruled them. ESLint 9 and 10 do
+not read `.eslintrc*` files. A project whose only config is one of those
+now gets a finding that says so and links the migration guide, instead
+of "eslint failed: Oops! Something went wrong! :(".
+
+**Added — `[lint] skip_tools` scopes a linter out deliberately.**
+([#325](https://github.com/azrtydxb/procoder/pull/325),
+[#324](https://github.com/azrtydxb/procoder/issues/324)) Before this, the
+only way past a linter that did not apply was `[git] commit_gate =
+"report"`, which switched off every other check too. Now
+`skip_tools = ["typescript-eslint"]` turns off just that one linter. The
+skip stays visible: `procoder config` prints it as a relaxation, doctor
+shows the tool as n/a, `init` does not install it, and every file the
+linter would have read still says NOT linted at the gate. A name
+procoder does not run is reported, not ignored.
+
+**Fixed — a second golangci-lint on the machine waits instead of
+blocking the gate.** ([#325](https://github.com/azrtydxb/procoder/pull/325),
+[#324](https://github.com/azrtydxb/procoder/issues/324)) golangci-lint
+holds one lock per machine. With several worktrees or agents at work,
+the second run exited with "parallel golangci-lint is running", and the
+gate blocked the commit on a check that never ran. Both procoder's lint
+run and its complexity run now pass `--allow-serial-runners`, so a run
+that finds the lock taken waits for it. The existing lint deadline still
+bounds the wait.
+
 ## 3.8.0 — 2026-10-16
 
 _The SAST gate no longer saturates a machine running several agents,
