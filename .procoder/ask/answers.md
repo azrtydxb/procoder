@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-04 14:13 UTC. procoder reads this
+Written 2026-12-09 17:28 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -377,6 +377,23 @@ Key: 612a37231e9b
 Question: Label #209 and #211 roadmap alongside #194?
 
 Answer: yes, label both
+
+## [decision] decisions.md
+
+Key: 635fa182545e
+Question: Who releases the sprint-scope verify fix
+
+The fix (branch fix/migrate-sprint-scope-once) unblocks momo's Orbit cleanup;
+another agent is also working on procoder.
+
+Pascal (2026-12-07): this session releases it.
+
+- This session merges the PR and cuts the release itself, then updates the
+  plugin and finishes the momo cleanup. (recommended)
+- This session stops at a merged PR; the other procoder agent ships it in its
+  next release.
+
+Answer: This session merges the PR and cuts the release itself (Pascal, 2026-12-07). Done: the fix shipped as #374 in 3.14.0.
 
 ## (no longer asked)
 
