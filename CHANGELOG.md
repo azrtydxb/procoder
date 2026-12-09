@@ -51,6 +51,20 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.14.1 — 2026-12-09
+
+_Orbit mode talks to the server through a client thirteen API versions newer,
+and no longer warns that the client is far behind an up-to-date Orbit._
+
+**Changed — the Orbit client moves from API 0.12.0 to 0.25.0.**
+([#377](https://github.com/azrtydxb/procoder/pull/377)) Every Orbit-mode
+command warned that the server's API was newer than procoder's client, and
+against today's Orbit that client was fourteen versions behind. procoder
+now builds against `kuvryn-orbit-go` v0.25.0, the newest client published.
+Production Orbit speaks API 0.26.0, whose client was never published, so a
+one-version warning remains until a newer client is published
+([Kuvryn-Orbit#771](https://github.com/azrtydxb/Kuvryn-Orbit/issues/771)).
+
 ## 3.14.0 — 2026-12-07
 
 _Backlogs with dropped stories, dropped criteria or a story carried out of a
