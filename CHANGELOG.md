@@ -62,8 +62,7 @@ command warned that the server's API was newer than procoder's client, and
 against today's Orbit that client was fourteen versions behind. procoder
 now builds against `kuvryn-orbit-go` v0.25.0, the newest client published.
 Production Orbit speaks API 0.26.0, whose client was never published, so a
-one-version warning remains until a newer client is published
-([Kuvryn-Orbit#771](https://github.com/azrtydxb/Kuvryn-Orbit/issues/771)).
+one-version warning remains until a newer client is published.
 
 ## 3.14.0 — 2026-12-07
 
