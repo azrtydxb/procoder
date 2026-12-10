@@ -51,6 +51,31 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.15.0 — 2026-12-10
+
+_Orbit mode stops warning when the server is a newer minor API version, so
+an Orbit upgrade no longer calls for a procoder upgrade unless it changes
+the major version._
+
+**Changed — a newer Orbit minor version is no longer a warning.**
+([#385](https://github.com/azrtydxb/procoder/pull/385)) Every Orbit-mode
+command printed "the server speaks API …, newer than this client's …"
+whenever Orbit had moved one minor version ahead. Orbit releases those
+often, sometimes several in a day, and the Orbit client itself rates a newer
+minor as compatible, so the warning flagged nothing broken and turned each
+Orbit release into a procoder release. A newer minor now passes without a
+word; a different major version is still refused, naming both. Newer
+clients reach procoder as dependency updates on main and ship with the
+next release. `docs/orbit-backend.md` says this under "Which Orbit versions
+work".
+
+**Changed — the Orbit client moves from API 0.28.0 to 0.29.0.**
+([#384](https://github.com/azrtydxb/procoder/pull/384)) procoder builds
+against `kuvryn-orbit-go` v0.29.0, which matches what production Orbit
+reports today. In that API a document's project became optional; procoder
+always creates documents inside a project, so the requests it sends are
+unchanged.
+
 ## 3.14.2 — 2026-12-10
 
 _Orbit mode's client now matches the API version production Orbit runs, so
