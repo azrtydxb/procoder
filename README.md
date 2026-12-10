@@ -26,6 +26,13 @@ Cursor, Windsurf, Cline, Kilo Code, Roo, Kiro, Codex CLI, Copilot CLI,
 Gemini, OpenCode, and anything that reads `AGENTS.md`. See
 [Every agent](https://procoder.azrty.com/portability/).
 
+Outside Claude Code, for the commit gate in a git hook or your own terminal,
+install the binary with Homebrew (macOS and Linux):
+
+```
+brew install azrtydxb/tap/procoder
+```
+
 ## Before / after
 
 Without Procoder, "done" is whatever the agent last said. With it, done
