@@ -389,7 +389,7 @@ func (p pusher) decision(d Draft) int {
 	}
 	created, _, err := p.c.C.CreateDocument(p.ctx,
 		orbitclient.CreateDocumentParams{IdempotencyKey: orbit.Key(p.c.ProjectID, "decision", d.Title)},
-		&orbitclient.DocumentCreate{ProjectId: p.c.ProjectID, Kind: "decision", Title: d.Title, Record: rec})
+		&orbitclient.DocumentCreate{ProjectId: ptr(p.c.ProjectID), Kind: "decision", Title: d.Title, Record: rec})
 	if err != nil {
 		return p.refuse(err)
 	}
@@ -406,7 +406,7 @@ func (p pusher) document(d Draft) int {
 	}
 	created, _, err := p.c.C.CreateDocument(p.ctx,
 		orbitclient.CreateDocumentParams{IdempotencyKey: orbit.Key(p.c.ProjectID, d.Kind, d.Title)},
-		&orbitclient.DocumentCreate{ProjectId: p.c.ProjectID, Kind: d.Kind, Title: d.Title, BodyMarkdown: ptr(d.body())})
+		&orbitclient.DocumentCreate{ProjectId: ptr(p.c.ProjectID), Kind: d.Kind, Title: d.Title, BodyMarkdown: ptr(d.body())})
 	if err != nil {
 		return p.refuse(err)
 	}

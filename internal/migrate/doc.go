@@ -12,7 +12,7 @@ import (
 // document; the body carries the marker as its last line.
 func (r *Runner) docCreate(it *Item) error {
 	c := r.Conn
-	body := &orbitclient.DocumentCreate{ProjectId: c.ProjectID, Title: it.Title}
+	body := &orbitclient.DocumentCreate{ProjectId: ptr(c.ProjectID), Title: it.Title}
 	switch it.Kind {
 	case KADR:
 		body.Kind = "decision"

@@ -743,7 +743,7 @@ func TestFakeOrbitEnforcesTheDocumentContract(t *testing.T) {
 	o := newOrbit(t)
 	c, ctx := o.conn, context.Background()
 	create := func(at string, rec *orbitclient.DecisionRecordCreate) (*orbitclient.Document, error) {
-		body := &orbitclient.DocumentCreate{ProjectId: c.ProjectID, Kind: "decision", Title: "r", Record: rec}
+		body := &orbitclient.DocumentCreate{ProjectId: ptr(c.ProjectID), Kind: "decision", Title: "r", Record: rec}
 		if at != "" {
 			body.OccurredAt = &at
 		}
@@ -827,11 +827,11 @@ func TestFakeOrbitEnforcesTheDocumentContract(t *testing.T) {
 	// A document title is at most 200 characters; actor needs a time.
 	long := strings.Repeat("x", 201)
 	if _, _, err := c.C.CreateDocument(ctx, orbitclient.CreateDocumentParams{IdempotencyKey: "k-long"},
-		&orbitclient.DocumentCreate{ProjectId: c.ProjectID, Kind: "spec", Title: long}); code(err) != "validation_failed" {
+		&orbitclient.DocumentCreate{ProjectId: ptr(c.ProjectID), Kind: "spec", Title: long}); code(err) != "validation_failed" {
 		t.Errorf("a long title: %v", err)
 	}
 	if _, _, err := c.C.CreateDocument(ctx, orbitclient.CreateDocumentParams{IdempotencyKey: "k-actor"},
-		&orbitclient.DocumentCreate{ProjectId: c.ProjectID, Kind: "spec", Title: "t", Actor: ptr("Ada")}); code(err) != "validation_failed" {
+		&orbitclient.DocumentCreate{ProjectId: ptr(c.ProjectID), Kind: "spec", Title: "t", Actor: ptr("Ada")}); code(err) != "validation_failed" {
 		t.Errorf("an actor without a time: %v", err)
 	}
 	o.b.NoHistory = true
