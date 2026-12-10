@@ -140,7 +140,7 @@ func (s session) orbitLogin() int {
 // could not and returns nil with the exit code.
 func (s session) orbitOpen(cfg config.Config) (*orbit.Conn, context.Context, int) {
 	ctx := context.Background()
-	conn, err := orbit.Open(ctx, cfg, s.env.Read, version, s.out)
+	conn, err := orbit.Open(ctx, cfg, s.env.Read, version)
 	if err != nil {
 		s.out(orbit.Redact(err.Error()))
 		return nil, ctx, 1

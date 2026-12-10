@@ -55,9 +55,16 @@ type Conn struct {
 }
 
 // Open binds the credential, builds the client, and checks the server and
-// the project. cliVersion names procoder in the User-Agent. warn receives
-// the one non-fatal finding: a server newer in its minor API version.
-func Open(ctx context.Context, cfg config.Config, env func(string) string, cliVersion string, warn func(string)) (*Conn, error) {
+// the project. cliVersion names procoder in the User-Agent.
+//
+// A server on a different major API version is an error. A server newer
+// only in its minor version is not reported at all: the client library
+// rates that compatible (orbitclient.Compare: "the client works, but cannot
+// use what the server added"), and procoder uses only what it was built
+// against. A newer client arrives as a dependency update on main and ships
+// with the next release that carries a real change; warning on every
+// command until then made each Orbit minor release a procoder release.
+func Open(ctx context.Context, cfg config.Config, env func(string) string, cliVersion string) (*Conn, error) {
 	t, err := Bind(cfg, env)
 	if err != nil {
 		return nil, err
@@ -89,9 +96,6 @@ func Open(ctx context.Context, cfg config.Config, env func(string) string, cliVe
 			return nil, errors.New("Orbit refused: " + inc.Reason)
 		}
 		return nil, errors.New(Describe(err))
-	}
-	if compat.Warning != "" && warn != nil {
-		warn("Orbit: " + compat.Warning)
 	}
 	conn := &Conn{APIVersion: compat.ServerAPIVersion, C: c, Org: cfg.OrbitOrg, ProjectKey: cfg.OrbitProject, BoardID: cfg.OrbitBoard,
 		Types: map[string]string{}, URL: strings.TrimRight(t.URL, "/")}

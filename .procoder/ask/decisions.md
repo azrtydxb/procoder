@@ -793,3 +793,17 @@ Pascal (2026-12-07): this session releases it.
   plugin and finishes the momo cleanup. (recommended)
 - This session stops at a merged PR; the other procoder agent ships it in its
   next release.
+
+## How procoder follows Orbit's minor API versions
+
+Orbit publishes a client for every API minor version, sometimes several a
+day, and procoder warned on every Orbit command whenever the server was a
+minor version ahead. Two releases in two days (3.14.1, 3.14.2) existed only
+to silence that warning; the client library itself rates a newer minor as
+compatible.
+
+- Stop warning on a newer minor (a different major still refuses); a gomod
+  Dependabot entry opens client bumps, which merge to main and ship with
+  the next release that carries a real change. (recommended)
+- Keep the warning; bumps still ride along to the next real release.
+- Warn only once procoder falls five or more minor versions behind.

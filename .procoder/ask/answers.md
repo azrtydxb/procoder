@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-09 17:28 UTC. procoder reads this
+Written 2026-12-10 08:44 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -71,6 +71,25 @@ Key: 15d3d463178f
 Question: Track the flaky e2eprobe test?
 
 Answer: Fix it now — plant the credential in a temporary repository (Pascal, 2026-12-04)
+
+## [decision] decisions.md
+
+Key: 1fa19a825d48
+Question: How procoder follows Orbit's minor API versions
+
+Orbit publishes a client for every API minor version, sometimes several a
+day, and procoder warned on every Orbit command whenever the server was a
+minor version ahead. Two releases in two days (3.14.1, 3.14.2) existed only
+to silence that warning; the client library itself rates a newer minor as
+compatible.
+
+- Stop warning on a newer minor (a different major still refuses); a gomod
+  Dependabot entry opens client bumps, which merge to main and ship with
+  the next release that carries a real change. (recommended)
+- Keep the warning; bumps still ride along to the next real release.
+- Warn only once procoder falls five or more minor versions behind.
+
+Answer: Stop warning on a newer minor; a gomod Dependabot entry opens client bumps, which merge to main and ship with the next real release. procoder doctor was proposed to show the gap, but doctor never contacts a server, so the red Dependabot PR is the signal instead. 3.14.3 still ships v0.29.0 now. (Pascal, 2026-12-10)
 
 ## (no longer asked)
 
@@ -275,6 +294,13 @@ Key: 4492374ff766
 Question: File the two Orbit activity-feed problems?
 
 Answer: File both (Pascal, 2026-12-04)
+
+## [lint] internal/orbit/orbit.go:153
+
+Key: 50fd66883d00
+Question: ST1005: error strings should not be capitalized (staticcheck) (lint) — is this finding worth fixing here, or a false positive to be explained?
+
+Answer: False positive: "Orbit" is the product's name, a proper noun, and every Orbit error procoder prints starts with it. (Pascal, 2026-12-10)
 
 ## [decision] decisions.md
 
@@ -823,6 +849,13 @@ Key: da2ab5da8026
 Question: Q1: Should COPILOT-LEAKS.md be merged into LESSONS.md, or kept separate? Keeping it separate means two files to check; merging means the lessons check sees raw Copilot findings that need classification first. -- A: Keep separate. Raw Copilot notes need a human step to become a real lesson (classify the class: mechanical/judgment/taste, name the adaptation). Merging skips that step.
 
 Answer: Keep separate. Raw Copilot notes need a human step to become a real lesson (classify the class: mechanical/judgment/taste, name the adaptation). Merging skips that step.
+
+## [lint] internal/orbit/orbit.go:129
+
+Key: dad17ea6ed22
+Question: ST1005: error strings should not be capitalized (staticcheck) (lint) — is this finding worth fixing here, or a false positive to be explained?
+
+Answer: False positive: "Orbit" is the product's name, a proper noun, and every Orbit error procoder prints starts with it. (Pascal, 2026-12-10)
 
 ## [spec] marketplace-strategy
 

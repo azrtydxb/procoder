@@ -26,7 +26,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	srv := orbittest.New(t)
 	b := srv.WithBacklog()
-	conn, err := orbit.Open(context.Background(), srv.Config(), srv.Env(), "test", nil)
+	conn, err := orbit.Open(context.Background(), srv.Config(), srv.Env(), "test")
 	if err != nil {
 		t.Fatal(err)
 	}

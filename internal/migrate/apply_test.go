@@ -261,7 +261,7 @@ func TestMigrateRefusesAnOlderOrbit(t *testing.T) {
 			r := fixture(t)
 			o := newOrbit(t)
 			o.srv.APIVersion = c.version
-			conn, err := orbit.Open(context.Background(), o.srv.Config(), o.srv.Env(), "test", nil)
+			conn, err := orbit.Open(context.Background(), o.srv.Config(), o.srv.Env(), "test")
 			if err != nil {
 				t.Fatal(err)
 			}

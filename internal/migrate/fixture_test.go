@@ -2,7 +2,6 @@ package migrate
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -163,7 +162,7 @@ func newOrbit(t *testing.T) *orbitFixture {
 	srv := orbittest.New(t)
 	b := srv.WithBacklog()
 	b.Now = func() time.Time { return runNow }
-	conn, err := orbit.Open(context.Background(), srv.Config(), srv.Env(), "test", nil)
+	conn, err := orbit.Open(context.Background(), srv.Config(), srv.Env(), "test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,16 +182,6 @@ func (o *orbitFixture) opts(hook func(string) error) Options {
 func (o *orbitFixture) apply(r *repo, hook func(string) error) int {
 	o.out = nil
 	return Apply(context.Background(), o.conn, r.root, o.opts(hook), o.print)
-}
-
-// body decodes a recorded request body into a generic map.
-func body(t *testing.T, raw []byte) map[string]any {
-	t.Helper()
-	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
-		t.Fatalf("not JSON: %s", raw)
-	}
-	return m
 }
 
 func (r *repo) read(rel string) string {
