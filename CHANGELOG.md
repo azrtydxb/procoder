@@ -51,6 +51,18 @@ Rules that earn their place:
   handle opened none of what its paragraph cites.
 -->
 
+## 3.14.2 — 2026-12-10
+
+_Orbit mode's client now matches the API version production Orbit runs, so
+Orbit-mode commands stop warning that the server is newer._
+
+**Changed — the Orbit client moves from API 0.25.0 to 0.28.0.**
+([#382](https://github.com/azrtydxb/procoder/pull/382)) Since 3.14.1,
+production Orbit has moved to API 0.28.0, and every Orbit-mode command again
+warned that the server was newer than procoder's client. procoder now builds
+against `kuvryn-orbit-go` v0.28.0, the client for the API version the server
+reports, and the warning is gone.
+
 ## 3.14.1 — 2026-12-09
 
 _Orbit mode talks to the server through a client thirteen API versions newer,
