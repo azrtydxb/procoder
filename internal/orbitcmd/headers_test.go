@@ -84,12 +84,12 @@ func TestOrbitClientHeaders(t *testing.T) {
 	t.Run("a different major apiVersion refuses, naming both", func(t *testing.T) {
 		s := orbittest.New(t)
 		s.APIVersion = "1.0.0"
-		_, err := orbit.Open(ctx, s.Config(), s.Env(), "test", nil)
+		_, err := orbit.Open(ctx, s.Config(), s.Env(), "test")
 		if err == nil || !strings.Contains(err.Error(), "1.0.0") || !strings.Contains(err.Error(), orbitclient.SpecVersion) {
 			t.Fatalf("want a refusal naming 1.0.0 and %s, got %v", orbitclient.SpecVersion, err)
 		}
 	})
-	t.Run("a newer minor warns and continues", func(t *testing.T) {
+	t.Run("a newer minor continues, reading the server's version", func(t *testing.T) {
 		s := orbittest.New(t)
 		// One minor past the client's own version, so the case stays
 		// "newer" through every client bump (it was a literal 0.9.0, which
@@ -100,12 +100,14 @@ func TestOrbitClientHeaders(t *testing.T) {
 		}
 		newer := fmt.Sprintf("%d.%d.0", major, minor+1)
 		s.APIVersion = newer
-		var warned []string
-		if _, err := orbit.Open(ctx, s.Config(), s.Env(), "test", func(w string) { warned = append(warned, w) }); err != nil {
-			t.Fatal(err)
+		// No warning: a newer minor is compatible, and the client update
+		// rides along to the next release instead of forcing one.
+		conn, err := orbit.Open(ctx, s.Config(), s.Env(), "test")
+		if err != nil {
+			t.Fatalf("a server one minor ahead must open, got %v", err)
 		}
-		if len(warned) != 1 || !strings.Contains(warned[0], newer) {
-			t.Fatalf("want one warning naming %s, got %v", newer, warned)
+		if conn.APIVersion != newer {
+			t.Fatalf("Conn.APIVersion = %q, want the server's %s", conn.APIVersion, newer)
 		}
 	})
 	t.Run("go.mod requires the client at a release tag", func(t *testing.T) {

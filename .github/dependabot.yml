@@ -17,3 +17,16 @@ updates:
     schedule:
       interval: weekly
       day: monday
+
+  # The Orbit client (kuvryn-orbit-go) is procoder's one Go dependency, and
+  # Orbit publishes a client for every API minor version, sometimes several
+  # in a day. Within a major version a newer server is compatible, so the
+  # bump is not a release: a minor or patch merges itself once the required
+  # checks pass (dependabot-automerge.yml) and ships with the next release
+  # that carries a real change. A bump that no longer builds stays open as
+  # a red PR, which is the signal that the client changed a type.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday

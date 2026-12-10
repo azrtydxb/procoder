@@ -112,6 +112,16 @@ The procoder daemon reads it too when a command it runs has no token in the
 environment. Its socket is yours alone, so that gives no one a credential
 they couldn't already read.
 
+### Which Orbit versions work
+
+Every Orbit-mode command first reads the server's API version. A server on
+a different major version is refused, naming both versions. A server newer
+only in its minor version works without a word: procoder uses only what its
+client was built against, and the newer client reaches procoder as a
+dependency update on main, shipped with the next release that carries a
+real change. So an Orbit upgrade within one major version does not need a
+procoder upgrade.
+
 ## Day to day
 
 ### Creating work: draft, then push

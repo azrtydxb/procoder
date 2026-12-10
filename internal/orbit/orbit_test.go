@@ -27,7 +27,7 @@ func open(t *testing.T, s *orbittest.Server, cfgURL, envURL string) (*orbit.Conn
 		}
 		return ""
 	}
-	return orbit.Open(context.Background(), cfg, env, "test", nil)
+	return orbit.Open(context.Background(), cfg, env, "test")
 }
 
 // proved by: comparing the raw strings, accepting userinfo, or following a
@@ -87,7 +87,7 @@ func TestOrbitURLMustMatchEnv(t *testing.T) {
 				return s.URL
 			}
 			return ""
-		}, "test", nil)
+		}, "test")
 		if err == nil || !strings.Contains(err.Error(), orbit.EnvToken) {
 			t.Fatalf("want a refusal naming %s, got %v", orbit.EnvToken, err)
 		}
@@ -208,7 +208,7 @@ func TestOrbitCredentialFromTheKeychain(t *testing.T) {
 
 	t.Run("stored for this binding", func(t *testing.T) {
 		read := stubKeyring(t, map[string]string{account: orbittest.Token})
-		if _, err := orbit.Open(context.Background(), cfg, none, "test", nil); err != nil {
+		if _, err := orbit.Open(context.Background(), cfg, none, "test"); err != nil {
 			t.Fatalf("open: %v", err)
 		}
 		if len(*read) != 1 || (*read)[0] != account {

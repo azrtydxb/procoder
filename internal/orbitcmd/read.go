@@ -340,7 +340,7 @@ func StatusLines(ctx context.Context, cfg config.Config, env func(string) string
 	if env == nil {
 		return []string{"Orbit: not checked (no environment to read the credential from)"}
 	}
-	c, err := orbit.Open(ctx, cfg, env, version, nil)
+	c, err := orbit.Open(ctx, cfg, env, version)
 	if err != nil {
 		return []string{"sprint: " + notChecked(err)}
 	}

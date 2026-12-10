@@ -116,7 +116,7 @@ func (s session) migrateTarget(root string, cfg config.Config) (string, bool) {
 	if cfg.OrbitOrg == "" || cfg.OrbitProject == "" || cfg.OrbitBoard == "" {
 		return "Orbit: not checked (pass --org, --project and --board to check the target)", false
 	}
-	conn, err := orbit.Open(context.Background(), cfg, s.env.Read, version, s.out)
+	conn, err := orbit.Open(context.Background(), cfg, s.env.Read, version)
 	if err != nil {
 		return "Orbit: not checked (" + orbit.Redact(err.Error()) + ")", false
 	}
