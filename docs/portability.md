@@ -233,7 +233,7 @@ All tiers assume the `procoder` binary is reachable. Claude Code gets it
 via the plugin automatically; for every other host, put the right
 `procoder` from the release on PATH: `brew install azrtydxb/tap/procoder`
 on macOS and Linux (then `brew upgrade procoder`; the tap follows each
-release within the hour), or the release binary for your platform, or
+release within minutes), or the release binary for your platform, or
 `go install`. The instruction
 tier degrades gracefully: without the binary the rules still shape
 behaviour, and the agent is told what to install.

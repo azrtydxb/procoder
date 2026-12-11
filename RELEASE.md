@@ -100,7 +100,12 @@ The `release` job in `.github/workflows/ci.yml` runs on the tag push: it
 takes the changelog entry as the release notes, builds the five platform
 binaries **from the tagged commit** via `scripts/build-dist.sh` (the
 version is stamped into the binary through `-ldflags`), and publishes
-them with `SHA256SUMS` under the GitHub release.
+them with `SHA256SUMS` under the GitHub release. Its last step starts the
+`update-procoder` workflow in `azrtydxb/homebrew-tap`, which regenerates
+the formula from that release, using the `HOMEBREW_TAP_TOKEN` secret (a
+fine-grained token with Actions: write on the tap only). The release is
+already published by then, so a red step there means only the tap is
+behind: run the tap's workflow by hand and renew the token.
 
 Do not build release binaries on a machine and do not commit `dist/`.
 Binaries were committed once, at a cost of 39MB of history per release —
@@ -146,3 +151,4 @@ you, for anything that ships.
 | `main` rejects the push                               | 6: it is a pull request                                        |
 | release job "refusing to publish empty release notes" | 3: the entry is whitespace                                     |
 | a tag at a commit main does not contain               | 7: delete, re-tag the merged commit, push                      |
+| release job "HOMEBREW_TAP_TOKEN is not set"           | 8: add or renew the secret; run the tap workflow by hand       |

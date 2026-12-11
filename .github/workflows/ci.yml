@@ -641,6 +641,26 @@ jobs:
             /tmp/assets/procoder-linux-arm64 \
             /tmp/assets/procoder-windows-amd64.exe \
             /tmp/assets/SHA256SUMS
+      - name: the Homebrew tap picks up the release
+        env:
+          # A fine-grained token scoped to azrtydxb/homebrew-tap with
+          # Actions: write, and nothing else. github.token cannot start a
+          # workflow in another repository.
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          # The tap's own hourly schedule never fired once in its first
+          # eleven hours, re-registered or not, and a tap that silently
+          # stops updating leaves every brew user on an old release. So the
+          # release starts the update itself. The tap workflow reads the
+          # release published in the step above, so it runs after it.
+          #
+          # Red rather than skipped when the token is missing: the release
+          # is already out, and a green job would say the tap has it too.
+          if [ -z "$GH_TOKEN" ]; then
+            echo "HOMEBREW_TAP_TOKEN is not set — the tap was not updated; run update-procoder in azrtydxb/homebrew-tap by hand" >&2
+            exit 1
+          fi
+          gh workflow run update-procoder.yml -R azrtydxb/homebrew-tap
 
   docs:
     # Build and publish the documentation site — domain 5's delivery leg.
