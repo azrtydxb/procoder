@@ -821,3 +821,15 @@ succeeded.
 - Keep the hourly cron, check again a day later, and start the workflow by
   hand after each release until then.
 - Both: the release job triggers the tap and the cron stays as a backup.
+
+## What the release job authenticates to the Homebrew tap with
+
+The fine-grained token behind HOMEBREW_TAP_TOKEN expires in a year at most
+(the azrtydxb organization's limit), and the release breaks the day it
+lapses.
+
+- A private GitHub App (azrtydxb-tap-updater) installed on the tap alone
+  with Actions: write; the release job mints a one-hour token from its
+  key, which does not expire. (recommended)
+- Lift the organization's token lifetime limit and create a token that
+  never expires.
