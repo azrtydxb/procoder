@@ -807,3 +807,17 @@ compatible.
   the next release that carries a real change. (recommended)
 - Keep the warning; bumps still ride along to the next real release.
 - Warn only once procoder falls five or more minor versions behind.
+
+## How the Homebrew tap learns of a release
+
+azrtydxb/homebrew-tap regenerates its formula with an `update-procoder`
+workflow. Its hourly schedule never fired once in eleven hours, including
+three hours after it was re-registered, while every run started by hand
+succeeded.
+
+- procoder's release job starts the tap workflow after publishing, with a
+  fine-grained token (Actions: write on the tap only) in a
+  HOMEBREW_TAP_TOKEN secret; the tap's cron goes. (recommended)
+- Keep the hourly cron, check again a day later, and start the workflow by
+  hand after each release until then.
+- Both: the release job triggers the tap and the cron stays as a backup.

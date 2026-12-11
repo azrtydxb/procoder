@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-10 08:44 UTC. procoder reads this
+Written 2026-12-11 04:15 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -295,7 +295,7 @@ Question: File the two Orbit activity-feed problems?
 
 Answer: File both (Pascal, 2026-12-04)
 
-## [lint] internal/orbit/orbit.go:153
+## (no longer asked)
 
 Key: 50fd66883d00
 Question: ST1005: error strings should not be capitalized (staticcheck) (lint) — is this finding worth fixing here, or a false positive to be explained?
@@ -455,6 +455,25 @@ Key: 6a10163993b1
 Question: The principles hook delivers 2KB of a 10KB document — what do we do about it?
 
 Answer: Option 1 — measure both mechanisms, then fix the delivery. Done in #266 (merged): the PostToolUse payload is budgeted to the preview size (a keep part competes under the reserved limit, and what cannot fit is named in the omission notice), the SessionStart payload is left whole and made checkable, with the receipt check pinned inside the inlined window.
+
+## [decision] decisions.md
+
+Key: 732ea67b3c2e
+Question: How the Homebrew tap learns of a release
+
+azrtydxb/homebrew-tap regenerates its formula with an `update-procoder`
+workflow. Its hourly schedule never fired once in eleven hours, including
+three hours after it was re-registered, while every run started by hand
+succeeded.
+
+- procoder's release job starts the tap workflow after publishing, with a
+  fine-grained token (Actions: write on the tap only) in a
+  HOMEBREW_TAP_TOKEN secret; the tap's cron goes. (recommended)
+- Keep the hourly cron, check again a day later, and start the workflow by
+  hand after each release until then.
+- Both: the release job triggers the tap and the cron stays as a backup.
+
+Answer: the release job triggers the tap; the cron goes. (Pascal, 2026-12-11)
 
 ## (no longer asked)
 
@@ -850,7 +869,7 @@ Question: Q1: Should COPILOT-LEAKS.md be merged into LESSONS.md, or kept separat
 
 Answer: Keep separate. Raw Copilot notes need a human step to become a real lesson (classify the class: mechanical/judgment/taste, name the adaptation). Merging skips that step.
 
-## [lint] internal/orbit/orbit.go:129
+## (no longer asked)
 
 Key: dad17ea6ed22
 Question: ST1005: error strings should not be capitalized (staticcheck) (lint) — is this finding worth fixing here, or a false positive to be explained?
