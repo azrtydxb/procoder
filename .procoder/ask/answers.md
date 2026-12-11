@@ -1,6 +1,6 @@
 # What a human decided
 
-Written 2026-12-11 04:15 UTC. procoder reads this
+Written 2026-12-11 04:47 UTC. procoder reads this
 file to avoid asking a question twice; edit an answer here to change what
 it believes. Reword the question and it will be asked again.
 
@@ -260,6 +260,23 @@ Question: Orbit backend: what does a procoder close do in Orbit?
 - transition the issue straight to done after procoder's own checks pass.
 
 Answer: submit evidence as an Orbit Submission and let a human approve the review in Orbit. (Pascal, 2026-12-02)
+
+## [decision] decisions.md
+
+Key: 3e1f28ce0ab2
+Question: What the release job authenticates to the Homebrew tap with
+
+The fine-grained token behind HOMEBREW_TAP_TOKEN expires in a year at most
+(the azrtydxb organization's limit), and the release breaks the day it
+lapses.
+
+- A private GitHub App (azrtydxb-tap-updater) installed on the tap alone
+  with Actions: write; the release job mints a one-hour token from its
+  key, which does not expire. (recommended)
+- Lift the organization's token lifetime limit and create a token that
+  never expires.
+
+Answer: the GitHub App; an expiring token is not acceptable. (Pascal, 2026-12-11)
 
 ## (no longer asked)
 

@@ -641,25 +641,33 @@ jobs:
             /tmp/assets/procoder-linux-arm64 \
             /tmp/assets/procoder-windows-amd64.exe \
             /tmp/assets/SHA256SUMS
+      # A one-hour token from the azrtydxb-tap-updater GitHub App, installed
+      # on azrtydxb/homebrew-tap alone with Actions: write. An app key does
+      # not expire, where a personal token is capped at a year by the
+      # organization and would break the release the day it lapsed.
+      # github.token cannot start a workflow in another repository.
+      #
+      # app-id rather than client-id: v3 accepts both and calls app-id
+      # deprecated, but actionlint (gate) still knows only app-id and
+      # rejects client-id. Pinned to v3, so the deprecation cannot bite.
+      - name: a token that can start the tap's workflow
+        id: tap-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.TAP_APP_ID }}
+          private-key: ${{ secrets.TAP_APP_PRIVATE_KEY }}
+          owner: azrtydxb
+          repositories: homebrew-tap
+          permission-actions: write
       - name: the Homebrew tap picks up the release
         env:
-          # A fine-grained token scoped to azrtydxb/homebrew-tap with
-          # Actions: write, and nothing else. github.token cannot start a
-          # workflow in another repository.
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
         run: |
           # The tap's own hourly schedule never fired once in its first
           # eleven hours, re-registered or not, and a tap that silently
           # stops updating leaves every brew user on an old release. So the
           # release starts the update itself. The tap workflow reads the
           # release published in the step above, so it runs after it.
-          #
-          # Red rather than skipped when the token is missing: the release
-          # is already out, and a green job would say the tap has it too.
-          if [ -z "$GH_TOKEN" ]; then
-            echo "HOMEBREW_TAP_TOKEN is not set — the tap was not updated; run update-procoder in azrtydxb/homebrew-tap by hand" >&2
-            exit 1
-          fi
           gh workflow run update-procoder.yml -R azrtydxb/homebrew-tap
 
   docs:
